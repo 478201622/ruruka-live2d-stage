@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星幕 · Live2D 舞台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script>window.__STANDALONE_STAGE__=true;</script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1"/></symbol>
+ <symbol id="audio" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m-6 0 6-6"/></symbol>
+ <symbol id="panel" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M15 4v16M7 9l3 3-3 3"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M20 12v3q0 4-4 4H9l-5 3v-4q-2-1-2-4V8q0-4 4-4h6M6 10h5m-5 4h8"/><path d="M18 1q.7 4.3 5 5-4.3.7-5 5-.7-4.3-5-5 4.3-.7 5-5Z"/></symbol>
+ <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-6 7-6t7 6M15 5a3.5 3.5 0 0 1 0 7m2 2q5 1 5 6"/></symbol>
+ <symbol id="sparkle" viewBox="0 0 24 24"><path d="M10 3Q9 12 2 13q7 1 8 9 1-8 8-9-7-1-8-10ZM18 2v6m-3-3h6m-2 13v4m-2-2h4"/></symbol>
+ <symbol id="cycle" viewBox="0 0 24 24"><path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></symbol>
+ <symbol id="plane" viewBox="0 0 24 24"><path d="m2 10 20-8-8 20-3-9-9-3ZM11 13 22 2"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" fill="currentColor"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="bubble" viewBox="0 0 24 24"><path d="M21 11.5c0 5-4 8.5-9 8.5q-2 0-4-1l-6 2 2-5q-1-2-1-4.5C3 7 7 3 12 3s9 4 9 8.5Z"/><path d="M8 12h.2m3.7 0h.2m3.7 0h.2" stroke-width="2.4"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a8.7 8.7 0 1 0 11 11ZM17 3v6m-3-3h6"/></symbol>
+ <symbol id="flower" viewBox="0 0 24 24"><path d="M12 7C7-1 3 6 7 10c-9-1-6 7 0 6-4 7 5 9 5 2 2 7 10 3 5-2 7 1 9-8 0-6 5-6-3-10-5-3Z"/><circle cx="12" cy="12.5" r="2"/></symbol>
+ <symbol id="corner" viewBox="0 0 76 76"><path d="M1 76V21l10-10L21 1h55M1 34l8-8V9h17l8-8M1 10V1h9M14 14q19 0 27-5M14 14q0 19-5 27"/><path fill="currentColor" d="m14 14 10 4-3 3-3 3zm32-5 5-2 5 2-5 2zM9 46l2 5-2 5-2-5z"/></symbol>
+ <symbol id="jewel" viewBox="0 0 40 40"><path d="m20 3 13 17-13 17L7 20Z"/><path d="M20 0Q18 18 0 20q18 2 20 20 2-18 20-20Q22 18 20 0Z" fill="currentColor"/></symbol>
+</svg>
+<main id="layout">
+  <section id="stage" aria-label="Live2D 舞台">
+    <div id="scenery"></div>
+    <canvas id="scene3d" aria-hidden="true"></canvas>
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <canvas id="actor" aria-label="轻点角色互动，横向摸头，拖到桌后坐下、再往下拖小憩，拖到窗边倚靠。滚轮缩放，拖动背景转动镜头，双击空白处复位"></canvas>
+    <canvas id="scene3dFront" aria-hidden="true"></canvas>
+    <div id="snapHint" aria-hidden="true" hidden></div>
+    <div id="portals" aria-label="全景导航点"></div>
+    <div id="stageWarp" aria-hidden="true"></div>
+    <div id="visitors" aria-label="在线访客"></div>
+    <div id="frame" aria-hidden="true"><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg></div>
+    <nav id="controls" aria-label="舞台控制">
+      <div class="glass pickers">
+        <div id="role" class="role-badge"><i class="portrait"></i><span></span></div>
+        <b></b><button id="scene" aria-haspopup="true" aria-expanded="false"><svg><use href="#book"/></svg><span></span><svg><use href="#down"/></svg></button>
+        <div class="menu glass" id="scenes" hidden></div>
+      </div>
+      <div class="glass tools">
+        <button id="resetViewBtn" title="角色与镜头复位" aria-label="角色与镜头复位" hidden><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/><circle cx="12" cy="12" r="2"/></svg></button>
+        <div class="zoom-ctrl" title="视角缩放 · 双击复位">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
+          <input id="zoomSlider" type="range" min="0.7" max="1.6" step="0.05" value="1" aria-label="视角缩放">
+        </div>
+        <button id="camBtn" title="切换视角：全景" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.7"/></svg><span>全景</span></button>
+        <button id="poseBtn" title="切换姿态：站姿" aria-label="切换姿态"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.25"/><path d="M4 8q8 3 16 0M12 10v4m-5 7 5-7 5 7"/></svg><span>站姿</span></button>
+        <button id="actionBtn" title="右侧展开动作控制台" aria-label="动作控制台" aria-controls="studioDeck" aria-expanded="false" hidden><svg><use href="#sparkle"/></svg><span>控制台</span></button>
+        <button id="mapBtn" class="tool-btn glass" title="星夜宅邸导览" aria-label="导览" aria-controls="manorMap" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15"/></svg><span>导览</span></button>
+        <button id="mode3dBtn" title="切换 3D/2D 场景" aria-label="切换 3D/2D 场景"><span>3D</span></button><b></b>
+        <button id="avatarBtn" title="设置我的 QQ 头像图标" aria-label="设置 QQ 头像" aria-haspopup="dialog"><svg><use href="#group"/></svg></button>
+        <div class="sound"><button id="muteBtn" title="静音" aria-label="静音"><svg><use href="#audio"/></svg></button>
+        <div class="volume"><div class="sound-panel">
+          <input type="range" id="volume" min="0" max="100" value="75" aria-label="音量">
+          <label class="audio-opt"><input type="checkbox" id="ambienceToggle" checked><span>环境音</span></label>
+          <label class="audio-opt"><input type="checkbox" id="sfxToggle" checked><span>互动音效</span></label>
+        </div></div></div>
+        <b></b><button id="collapse" title="收起聊天" aria-label="收起聊天" aria-controls="sidebar"><svg><use href="#panel"/></svg></button>
+      </div>
+    </nav>
+    <aside id="manorMap" class="glass" aria-label="星夜宅邸导览" hidden>
+      <header><svg><use href="#moon"/></svg><strong>星夜宅邸导览</strong>
+        <span id="lanternStatus" role="status"></span>
+        <button id="mapClose" aria-label="关闭导览"><svg><use href="#close"/></svg></button>
+      </header>
+      <div class="map-plan">
+        <svg class="map-paths" viewBox="0 0 300 116" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M150 25V94M50 94V69Q50 58 61 58H239Q250 58 250 69V94"/>
+          <path d="m150 52 6 6-6 6-6-6Z" fill="currentColor"/>
+        </svg>
+        <button class="map-node" data-scene="courtyard"><svg><use href="#flower"/></svg>星夜樱庭</button>
+        <button class="map-node" data-scene="library"><svg><use href="#book"/></svg>月夜书房</button>
+        <button class="map-node" data-scene="cabin"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v11h14V10M9 21v-7h6v7"/></svg>暖光木屋</button>
+        <button class="map-node" data-scene="atelier"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H4ZM12 2v3M9 17l-3 5m9-5 3 5M5 14l5-5 4 4 2-2 4 4"/></svg>月下画室</button>
+      </div>
+    </aside>
+    <div id="dialogue">
+      <header><svg class="jewel"><use href="#jewel"/></svg><strong id="name"></strong>
+        <span class="emotion" id="mood"></span><span class="rule"></span>
+        <button id="voice" aria-label="重播当前语音" title="重播当前语音"><i class="wave"><i></i><i></i><i></i><i></i><i></i></i></button>
+      </header>
+      <div id="line" tabindex="0"></div>
+      <button id="finish" title="显示完整台词" aria-label="显示完整台词"><svg><use href="#down"/></svg></button>
+    </div>
+  </section>
+  <aside id="sidebar" aria-label="QQ 会话" data-tab="chat">
+    <header class="top">
+      <div class="title"><svg><use href="#chat"/></svg><h1>QQ 会话</h1><span id="connection" role="status">连接中</span>
+        <button id="drawerClose" aria-label="关闭会话"><svg><use href="#close"/></svg></button></div>
+      <div id="sideTabs" role="tablist" aria-label="右侧面板切换" hidden>
+        <button type="button" id="tabChat" data-tab="chat" role="tab" aria-selected="true">QQ 会话</button>
+        <button type="button" id="tabStudio" data-tab="studio" role="tab" aria-selected="false">动作控制台</button>
+      </div>
+      <label class="selector"><svg><use href="#group"/></svg><select aria-label="切换会话" id="session"></select><svg><use href="#down"/></svg></label>
+    </header>
+    <div id="studioDeck" aria-label="Live2D 26层动作控制台" hidden>
+      <section class="deck-card">
+        <div class="deck-head">
+          <strong>联动预设演出</strong>
+          <div class="deck-tools">
+            <button type="button" id="stopActionBtn" class="mini-btn">停止</button>
+            <button type="button" id="resetStudioBtn" class="mini-btn gold">复位全部</button>
+          </div>
+        </div>
+        <div class="preset-grid">
+          <button type="button" class="preset-chip" data-action="cast_spell"><span>魔法咏唱</span><small>举杖 · 吟唱 · 扬裙</small></button>
+          <button type="button" class="preset-chip" data-action="greeting"><span>元气招呼</span><small>挥手 · 弯眼 · 弹跳</small></button>
+          <button type="button" class="preset-chip" data-action="curtsy"><span>提裙行礼</span><small>屈膝 · 微躬 · 展裙</small></button>
+          <button type="button" class="preset-chip" data-action="head_tilt"><span>俏皮歪头</span><small>歪头 · 挑眉 · 侧盼</small></button>
+          <button type="button" class="preset-chip" data-action="sway"><span>少女摇步</span><small>重心 · 摆腿 · 飘发</small></button>
+          <button type="button" class="preset-chip" data-action="shy_fidget"><span>害羞扭捏</span><small>缩肩 · 脸红 · 轻踩</small></button>
+          <button type="button" class="preset-chip" data-action="pout_huff"><span>鼓腮叉腰</span><small>转头 · 哼气 · 轻跺</small></button>
+          <button type="button" class="preset-chip" data-action="happy_hop"><span>开心小跳</span><small>蓄力 · 腾空 · 欢呼</small></button>
+        </div>
+      </section>
+      <section class="deck-card">
+        <div class="deck-head">
+          <strong>表情与头发弹簧</strong>
+          <button type="button" id="bounceHairBtn" class="mini-btn gold">✦ 拨动呆毛/长发</button>
+        </div>
+        <div class="mood-grid">
+          <button type="button" class="mood-chip" data-mood="neutral">平静</button>
+          <button type="button" class="mood-chip" data-mood="happy">开心</button>
+          <button type="button" class="mood-chip" data-mood="shy">害羞</button>
+          <button type="button" class="mood-chip" data-mood="pout">鼓腮</button>
+          <button type="button" class="mood-chip" data-mood="smug">得意</button>
+          <button type="button" class="mood-chip" data-mood="surprise">惊讶</button>
+          <button type="button" class="mood-chip" data-mood="angry">生气</button>
+          <button type="button" class="mood-chip" data-mood="thinking">思考</button>
+        </div>
+      </section>
+      <section class="deck-card">
+        <div class="deck-head"><strong>四肢与魔杖（26层）</strong><small>按住或按键</small></div>
+        <div class="limb-grid">
+          <button type="button" class="limb-chip" data-limb="armL" aria-pressed="false">左臂 <b>Q</b></button>
+          <button type="button" class="limb-chip" data-limb="armR" aria-pressed="false">举杖 <b>E</b></button>
+          <button type="button" class="limb-chip" data-limb="legL" aria-pressed="false">左腿 <b>A</b></button>
+          <button type="button" class="limb-chip" data-limb="legR" aria-pressed="false">右腿 <b>D</b></button>
+        </div>
+        <div class="param-list">
+          <label class="param-row"><span>左臂抬起</span><input type="range" data-param="armL" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>右臂举杖</span><input type="range" data-param="armR" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>魔杖腕转</span><input type="range" data-param="staffTwist" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>左腿外摆</span><input type="range" data-param="legL" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>右腿外摆</span><input type="range" data-param="legR" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>屈膝下蹲</span><input type="range" data-param="crouch" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>躯干重心</span><input type="range" data-param="bodyX" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+        </div>
+      </section>
+      <section class="deck-card">
+        <div class="deck-head"><strong>头部与独立五官</strong><small>双击滑条归零</small></div>
+        <div class="param-list">
+          <label class="param-row"><span>转头左右</span><input type="range" data-param="headX" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>抬头低头</span><input type="range" data-param="headY" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>头部歪斜</span><input type="range" data-param="headZ" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>闭眼 / 眯眼</span><input type="range" data-param="eyeClose" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>挑眉 / 压眉</span><input type="range" data-param="browOffset" min="-1" max="1" step="0.05" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>手动张嘴</span><input type="range" data-param="mouthManual" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+          <label class="param-row"><span>手动腮红</span><input type="range" data-param="blushManual" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+        </div>
+      </section>
+      <section class="deck-card">
+        <div class="deck-head"><strong>风场与图层显隐</strong></div>
+        <div class="param-list">
+          <label class="param-row"><span>微风强度</span><input id="windSlider" type="range" min="0" max="1" step="0.05" value="0" aria-label="微风强度"><em id="windVal">0%</em></label>
+          <label class="param-row"><span>裙摆蓬度</span><input type="range" data-param="skirtFlare" min="0" max="1" step="0.02" value="0"><em>0.00</em></label>
+        </div>
+        <div class="layer-toggles">
+          <label class="layer-pill"><input type="checkbox" data-layer="staff" checked><span>魔杖</span></label>
+          <label class="layer-pill"><input type="checkbox" data-layer="veil" checked><span>紫纱</span></label>
+          <label class="layer-pill"><input type="checkbox" data-layer="side_lock" checked><span>侧耳发</span></label>
+          <label class="layer-pill"><input type="checkbox" data-layer="ornament" checked><span>王冠呆毛</span></label>
+          <label class="layer-pill"><input type="checkbox" data-layer="blush" checked><span>腮红</span></label>
+        </div>
+      </section>
+    </div>
+    <div id="feed" role="log" aria-label="聊天记录"></div>
+    <footer>
+      <div id="demo">
+        <button data-kind="qq_msg"><svg><use href="#bubble"/></svg>模拟 QQ 群消息</button>
+        <button data-kind="bot_perform"><svg><use href="#sparkle"/></svg>模拟 Bot 演出</button>
+        <button data-kind="cycle_scene"><svg><use href="#cycle"/></svg>轮换场景</button>
+      </div>
+      <form id="composer">
+        <div id="nickRow" hidden><label for="nickname">群内昵称</label><input id="nickname" type="text" maxlength="20" placeholder="舞台访客"></div>
+        <textarea id="text" rows="2" maxlength="4096" placeholder="只在当前舞台悄悄聊…" aria-label="消息内容"></textarea>
+        <div class="controls-row">
+          <div id="syncModes" role="radiogroup" aria-label="QQ 同步模式">
+            <button type="button" data-mode="stage_only" aria-pressed="true">仅舞台</button>
+            <button type="button" data-mode="both" aria-pressed="false">双发同步</button>
+            <button type="button" data-mode="director" aria-pressed="false">导演提词</button>
+          </div>
+          <button id="send" type="submit">发送<svg><use href="#plane"/></svg></button>
+        </div>
+      </form>
+    </footer>
+  </aside>
+</main>
+<div id="notice" role="alert" hidden></div>
+<dialog id="unlock">
+ <form id="auth">
+ <svg class="jewel"><use href="#jewel"/></svg><h2>解锁舞台</h2>
+ <label for="token">舞台访问令牌</label>
+ <input id="token" type="password" autocomplete="current-password" required placeholder="输入访问令牌">
+ <p id="authError" role="alert"></p>
+ <button>进入舞台</button>
+ </form>
+</dialog>
+<dialog id="avatarModal" aria-labelledby="avatarTitle">
+ <form id="avatarForm">
+  <button id="avatarClose" type="button" aria-label="关闭设置"><svg><use href="#close"/></svg></button>
+  <svg class="jewel"><use href="#jewel"/></svg><h2 id="avatarTitle">我的访客头像</h2>
+  <label for="visitorQQ">QQ 号</label>
+  <input id="visitorQQ" inputmode="numeric" autocomplete="off" placeholder="可选，5-13位QQ号，用于展示头像" pattern="[1-9][0-9]{4,12}" title="请输入 5–13 位数字，首位为 1–9">
+  <label for="visitorName">显示昵称</label>
+  <input id="visitorName" maxlength="24" placeholder="例如：小满">
+  <p>在线访客可见你的头像、QQ 号和昵称。</p>
+  <div><button type="button" id="avatarClear">清除</button><button id="avatarSave">保存</button></div>
+ </form>
+</dialog>
+<dialog id="lightbox" aria-label="图片预览">
+ <img id="lightboxImg" alt="群聊图片预览">
+ <button id="lightboxClose" type="button" aria-label="关闭预览">×</button>
+</dialog>
+</body>
+</html>
