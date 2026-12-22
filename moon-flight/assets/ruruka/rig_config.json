@@ -1,0 +1,459 @@
+{
+ "rigVersion": 2,
+ "width": 768,
+ "height": 960,
+ "gridCols": 64,
+ "gridRows": 96,
+ "pivots": {
+  "waist": [
+   382,
+   384
+  ],
+  "chest": [
+   382,
+   279
+  ],
+  "grip": [
+   486,
+   284
+  ],
+  "shoulderLeft": [
+   319,
+   287
+  ],
+  "shoulderRight": [
+   445,
+   287
+  ],
+  "hipLeft": [
+   346,
+   481
+  ],
+  "hipRight": [
+   419,
+   481
+  ],
+  "skirtWaist": [
+   382,
+   379
+  ],
+  "neck": [
+   382,
+   216
+  ],
+  "headCenter": [
+   382,
+   157
+  ],
+  "eyeLeft": [
+   357.45,
+   159.85
+  ],
+  "eyeRight": [
+   406.55,
+   159.85
+  ],
+  "ornament": [
+   382,
+   111
+  ],
+  "lockLeftRoot": [
+   332,
+   125
+  ],
+  "lockRightRoot": [
+   432,
+   125
+  ],
+  "backHairRootY": 100,
+  "gripLeft": [
+   244,
+   442
+  ],
+  "mouthCenter": [
+   382,
+   188.45
+  ],
+  "blinkLineY": 165.46
+ },
+ "poseBodies": {},
+ "v2Layers": [
+  {
+   "id": "01_back_veil",
+   "file": "parts_v2/01_back_veil.png",
+   "group": "body_back",
+   "depth": -1.35,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    205,
+    90,
+    559,
+    475
+   ]
+  },
+  {
+   "id": "02_back_hair",
+   "file": "parts_v2/02_back_hair.png",
+   "group": "body_back",
+   "depth": -1.05,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    62,
+    62,
+    702,
+    736
+   ]
+  },
+  {
+   "id": "03_neck_skin",
+   "file": "parts_v2/03_neck_skin.png",
+   "group": "neck",
+   "depth": -0.35,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    347,
+    141,
+    417,
+    270
+   ]
+  },
+  {
+   "id": "04a_leg_L",
+   "file": "parts_v2/04a_leg_L.png",
+   "group": "leg",
+   "depth": -0.14,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    309,
+    452,
+    390,
+    944
+   ]
+  },
+  {
+   "id": "04b_leg_R",
+   "file": "parts_v2/04b_leg_R.png",
+   "group": "leg",
+   "depth": -0.14,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    370,
+    452,
+    469,
+    911
+   ]
+  },
+  {
+   "id": "04c_skirt",
+   "file": "parts_v2/04c_skirt.png",
+   "group": "skirt",
+   "depth": -0.06,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    162,
+    333,
+    602,
+    803
+   ]
+  },
+  {
+   "id": "05_upper_bodice",
+   "file": "parts_v2/05_upper_bodice.png",
+   "group": "body_stand",
+   "depth": 0.05,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    228,
+    204,
+    537,
+    377
+   ]
+  },
+  {
+   "id": "06c_staff",
+   "file": "parts_v2/06c_staff.png",
+   "group": "staff",
+   "depth": 0.3,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    64,
+    163,
+    658,
+    564
+   ]
+  },
+  {
+   "id": "06a_arm_L",
+   "file": "parts_v2/06a_arm_L.png",
+   "group": "arm",
+   "depth": 0.36,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    218,
+    326,
+    308,
+    463
+   ]
+  },
+  {
+   "id": "06b_arm_R",
+   "file": "parts_v2/06b_arm_R.png",
+   "group": "arm",
+   "depth": 0.36,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    432,
+    259,
+    516,
+    374
+   ]
+  },
+  {
+   "id": "07_face_skin_blank",
+   "file": "parts_v2/07_face_skin_blank.png",
+   "group": "head_base",
+   "depth": 0.18,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    321,
+    72,
+    443,
+    211
+   ]
+  },
+  {
+   "id": "08_cheek_blush",
+   "file": "parts_v2/08_cheek_blush.png",
+   "group": "blush",
+   "depth": 0.24,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    338,
+    171,
+    426,
+    183
+   ]
+  },
+  {
+   "id": "09_sclera_L",
+   "file": "parts_v2/09_sclera_L.png",
+   "group": "eye_sclera",
+   "depth": 0.26,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    338,
+    146,
+    376,
+    174
+   ]
+  },
+  {
+   "id": "10_sclera_R",
+   "file": "parts_v2/10_sclera_R.png",
+   "group": "eye_sclera",
+   "depth": 0.26,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    388,
+    146,
+    426,
+    174
+   ]
+  },
+  {
+   "id": "11_iris_L",
+   "file": "parts_v2/11_iris_L.png",
+   "group": "eye_iris",
+   "depth": 0.28,
+   "side": -1,
+   "mask": "09_sclera_L",
+   "bounds": [
+    344,
+    146,
+    371,
+    173
+   ]
+  },
+  {
+   "id": "12_iris_R",
+   "file": "parts_v2/12_iris_R.png",
+   "group": "eye_iris",
+   "depth": 0.28,
+   "side": 1,
+   "mask": "10_sclera_R",
+   "bounds": [
+    393,
+    146,
+    420,
+    173
+   ]
+  },
+  {
+   "id": "13_lash_L",
+   "file": "parts_v2/13_lash_L.png",
+   "group": "eye_lash",
+   "depth": 0.31,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    334,
+    141,
+    378,
+    174
+   ]
+  },
+  {
+   "id": "14_lash_R",
+   "file": "parts_v2/14_lash_R.png",
+   "group": "eye_lash",
+   "depth": 0.31,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    385,
+    141,
+    430,
+    175
+   ]
+  },
+  {
+   "id": "15_brow_L",
+   "file": "parts_v2/15_brow_L.png",
+   "group": "brow",
+   "depth": 0.34,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    337,
+    130,
+    377,
+    146
+   ]
+  },
+  {
+   "id": "16_brow_R",
+   "file": "parts_v2/16_brow_R.png",
+   "group": "brow",
+   "depth": 0.34,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    388,
+    130,
+    428,
+    146
+   ]
+  },
+  {
+   "id": "17_mouth_open",
+   "file": "parts_v2/17_mouth_open.png",
+   "group": "mouth_open",
+   "depth": 0.3,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    370,
+    181,
+    394,
+    199
+   ]
+  },
+  {
+   "id": "18_mouth_closed",
+   "file": "parts_v2/18_mouth_closed.png",
+   "group": "mouth_closed",
+   "depth": 0.3,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    372,
+    182,
+    393,
+    195
+   ]
+  },
+  {
+   "id": "19_front_bangs",
+   "file": "parts_v2/19_front_bangs.png",
+   "group": "front_bangs",
+   "depth": 0.68,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    320,
+    60,
+    444,
+    176
+   ]
+  },
+  {
+   "id": "20_side_lock_L",
+   "file": "parts_v2/20_side_lock_L.png",
+   "group": "side_lock",
+   "depth": 0.62,
+   "side": -1,
+   "mask": null,
+   "bounds": [
+    231,
+    90,
+    363,
+    273
+   ]
+  },
+  {
+   "id": "21_side_lock_R",
+   "file": "parts_v2/21_side_lock_R.png",
+   "group": "side_lock",
+   "depth": 0.62,
+   "side": 1,
+   "mask": null,
+   "bounds": [
+    401,
+    90,
+    533,
+    260
+   ]
+  },
+  {
+   "id": "22_crown_ribbons",
+   "file": "parts_v2/22_crown_ribbons.png",
+   "group": "ornament",
+   "depth": 0.68,
+   "side": 0,
+   "mask": null,
+   "bounds": [
+    276,
+    8,
+    488,
+    148
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "id": "head",
+   "file": "parts_v2/07_face_skin_blank.png",
+   "kind": "head"
+  },
+  {
+   "id": "blink",
+   "file": "blink.png",
+   "kind": "face_blink"
+  }
+ ],
+ "form": "arcana_white"
+}

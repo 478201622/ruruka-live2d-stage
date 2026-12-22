@@ -1,0 +1,93 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "hiakari_inori_layers_v3.moc3",
+		"Textures": [
+			"hiakari_inori_layers_v3.4096/texture_00.png"
+		],
+		"Physics": "hiakari_inori_layers_v3.physics3.json",
+		"DisplayInfo": "hiakari_inori_layers_v3.cdi3.json",
+		"Motions": {
+			"Idle": [
+				{
+					"File": "hiakari_inori_layers_v3.idle.motion3.json"
+				},
+				{
+					"File": "hiakari_inori_layers_v3.idleCute.motion3.json"
+				}
+			],
+			"Blink": [
+				{
+					"File": "hiakari_inori_layers_v3.blink.motion3.json"
+				}
+			],
+			"Nod": [
+				{
+					"File": "hiakari_inori_layers_v3.nod.motion3.json"
+				}
+			],
+			"Shake": [
+				{
+					"File": "hiakari_inori_layers_v3.shake.motion3.json"
+				}
+			],
+			"Crouch": [
+				{
+					"File": "hiakari_inori_layers_v3.crouch.motion3.json"
+				}
+			],
+			"WeightShift": [
+				{
+					"File": "hiakari_inori_layers_v3.weightShift.motion3.json"
+				}
+			],
+			"Shy": [
+				{
+					"File": "hiakari_inori_layers_v3.shy.motion3.json"
+				}
+			],
+			"Wave": [
+				{
+					"File": "hiakari_inori_layers_v3.wave.motion3.json"
+				}
+			],
+			"HeadTilt": [
+				{
+					"File": "hiakari_inori_layers_v3.headTilt.motion3.json"
+				}
+			],
+			"Cheer": [
+				{
+					"File": "hiakari_inori_layers_v3.cheer.motion3.json"
+				}
+			],
+			"LegKick": [
+				{
+					"File": "hiakari_inori_layers_v3.legKick.motion3.json"
+				}
+			],
+			"Sway": [
+				{
+					"File": "hiakari_inori_layers_v3.sway.motion3.json"
+				}
+			]
+		}
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": [
+				"ParamEyeLOpen",
+				"ParamEyeROpen"
+			]
+		},
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": [
+				"ParamMouthOpenY"
+			]
+		}
+	]
+}

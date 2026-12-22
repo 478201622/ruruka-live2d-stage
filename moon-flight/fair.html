@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#0a1125">
+ <link rel="icon" type="image/svg+xml" href="crest.svg">
+ <link rel="stylesheet" href="fair/menu.css">
+ <link rel="stylesheet" href="tarot.css">
+ <link rel="preload" as="font" type="font/ttf" crossorigin href="revel/fonts/MaShanZheng-Regular.ttf">
+ <title>月读星轨 · 夜游会</title>
+</head>
+<body class="tarotHall">
+ <img id="scenery" alt="" fetchpriority="high">
+ <div class="shade" aria-hidden="true"></div>
+ <main>
+  <nav class="options" aria-label="造型与收集">
+   <button id="closet" type="button" aria-label="换装" aria-haspopup="dialog" aria-controls="dressing"><i data-icon="dress"></i><span>换装</span></button>
+   <button id="openAlbum" type="button" title="查看照片和录像 [L]" aria-label="相册" aria-haspopup="dialog" aria-controls="hallAlbum"><i data-icon="album"></i><span>相册</span></button>
+   <button id="journal" type="button" title="查看五盏灯的点亮条件" aria-haspopup="dialog" aria-controls="book"><i data-icon="lamp"></i><span>灯册</span><b id="count">0 / 5</b></button>
+  </nav>
+  <section id="feature" aria-labelledby="name">
+   <div class="crest"><img alt=""><span>夜游会</span></div>
+   <h1 id="name">月读星轨</h1>
+   <p id="notice">和旅伴一起放灯，收集八景的 16 件信物。</p>
+   <nav id="depart" aria-label="自由探索">
+    <a id="start" data-id="walk" href="./?walk=1&amp;fair=1" aria-describedby="notice"><i data-icon="gate"></i>八景漫步</a>
+    <a data-id="flight" href="./?flight=1&amp;fair=1" aria-label="自由飞行，随时使用六张飞行牌"><i data-icon="plane"></i>自由飞行</a>
+   </nav>
+  </section>
+  <nav id="activities" aria-label="更多玩法">
+   <button id="games" type="button" aria-haspopup="dialog" aria-controls="arcade">
+    <span class="fan" aria-hidden="true"></span>
+    <span><strong>互动游戏</strong><small>卡牌闯关、组队水战、茶室桌游</small></span><i data-icon="arrow"></i>
+   </button>
+   <button id="shows" type="button" aria-haspopup="dialog" aria-controls="outings">
+    <img class="gem" alt="">
+    <span><strong>月下巡演</strong><small>跟着花车走，和演员合奏</small></span><i data-icon="arrow"></i>
+   </button>
+   <a data-id="night" href="./?night=1&amp;fair=1">
+    <img class="gem" alt="">
+    <span><strong>心愿留影</strong><small>拍下灯火、月影和烟花</small></span><i data-icon="arrow"></i>
+   </a>
+  </nav>
+ </main>
+ <dialog id="arcade" aria-labelledby="arcade-title">
+  <div class="heading"><h2 id="arcade-title">互动游戏</h2><button aria-label="收起互动游戏" data-close><i data-icon="close"></i></button></div>
+  <nav id="gamesList" aria-label="选择游戏"></nav>
+  <div id="kept" hidden><small id="teaMarks"></small><a data-id="tea">前往风月间<i data-icon="arrow"></i></a></div>
+ </dialog>
+ <dialog id="outings" aria-labelledby="outings-title">
+  <div class="heading"><h2 id="outings-title">月下巡演</h2><button aria-label="收起巡演" data-close><i data-icon="close"></i></button></div>
+  <p>从这里选一处出发。城里的巡演表还可带你去看 17 场演出和 8 支巡游队。</p>
+  <nav id="venues" aria-label="选择巡演地点">
+   <a data-id="revel"><img alt="" data-src="revel/bill/drum.webp"><span><strong>赤狐太鼓</strong><small>跟着海上舞殿的鼓点放烟花</small></span><i data-icon="arrow"></i></a>
+   <a data-id="crane"><img alt="" data-src="revel/processions/crane.webp"><span><strong>樱莲鹤灯</strong><small>点亮花车莲台，让纸鹤起飞</small></span><i data-icon="arrow"></i></a>
+  </nav>
+ </dialog>
+ <dialog id="book" aria-labelledby="book-title">
+  <div class="heading"><h2 id="book-title">夜游灯册</h2><button aria-label="收起灯册" data-close><i data-icon="close"></i></button></div>
+  <p id="invitation"></p>
+  <div id="leaves"></div>
+  <a id="pier" href="./?walk=1&fair=1"><i data-icon="place"></i>去表参道看灯<i data-icon="arrow"></i></a>
+  <p class="storage"></p>
+ </dialog>
+ <dialog id="dressing" aria-labelledby="dress-title">
+  <div class="heading"><h2 id="dress-title">今晚穿哪一套</h2><button aria-label="收起衣橱" data-close><i data-icon="close"></i></button></div>
+  <p>漫步、飞行、巡演和夜游留影沿用这里选的造型。</p>
+  <div id="looks"></div>
+  <p class="storage"></p>
+ </dialog>
+ <dialog id="hallAlbum" aria-labelledby="nightHeading"></dialog>
+ <noscript>请在浏览器里启用 JavaScript 后重新打开夜游会。</noscript>
+ <script type="module" src="fair/menu.js"></script>
+</body>
+</html>

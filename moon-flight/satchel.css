@@ -1,0 +1,84 @@
+/* Inventory and in-world shortcuts */
+#walkShortcuts{display:flex;position:absolute;right:var(--edge);top:calc(var(--ground) + 55px);gap:8px}
+#walkShortcuts button{width:auto;font-size:13px;height:36px;padding:0 13px;gap:6px}
+#walkShortcuts [data-fu=games],#walkShortcuts [data-chat=true]{border-color:#ffe0a983;color:#ffde9f;background:linear-gradient(128deg,#63384dec,#172339ee)}
+#walkHud:has(#teaWords:not([hidden])) #walkShortcuts [data-night=talk]{display:none}
+#teaWords{max-height:calc(100dvh - 135px);overflow:auto;overscroll-behavior:contain}
+.giftNotice{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#ffe4a9;background:#efb85f13;padding:6px 9px;margin:0 0 12px;border:1px solid #ffe29745;border-radius:12px;font-size:12px;line-height:1.65}
+#teaWords .giftNotice{gap:4px 6px}
+#teaWords .fuRow .giftChoice{display:grid;justify-items:start;gap:2px;line-height:1.45;height:auto;min-width:113px;padding:8px 12px;border-radius:13px;text-align:left}
+#teaWords .giftChoice small{font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.02em;color:#ffde95}
+#teaWords .giftChoice.smallGold small{color:#674220}
+#teaWords .giftHelp{display:block;margin:-2px 0 10px;line-height:1.6;color:#fdd39c}
+.giftNotice button{margin-left:auto;padding:0 8px;min-width:unset;height:28px}
+#teaWords .fuRow [data-fu^=visitSite],#teaWords .fuRow :is([data-fu=table],[data-fu=serve]){color:#ffe7b5;background:linear-gradient(115deg,#614050,#242d49);border-color:#f8c48980}
+#nightPage:is([data-tab=bag],[data-tab=games]){width:min(800px,95vw);background:radial-gradient(ellipse at 97% 8%,#3e2f49,transparent 48%),linear-gradient(150deg,#1b3050,#0d182f 78%);overscroll-behavior:contain;scrollbar-color:#a48a6e #122039}
+.bagTabs,.bagTitle,.questRow,.tokenTile,.gameTile,.quests i{display:flex;align-items:center}
+.bagTabs{gap:7px;margin:0 0 16px;flex-wrap:wrap}
+.bagTitle{gap:10px;justify-content:space-between;margin:19px 0 4px}
+.bagTitle b{color:var(--gold);font:700 17px var(--serif);letter-spacing:.08em}
+.bagTitle span,.bagHint,.tokenTile small,.questRow small,.gameTile span,.gearItem span{color:#d0dbea;font-size:12px;line-height:1.65}
+.bagHint{margin:0 0 10px;font-size:13px}
+.quests{border:1px solid #e5b67955;background:linear-gradient(118deg,#59354f82,#7d54781a);padding:0 14px;border-radius:14px}
+.questRow{gap:12px;padding:12px 0}
+.questRow+.questRow{border-top:1px solid #fcd8a32b}
+.questRow>div{flex:1;min-width:0}
+.questRow strong,.tokenTile strong,.gameTile strong{display:block;font:700 16px var(--serif);color:#fff0d9}
+.questRow i,.tokenTile svg{color:#ffdb96}
+.quests .smallBtn,.bagTitle .smallBtn{display:inline-flex;align-items:center;justify-content:center;border-color:#ffd99763;color:#ffe3a9;background:#22293b;height:33px;text-decoration:none;cursor:pointer}
+.tokenGrid,.gameGrid,.gearGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tokenTile,.gameTile,.gearItem{border-radius:13px;border:1px solid #a6bed83a;background:#172a45c7;overflow:hidden;min-width:0}
+.tokenTile{height:auto;padding:13px;gap:12px;justify-content:flex-start;text-align:left;white-space:normal}
+.tokenTile svg{width:27px;height:27px;flex:none;opacity:.65}
+.tokenTile.owned{background:linear-gradient(120deg,#3d465c,#1d3553);border-color:#e4c28b6b}
+.tokenTile.owned svg{color:#ffdf9a;opacity:1}
+.tokenTile em{font:600 12px system-ui;margin-left:auto;color:#cde1fc;flex:none}
+.tokenTile.owned em{color:#ffe09e}
+.tokenTile small{display:block;margin-top:3px}
+#moonTools #nightPage .gameTile{justify-content:flex-start}
+.gameTile{gap:14px;text-decoration:none;padding-right:12px;transition:background .15s,border .15s}
+.tourTile{grid-column:1/-1;border-color:#dfba7791;background:linear-gradient(110deg,#552737,#252944 74%)}
+.tourTile img{max-width:235px}
+.gameTile img{width:32%;height:118px;align-self:stretch;object-fit:cover;object-position:50% 55%;mask-image:linear-gradient(to left,transparent,#000 12%)}
+.gameTile small,.gearItem small{color:#ffe09e;font-size:11px}
+.gameTile strong{margin:3px 0}
+.gameTile:hover,.gameTile:focus-visible,.quests a:hover,.bagTitle a:hover{border-color:#ffdc93;background:#284364}
+.gearGroup+.gearGroup{margin-top:24px}
+.gearState{margin:0 0 10px;color:#ffde9c;font-size:13px}
+.gearItem{display:block;text-align:left;padding:12px 14px;color:inherit;cursor:pointer}
+#moonTools #nightPage .gearItem[aria-pressed=true]{color:#fff4d6;border-color:#f9cf86;background:linear-gradient(120deg,#68445cd4,#273656e6)}
+.gearItem:enabled:is(:hover,:focus-visible){border-color:#ffefbd;background-color:#2d4769}
+.gearItem span{display:block;margin:5px 0 0}
+.gearItem b{font-size:14px}
+.gearItem small{margin-left:12px}
+.gearItem:disabled{background:#0c1a34;cursor:default;opacity:.84;color:#dce3f2}
+.gearItem:disabled small{color:#bac9e3}
+@media(max-width:850px),(pointer:coarse){
+ #walkShortcuts{gap:5px;top:calc(var(--ground) + 51px)}
+ #walkShortcuts button{height:34px;font-size:12px;gap:4px;padding:0 9px}
+ #walkShortcuts svg{width:16px}
+ #teaWords{max-height:calc(100dvh - 230px)}
+}
+@media(max-width:640px){
+ #walkShortcuts{flex-direction:column;align-items:flex-end}
+ #walkHud #whereAmI{display:none}
+ #walkHud .nearRight{gap:4px}
+ #walkHud .nearRight .nightBtn{min-width:31px}
+ #walkShortcuts button{height:32px}
+ #nightPage:is([data-tab=bag],[data-tab=games]){padding:0 12px 15px}
+ .tokenGrid,.gameGrid,.gearGrid{grid-template-columns:1fr;gap:7px}
+ .tokenTile,.gearItem{padding:10px}
+ .quests{padding:0 10px}
+ .questRow{gap:8px}
+ .questRow strong,.tokenTile strong,.gameTile strong{font-size:15px}
+ .gameTile img{height:100px}
+ .bagTabs{gap:5px;margin-bottom:12px}
+ .bagTabs button{flex:1;padding:0 7px}
+ #walkHud:has(#teaWords:not([hidden])) #walkShortcuts{display:none}
+}
+@media(max-height:530px){
+ #walkShortcuts{top:52px;flex-direction:row}
+ #teaWords{max-height:calc(100dvh - 136px)}
+ #walkHud:has(#teaWords:not([hidden])) #walkShortcuts{display:none}
+ #teaWords .npcFace{width:44px;height:44px}
+}

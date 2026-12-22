@@ -1,0 +1,50 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "kirishima_full_k1.moc3",
+		"Textures": [
+			"kirishima_full_k1.4096/texture_00.png"
+		],
+		"Physics": "kirishima_full_k1.physics3.json",
+		"DisplayInfo": "kirishima_full_k1.cdi3.json",
+		"Motions": {
+			"Idle": [
+				{
+					"File": "kirishima_full_k1.idle.motion3.json"
+				}
+			],
+			"Blink": [
+				{
+					"File": "kirishima_full_k1.blink.motion3.json"
+				}
+			],
+			"Nod": [
+				{
+					"File": "kirishima_full_k1.nod.motion3.json"
+				}
+			],
+			"Shake": [
+				{
+					"File": "kirishima_full_k1.shake.motion3.json"
+				}
+			]
+		}
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": [
+				"ParamEyeLOpen",
+				"ParamEyeROpen"
+			]
+		},
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": [
+				"ParamMouthOpenY"
+			]
+		}
+	]
+}

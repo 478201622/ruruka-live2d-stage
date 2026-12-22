@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 56" stroke="#ffe3a4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" fill="none">
+ <defs>
+  <linearGradient id="opal" x1=".2" x2=".8" y2="1">
+   <stop stop-color="#edfff4"/><stop offset=".4" stop-color="#81eddf"/><stop offset="1" stop-color="#1a8399"/>
+  </linearGradient>
+  <linearGradient id="peach" x1=".3" x2=".8" y2="1">
+   <stop stop-color="#ffe5b5"/><stop offset=".48" stop-color="#ffbc84"/><stop offset="1" stop-color="#c35262"/>
+  </linearGradient>
+  <g id="ring">
+   <circle r="24" fill="#152337" stroke="#ffc688" opacity=".75"/>
+   <circle r="21" stroke-dasharray="1 5.6" stroke-width="1" opacity=".65"/>
+   <path d="M-3-24 0-27 3-24 0-21ZM-3 24 0 21 3 24 0 27Z" fill="#ffe9b7" stroke="none"/>
+   <path d="M20 0h6M-26 0h6"/>
+  </g>
+  <path id="glint" d="M0-5Q.5-.5 4 0Q.5.5 0 5Q-.5.5-4 0Q-.5-.5 0-5" fill="#fff4cb" stroke="none"/>
+ </defs>
+ <g transform="translate(28 28)">
+  <use href="#ring"/>
+  <g transform="rotate(26)">
+   <path d="M0-18V12C0 18-8 18-8 12" stroke-width="2.4"/>
+   <path fill="url(#opal)" d="M-17 0C-15-19 15-19 17 0Q12-5 8 0Q0-5-8 0Q-12-5-17 0Z"/>
+   <path d="M-8 0Q-7-11 0-14Q8-9 8 0"/>
+  </g>
+  <use href="#glint" x="-15" y="-8"/>
+ </g>
+ <g transform="translate(84 28)">
+  <use href="#ring"/>
+  <path d="M-16 10Q-9 6-3 10T15 8M-11 15Q-7 13-3 15T10 13" stroke="#85e9dc"/>
+  <path fill="url(#opal)" d="M-14-11H-3L1-4Q6 0 13 0Q17 1 15 5Q8 8-12 4Z"/>
+  <path d="M-11-12Q-19-14-18-17Q-7-16-4-11M-7-6H0M-5-2H3"/>
+  <use href="#glint" x="9" y="-9"/>
+ </g>
+ <g transform="translate(140 28)">
+  <use href="#ring"/>
+  <g transform="rotate(39)">
+   <path d="M-1-2V17Q1 20 2 17V-2" fill="#dc914f"/>
+   <path d="M-9-12V-2Q0 3 9-2V-12" fill="url(#peach)"/>
+   <ellipse cy="-12" rx="9" ry="3.5" fill="url(#opal)"/>
+   <path d="M-9-6Q0-1 9-6"/>
+  </g>
+  <path d="M-11-12Q-3-3-11-3Q-18-3-11-12Z" fill="url(#opal)"/>
+ </g>
+ <g transform="translate(196 28)">
+  <use href="#ring"/>
+  <circle cy="-12" r="4"/><path d="M0 3V15M-5 13L0 8L5 13L0 18Z" fill="url(#opal)"/>
+  <path d="M-12 7Q-8 2-8-3C-8-13 8-13 8-3Q8 2 12 7Q0 3-12 7Z" fill="url(#peach)"/>
+  <use href="#glint" y="-1"/><path d="M-13-6Q-16-3-13 0M13-6Q16-3 13 0"/>
+ </g>
+ <g transform="translate(252 28)">
+  <use href="#ring"/>
+  <circle cx="-9" cy="-8" r="7" fill="url(#opal)"/><circle cx="7" cy="-11" r="3.5" fill="url(#peach)"/>
+  <circle cx="3" cy="4" r="11" fill="url(#opal)"/>
+  <path d="M-4 4Q-3 0 0-1M-13-8Q-13-11-10-11" stroke="#fff"/>
+  <use href="#glint" x="-13" y="10"/><use href="#glint" x="14" y="-5"/>
+ </g>
+ <g transform="translate(308 28)">
+  <use href="#ring"/>
+  <path d="M-4-10Q-4-21 1-18Q5-17 4-10M0 9V18M-3 11-5 16M3 11 5 16"/>
+  <path d="M-8-10H8Q14 0 8 10H-8Q-14 0-8-10Z" fill="url(#peach)"/>
+  <path d="M-10-7H10M-10 7H10"/>
+  <use href="#glint" transform="scale(1.45)"/><use href="#glint" x="14" y="-10"/><use href="#glint" x="-15" y="5"/>
+ </g>
+ <g transform="translate(364 28)">
+  <use href="#ring"/>
+  <circle r="13" stroke="#adcac5"/>
+  <path d="M-13 12 13-12"/>
+ </g>
+</svg>

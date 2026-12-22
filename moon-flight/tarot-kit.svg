@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 150" preserveAspectRatio="none" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="ink" x1="0" y1=".2" x2="1" y2=".65">
+   <stop stop-color="#d09865"/><stop offset=".28" stop-color="#ffebaf"/><stop offset=".6" stop-color="#f1bd78"/><stop offset=".83" stop-color="#fff1bd"/><stop offset="1" stop-color="#bb7f55"/>
+  </linearGradient>
+  <g id="leaf" stroke="#fbd194" stroke-width="1.1">
+   <path d="M5 29Q9 9 28 5M6 17C3 8 8 3 16 6Q7 10 6 17Z"/>
+   <path d="M9 20Q11 13 20 9Q16 18 9 20M18 6Q23 10 30 8Q25 13 18 6M6 18Q10 23 8 30Q13 25 6 18" fill="#fbd194" stroke="none"/>
+   <circle fill="#fbd194" r="1.4" cx="15" cy="15" stroke="none"/>
+  </g>
+  <g id="star" fill="#ffe3a5"><path d="M0-5Q.3-.2 4 0Q.3.2 0 5Q-.3.2-4 0Q-.3-.2 0-5"/></g>
+  <g id="spray" stroke="#ffd79b" stroke-width=".9">
+   <path d="M-6-31-8-45M-13-29-18-40M-20-25-28-35M-26-19-42-31M-30-12-52-22M-34-6-58-10M-34 0H-67M-34 6-58 10M-30 12-52 22M-26 19-42 31M-20 25-25 31"/>
+   <path d="M-67-7Q-85-5-85 7Q-85 18-76 18C-67 18-69 9-74 10Q-78 10-77 14M-68 7Q-76 3-80 8"/>
+   <use href="#star" x="-64" y="-12"/><use href="#star" x="-50" y="26"/><circle cx="-68" cy="25" r="2.5"/>
+  </g>
+ </defs>
+ <path d="M5 26Q5 5 26 5H166Q187 5 187 26V124Q187 145 166 145H26Q5 145 5 124Z" stroke="url(#ink)" opacity=".72"/>
+ <use href="#leaf"/><use href="#leaf" transform="translate(192 0) scale(-1 1)"/>
+ <use href="#leaf" transform="translate(0 150) scale(1 -1)"/><use href="#leaf" transform="translate(192 150) scale(-1 -1)"/>
+ <g transform="translate(96 53)" opacity=".45">
+  <circle r="41" stroke="#e6c585" stroke-dasharray="1 5" stroke-width="2"/>
+  <circle r="36" stroke="url(#ink)"/>
+  <use href="#spray"/><use href="#spray" transform="scale(-1 1)"/>
+ </g>
+ <path stroke="url(#ink)" stroke-width="1.25" d="M47 5Q89 5 96 12Q103 5 145 5M47 145Q89 145 96 138Q103 145 145 145"/>
+ <use href="#star" x="96" y="6"/><use href="#star" x="96" y="144"/>
+</svg>

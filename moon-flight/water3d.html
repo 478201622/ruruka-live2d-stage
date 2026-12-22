@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>月读星轨 · 3D 水枪战</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="water3d.css">
+</head>
+<body data-mode="loading">
+<canvas aria-label="霞樱汀水战 · 跟随镜头"></canvas>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="moon" viewBox="0 0 40 40">
+  <path d="M31 30A16 16 0 0 1 12 5a16 16 0 1 0 19 25" fill="currentColor"/>
+  <path d="M23 2Q24 14 33 15Q24 16 23 27Q21 16 13 15Q21 14 23 2M34 18Q35 23 39 24Q35 25 34 30Q33 25 29 24Q33 23 34 18" fill="currentColor"/>
+ </symbol>
+ <symbol id="droplet" viewBox="0 0 28 28"><path fill="currentColor" d="M14 1C11 7 4 12 4 17a10 10 0 1 0 20 0C24 12 17 7 14 1"/><path d="M9 16Q8 21 14 22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q25 12 19 19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></symbol>
+</svg>
+<div id="shade"></div>
+<div id="loading">
+ <svg><use href="#moon"/></svg>
+ <h1>月读星轨</h1>
+ <div id="progress"><i></i></div>
+ <p id="loadmsg">正在点亮霞樱汀的花灯…</p>
+</div>
+<main id="walk" hidden>
+ <header>
+  <div class="brand"><svg><use href="#moon"/></svg>月读星轨</div>
+  <h1>月湾水枪战</h1>
+  <span>霞樱汀　·　樱汀桥</span>
+ </header>
+ <div id="people"></div>
+ <button id="invite" class="action"></button>
+ <div id="walkHint">走近伙伴，邀请她打水战</div>
+</main>
+<main id="lobby" hidden>
+ <aside id="setup" class="panel">
+  <div class="section"><b id="greet"></b><button id="leave" aria-label="返回漫步">×</button></div>
+  <div id="modes">
+   <button id="duel">单挑 <i>1 v 1</i></button>
+   <button id="squad">组队 <i>2 v 2</i></button>
+   <button id="journey">闯关 <i>5 关</i></button>
+  </div>
+  <div id="friends"></div>
+  <div class="section"><b>选一把水枪</b><span id="target"></span></div>
+  <div id="cards"></div>
+  <button id="chooseItem"><span>随身道具</span><b id="carry">不携带</b>　›</button>
+  <div id="brief" hidden></div>
+  <div class="tips" id="freeTips">
+   <p><kbd>空格</kbd> 自动瞄准喷水　<kbd>R</kbd> 在水边取水</p>
+   <p>命中得 1 分。看到<span>红线</span>就横移躲开。</p>
+  </div>
+  <button class="go" id="start">开始水战</button>
+ </aside>
+ <aside id="picker" class="panel" hidden>
+  <div class="section"><b id="shelfTitle"></b><button id="shelfBack" aria-label="返回装备">×</button></div>
+  <div id="routes" hidden></div>
+  <div id="itemShelf" hidden></div>
+  <p id="shelfNote"></p>
+ </aside>
+</main>
+<div id="play" hidden>
+ <div id="points">
+  <div class="blue"><span id="blueLabel">我方</span><b id="blue">0</b></div>
+  <strong id="goal"></strong>
+  <div class="pink"><b id="pink">0</b><span id="pinkLabel">对方</span></div>
+ </div>
+ <div id="names"></div>
+ <div id="task" hidden>
+  <span id="bearing">↑</span>
+  <b id="action"></b>
+  <button id="route" hidden>引路</button>
+ </div>
+ <button id="power" hidden></button>
+ <div id="warning" hidden>横移躲开红线！</div>
+ <div id="notice" hidden></div>
+ <div id="guide">
+  <b>移动或喷水后开战</b>
+  <span>按住空格或鼠标左键喷水　·　红线出现时横移</span>
+ </div>
+ <div id="kitBar"><img id="gunIcon" alt=""><div><b id="kitName"></b><span id="tank"></span><small id="aim"></small><div id="charge"><i></i></div></div></div>
+ <div id="supply" hidden>
+  <span id="direction">↑</span><span id="source"></span>
+  <button id="draw" hidden></button><div id="elapsed" hidden><i></i></div>
+ </div>
+ <button id="change">切换目标</button>
+ <button id="spray"><svg><use href="#droplet"/></svg>喷水</button>
+ <button id="pause" aria-label="暂停">Ⅱ</button>
+</div>
+<div id="motion" hidden>
+ <div id="controls"></div>
+ <div id="stick"><i></i></div>
+ <button id="dash">冲刺</button>
+</div>
+<button id="sound" aria-label="音效" aria-pressed="true" hidden><svg><use href="#audio"/></svg></button>
+<div id="overlay" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="brand"><svg><use href="#moon"/></svg>月读星轨</div>
+  <h2 id="heading"></h2>
+  <div id="finalScore"></div>
+  <div id="summary"></div>
+  <p id="result" hidden></p>
+  <button id="next" class="go" hidden></button>
+  <button id="again" class="go"></button>
+  <button id="chapters" hidden>返回选关</button>
+  <button id="back">回到霞樱汀</button>
+ </div>
+</div>
+<script type="module" src="water3d.js"></script>
+</body></html>

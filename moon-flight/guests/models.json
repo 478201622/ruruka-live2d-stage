@@ -1,0 +1,103 @@
+{
+  "ds": {
+    "author": "PSD2Live 示例贡献者",
+    "license": "CC0-1.0",
+    "source": "https://github.com/tsunehimatoi/psd2live-examples/tree/4b10fae83cb6a0384968d3a028db147c4c57faad/cases/ds",
+    "version": "1.0.0",
+    "credit": "素材为社区自发创作的 DeepSeek 形象“大肥鱼”，与 DeepSeek 官方没有联系。",
+    "files": {
+      "ds.4096/texture_00.png": "ad0fb25bcc3d4ff76f28e607e8a34009f055d5d398ebfec079ddacdc61eebf21",
+      "ds.blink.motion3.json": "399f91b7bfac0666f589ab7c6daace5e33e5c6d6e7c6e7ca4024b6db48a65110",
+      "ds.cdi3.json": "cc5caddb16d24593e09e273440df4487c166f9e3409ef1de456a50963cee18b1",
+      "ds.idle.motion3.json": "5f709b9834310a670e1b55b448421568377031f26ad79040925db29da8943990",
+      "ds.moc3": "506e244aae84a0df584533e3109e2d5ff57cd5cf39f59fb7a48e245d3ca56065",
+      "ds.model3.json": "659b5bcbc4f15d556e9e082703a9c8ecb8a4d916fcd768fc8b72d28bf8887234",
+      "ds.nod.motion3.json": "bfd9a247d5ec8479145c2dddfd5fdbf03e1c46df8d7460f07badd146c1e19418",
+      "ds.physics3.json": "8d764028c6536e7acb6171c4db6dc5f1383891e0d37026a81f97f27d38f1d475",
+      "ds.shake.motion3.json": "9714b72b47dba8e33b6b08d0f9e84c77309a6ce6c98d2a3815c3a59d69163b01"
+    }
+  },
+  "tml": {
+    "author": "PSD2Live 示例贡献者",
+    "license": "CC0-1.0",
+    "source": "https://github.com/tsunehimatoi/psd2live-examples/tree/4b10fae83cb6a0384968d3a028db147c4c57faad/cases/tml",
+    "version": "1.0.0",
+    "credit": "原作者说明：由 AI 生成的示例。",
+    "files": {
+      "tml.4096/texture_00.png": "086860835db3caba7c62d4adab74be8ff21a2bd5da84e737fec5ef6b81099219",
+      "tml.blink.motion3.json": "399f91b7bfac0666f589ab7c6daace5e33e5c6d6e7c6e7ca4024b6db48a65110",
+      "tml.cdi3.json": "d03f19d19bc3fe6e281c0f7eebc22ec1b73d4120f57affcb2fbfcf57423d0cb3",
+      "tml.idle.motion3.json": "5f709b9834310a670e1b55b448421568377031f26ad79040925db29da8943990",
+      "tml.moc3": "2c315b9aff9a4f7ba6387a0bbbaca29ea62d2c4934f5ff135bf3e22937e5ac02",
+      "tml.model3.json": "745cf6be1bfeb61fb497cd89a0d7505c020a6b49ba3e6911905f5bf5ff298607",
+      "tml.nod.motion3.json": "bfd9a247d5ec8479145c2dddfd5fdbf03e1c46df8d7460f07badd146c1e19418",
+      "tml.physics3.json": "8d764028c6536e7acb6171c4db6dc5f1383891e0d37026a81f97f27d38f1d475",
+      "tml.shake.motion3.json": "9714b72b47dba8e33b6b08d0f9e84c77309a6ce6c98d2a3815c3a59d69163b01"
+    }
+  },
+  "kirishima-mio": {
+    "author": "grok bot",
+    "license": "CC0-1.0",
+    "source": "https://github.com/tsunehimatoi/psd2live-examples/tree/4b10fae83cb6a0384968d3a028db147c4c57faad/cases/kirishima-mio",
+    "version": "1.0.0",
+    "credit": "角色与形象为原创，制作时未参考任何现有作品，如有雷同纯属巧合。",
+    "files": {
+      "kirishima_full_k1.4096/texture_00.png": "de4b757fe6b3192bbc3dbf079a6ec3071ea7342491d8b1002b73aee6745183f5",
+      "kirishima_full_k1.blink.motion3.json": "399f91b7bfac0666f589ab7c6daace5e33e5c6d6e7c6e7ca4024b6db48a65110",
+      "kirishima_full_k1.cdi3.json": "11d28d57aab030cd5c3d55669f7d5cc5ed651dce5c0640d0f30a944ba3fd50c8",
+      "kirishima_full_k1.idle.motion3.json": "14674d50d8765df706ac253975629f7cffe97a2442248a41af59f68d9cd3f2dc",
+      "kirishima_full_k1.moc3": "5d701d8ceebf3e01d35c425c60a102ed2795a792081f3c2f5b35e138a5eac540",
+      "kirishima_full_k1.model3.json": "cbe7f14e850f0cc229fe15594813fa69da4492235c325051ab4b694492160ae4",
+      "kirishima_full_k1.nod.motion3.json": "bfd9a247d5ec8479145c2dddfd5fdbf03e1c46df8d7460f07badd146c1e19418",
+      "kirishima_full_k1.physics3.json": "71cb582301f81b1514db003938989b7adea3af85dc102b1d99c9a5e0aa537798",
+      "kirishima_full_k1.shake.motion3.json": "81f50690b925cab5487c64cd1fc9781485a141f758a1f7085d36f0596bbfe54b"
+    }
+  },
+  "star_lan": {
+    "author": "PSD2Live 示例贡献者",
+    "license": "CC0-1.0",
+    "source": "https://github.com/tsunehimatoi/psd2live-examples/tree/4b10fae83cb6a0384968d3a028db147c4c57faad/cases/star_lan",
+    "version": "1.0.0",
+    "credit": "原角色说明：GPT-6.1 sol 自述的原创角色，原画由图像模型生成，PSD 在其基础上拆分。",
+    "files": {
+      "star_lan.4096/texture_00.png": "02ced72ac2a8b8ee15d66a8e5927ede971fa7db661e50a6c8b8c1887b7ad5da9",
+      "star_lan.4096/texture_01.png": "21d03cec77354c7f9f28992cd58af57379d51feed9c3660385ccaee46fee4616",
+      "star_lan.4096/texture_02.png": "5ffdbc8a2bedb7829c135a98c5dc22cbf9f625acc1c20f9e69370475591a8e83",
+      "star_lan.blink.motion3.json": "399f91b7bfac0666f589ab7c6daace5e33e5c6d6e7c6e7ca4024b6db48a65110",
+      "star_lan.cdi3.json": "6c9597ee0789d41b6959cff46194f17cb0d4de77a8475cba9f502c208c935aa3",
+      "star_lan.idle.motion3.json": "14674d50d8765df706ac253975629f7cffe97a2442248a41af59f68d9cd3f2dc",
+      "star_lan.moc3": "9338bb0631474f43e0f4f9d911ef94572da078f9c320bc5b449f2b026b2a315d",
+      "star_lan.model3.json": "2b93ffb4d3e865314c3bd5a310d85c35cca533a358f1ffa728691beb0c1db1d5",
+      "star_lan.nod.motion3.json": "bfd9a247d5ec8479145c2dddfd5fdbf03e1c46df8d7460f07badd146c1e19418",
+      "star_lan.physics3.json": "6022c5df075f4fbc66f6d4c6c59d192b64f4362d418b3c4576a0f427620a2595",
+      "star_lan.shake.motion3.json": "81f50690b925cab5487c64cd1fc9781485a141f758a1f7085d36f0596bbfe54b"
+    }
+  },
+  "hiakari-inori": {
+    "author": "grok bot",
+    "license": "CC0-1.0",
+    "source": "https://github.com/tsunehimatoi/psd2live-examples/tree/4b10fae83cb6a0384968d3a028db147c4c57faad/cases/hiakari-inori",
+    "version": "1.0.0",
+    "credit": "角色与形象为原创，制作时未参考任何现有作品，如有雷同纯属巧合。",
+    "files": {
+      "hiakari_inori_layers_v3.4096/texture_00.png": "7c74dbc073270724e969e9449f188d40e75387cea88a34d8a724715ab087416d",
+      "hiakari_inori_layers_v3.blink.motion3.json": "399f91b7bfac0666f589ab7c6daace5e33e5c6d6e7c6e7ca4024b6db48a65110",
+      "hiakari_inori_layers_v3.cdi3.json": "a5923069ee3e6b5a5c41964f8ea9b6ef81e3c79c554c4679977d5d8cb73ce4e5",
+      "hiakari_inori_layers_v3.cheer.motion3.json": "466a38c94e7895cc6b723719d8212a7b7a1b6055c11cc88da411b8594307e5d3",
+      "hiakari_inori_layers_v3.crouch.motion3.json": "ffd1e37cfa185876e3756b65ebd1f884e0eb9e959cd93ec58867f2e670b11b2f",
+      "hiakari_inori_layers_v3.headTilt.motion3.json": "b68321bc32d93a36fd18d990867e2598d185c2d32773466d02f5fc4a8d48ad9f",
+      "hiakari_inori_layers_v3.idle.motion3.json": "08d395149333235ec995b3df2f61c5413bf0f126b7d3ebba02560f035ba68d46",
+      "hiakari_inori_layers_v3.idleCute.motion3.json": "5ed94d90c5f7fc2362788c0a99b7fe2b954e62e6ff2d35b97527e8102fe0fcf1",
+      "hiakari_inori_layers_v3.legKick.motion3.json": "1d12766e9d4dff0f8c032e8f5e7a83ec23a45856343469df957084ec32a3c880",
+      "hiakari_inori_layers_v3.moc3": "3f86b3f6a919b3ae7f4ef5145be2116f2da84c9f1270b9aa9715153f8aa2efdf",
+      "hiakari_inori_layers_v3.model3.json": "3f8bfb11e24536a6e20d470ca90a30374bea70cbbf12bc7bc694646da68c2eb3",
+      "hiakari_inori_layers_v3.nod.motion3.json": "bfd9a247d5ec8479145c2dddfd5fdbf03e1c46df8d7460f07badd146c1e19418",
+      "hiakari_inori_layers_v3.physics3.json": "89e63ac692d6e8ef7019a0f4dcb87de9df42f06d99a88a041fa18ba4d37336e3",
+      "hiakari_inori_layers_v3.shake.motion3.json": "81f50690b925cab5487c64cd1fc9781485a141f758a1f7085d36f0596bbfe54b",
+      "hiakari_inori_layers_v3.shy.motion3.json": "d47224497cb32786a1e9a78b1c60d54e773eb997eff8ac6505b06736030ddf41",
+      "hiakari_inori_layers_v3.sway.motion3.json": "9d2ed6d7ea28052992a64b83b1336975050f2643fd62cea1879817ea509a9674",
+      "hiakari_inori_layers_v3.wave.motion3.json": "3d32ad43cc6cc047632fc3c8f2675a89202724e259271ffb4b0d15ec20604681",
+      "hiakari_inori_layers_v3.weightShift.motion3.json": "409d0bee5994b5e17fe8479cfc3f518cfebd6d8e912b651cb34d5cadbd55a0c9"
+    }
+  }
+}

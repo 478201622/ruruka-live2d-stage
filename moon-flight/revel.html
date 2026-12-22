@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09172b">
+  <link rel="icon" href="revel/moon.svg">
+  <link rel="stylesheet" href="wardrobe.css">
+  <link rel="stylesheet" href="revel/revel.css">
+  <link rel="stylesheet" href="revel/atlas.css">
+  <link rel="stylesheet" href="revel/processions.css">
+  <link rel="stylesheet" href="tarot-rooms.css">
+  <link rel="preload" href="revel/fonts/MaShanZheng-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <title>月下巡演 · 月读星轨</title>
+</head>
+<body class="revelRoom">
+  <main id="revel" aria-label="月读星轨 · 月下巡演">
+    <canvas id="bay" tabindex="0" aria-label="月下巡演。点击演员演出，拖动查看周围，滚轮调整距离"></canvas>
+    <section id="hud" hidden></section>
+    <button id="reveal" data-action="clean" title="显示界面 H" aria-label="显示界面" hidden></button>
+    <div id="notice" role="status" hidden></div>
+    <div id="crossing" aria-live="polite" hidden></div>
+    <dialog id="overlay" aria-labelledby="dialogTitle"></dialog>
+    <section id="opening" role="status">
+      <div id="calligraphy"><p>月 读 星 轨</p><h1>月下巡演</h1></div>
+      <div id="loading"><div><i id="ink"></i></div><span id="message">正在点亮海上的灯</span></div>
+      <noscript>请使用支持 JavaScript 与 WebGL 2 的浏览器。</noscript>
+    </section>
+  </main>
+  <script type="module" src="revel/start.js"></script>
+</body>
+</html>

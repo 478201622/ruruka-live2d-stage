@@ -1,0 +1,287 @@
+/* Tea journal, in-world conversation and placement tools. */
+#teaTag,.fuBook{border:1px solid #ffc3ba73;background:linear-gradient(104deg,#482d46ed,#121e39ea);box-shadow:0 3px 20px #100a2873;color:#ffe0ca}
+#teaTag{position:absolute;left:var(--edge);top:calc(var(--ground) + 61px);border-radius:22px;height:39px;padding:0 15px 0 10px;gap:9px}
+#teaTag span,.fuBook b{font:700 16px var(--serif);letter-spacing:.1em}
+#teaTag small{color:#faeaf1bd;font-size:12px;border-left:1px solid #e8af9f66;padding-left:10px}
+#teaTag.holding{border-color:#ffcbb5}
+:is(#teaTag,.fuBook) svg{width:21px;height:21px;fill:#ffb1c8;transform:rotate(18deg)}
+.fuBook{width:100%;margin-bottom:12px;padding:13px;border-radius:14px;gap:10px}
+.fuBook span{font-size:13px;color:#f4f1ff}
+.fuBook small{margin-left:auto}
+#nightPage:is([data-tab=fu],[data-tab=store],[data-tab=art]){width:min(508px,94vw);background:linear-gradient(145deg,#17294a,#101c37)}
+.fuPanel{position:relative;border:1px solid #a2c6ea39;background:#0e1c32a1;border-radius:18px;padding:20px;margin-bottom:18px;overflow:hidden}
+.fuPanel.invitation{background:radial-gradient(ellipse at 88% 12%,#7c47616e,transparent 72%),linear-gradient(130deg,#362844,#201f3c);border-color:#f7bfaf59}
+.fuBloom{position:absolute;right:-23px;top:-45px;opacity:.13;transform:rotate(23deg);pointer-events:none}
+.fuBloom svg{width:180px;fill:#ffc0cc}
+.fuPanel h3,#placeArt h3{font:700 19px var(--serif);letter-spacing:.08em;color:var(--gold);margin:0;overflow-wrap:anywhere}
+.invitation h3{font-size:26px;color:#ffebd6;margin-top:10px}
+.fuPanel p,#teaWords p,#placeArt p{font-size:14px;line-height:1.8;color:#f5f2ff;margin:10px 0 16px}
+.fuPanel small{color:#c6d5ef;display:block;line-height:1.7}
+.fuPanel .fuRow+small,.fuPanel input+small{margin-top:14px}
+.fuPanel.invitation small{letter-spacing:.15em;color:#fcc2c9}
+.fuRow,.artLine,#teaWords>div{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.fuSteps{display:flex;justify-content:space-between;gap:4px;color:#acbfdc;font-size:12px;padding:0 2px 17px;margin-bottom:17px;border-bottom:1px solid #87a0c332}
+.fuSteps .done{color:#ffdfac}
+.fuError{font-size:13px;line-height:1.65;color:#ffceac;overflow-wrap:anywhere;margin:12px 0 0}
+.fuError:empty{display:none}
+.teaLog{font-size:13px;color:#ffe0a3;border-top:1px solid #87a0c332;padding-top:12px;margin-top:14px}
+.teaLog summary{cursor:pointer}
+.teaLog ol{padding:0;list-style:none;margin:12px 0 0}
+.teaLog li{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#f5f2ff;padding:5px 0}
+.teaLog small{font-size:12px}
+#teaWords,#placeArt{pointer-events:auto;position:absolute;left:var(--edge);bottom:var(--ground);width:min(364px,92vw);padding:16px 19px 18px;border:1px solid #ffe1ab85;border-radius:19px;background:linear-gradient(120deg,#382438f7,#101d37f5 75%);box-shadow:0 8px 42px #05091fa8}
+#teaWords b{color:var(--gold);font:700 17px var(--serif)}
+#teaWords small{color:#ffcedd}
+#teaWords [data-fu=quiet]{margin-left:auto;height:28px}
+#teaWords p{margin:7px 0 12px}
+#walkHud:has(#teaWords:not([hidden])) #walkKeys,#walkHud:has(#placeArt:not([hidden]))>:not(#placeArt){display:none!important}
+#placeArt{max-height:85dvh;overflow-y:auto}
+#placeArt p{color:#d6dbf8;font-size:12px;margin-bottom:10px}
+.artValues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 9px;margin-bottom:16px}
+.artValues label{color:#ffdfac;display:grid;gap:6px;font-size:12px}
+.artValues input[type=number]{width:100%;height:33px;padding:4px 6px;border-radius:7px;border:1px solid #f8dcad52;background:#0c1529;color:white;user-select:text}
+.artValues input:disabled{opacity:.4}
+.artValues label:last-child{display:flex;align-items:center;align-self:end;height:33px;accent-color:#ffe0a3}
+.artLine{margin:0 0 13px;padding-bottom:11px;border-bottom:1px solid #87a0c332}
+.artLine div{flex:1;min-width:64px}
+.artLine strong{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.artLine small{display:block;margin-top:3px;color:#afc4dd}
+#walkSeal:has([data-fu]){max-width:96vw}
+@media(max-width:800px),(pointer:coarse){
+ #teaTag{left:10px;top:calc(var(--ground) + 51px);height:34px}
+ #teaTag span,.fuBook b{font-size:14px}
+ #teaWords{bottom:calc(var(--ground) + 123px);left:12px;width:min(355px,94vw);padding:12px}
+ #placeArt{padding:13px;left:3vw;width:min(320px,94vw)}
+ #walkSeal:has([data-fu]){left:8px;padding:7px;gap:8px}
+ #walkSeal [data-fu]{padding:0 7px}
+}
+@media(max-width:455px){
+ .fuPanel{padding:16px}
+ .fuBook{gap:7px;padding:10px;flex-wrap:wrap}
+ .fuBook small{display:none}
+ #teaTag small{font-size:11px}
+ .fuSteps{font-size:11px}
+ .fuRow,#teaWords>div{gap:6px}
+ #placeArt{bottom:10px}
+}
+@media(max-height:530px){
+ #teaTag{top:52px}
+ #teaWords{bottom:73px;left:auto;right:14px;padding:10px 14px;width:306px}
+ #teaWords p{font-size:12px;margin:4px 0 8px}
+ #placeArt{bottom:10px;padding:10px 13px}
+}
+
+/* A live close-up keeps facial reactions legible from the bridge and on phones. */
+#teaWords .npcHead,#npcTrial .npcHead{display:flex;flex-wrap:nowrap;align-items:center;gap:13px}
+#teaWords .npcHead div{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+#teaWords [data-fu=quiet]{flex-shrink:0;align-self:flex-start}
+#teaWords p{overflow-wrap:anywhere}
+.npcFace{width:82px;height:82px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffdebc66,#d07d9d33 70%),#251e36;border:1px solid #ffe3bcba;box-shadow:0 3px 16px #050d2240}
+#teaWords[data-reaction=gift] .npcFace{border-color:#ffc5cf;box-shadow:0 0 18px #ff95ad52}
+#teaWords[data-reaction=return] .npcFace{border-color:#ffe1aa;box-shadow:0 0 18px #ffcd8054}
+.hostChoice{margin-bottom:12px}
+#nightPage[data-tab=cast]{width:min(690px,95vw);background:linear-gradient(150deg,#192e4d,#101931 70%)}
+.castGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.castCard{height:auto;position:relative;display:flex;align-items:center;flex-direction:column;gap:6px;overflow:hidden;padding:0 0 13px;border:1px solid #9db8dc4d;border-radius:15px;background:linear-gradient(165deg,#36314f,#142341 78%);color:#ffe6bc;cursor:pointer}
+.castCard img{width:100%;height:clamp(84px,17vh,150px);object-fit:contain;object-position:center top;background:radial-gradient(ellipse at center bottom,#df93aa70,transparent 88%);border-bottom:1px solid #e4cfcb33}
+.castCard strong{font:700 16px var(--serif);letter-spacing:.06em}
+.castCard small{font-size:12px;color:#bdd1ef}
+.castCard span{position:absolute;right:6px;top:7px;background:#08182fd4;color:white;border:1px solid #cde2ff70;font-size:11px;border-radius:15px;padding:3px 7px}
+.castCard:is(:focus-visible,:hover,[aria-current]){border-color:#ffe0a6;background:linear-gradient(145deg,#744757,#1d2c46)}
+.castCard[aria-current] span,#npcTrial [aria-pressed=true]{background:#ffdfaa;color:#302138}
+.castNote{font-size:13px;color:#d4def2;margin:14px 0 16px;line-height:1.65}
+#hostName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;min-width:0;text-align:left}
+#npcFields{margin-bottom:13px}
+#actorMotion{border:1px solid #a4e5df33;border-radius:12px;background:#12263abf;padding:9px 11px;margin:12px 0 0}
+.routineHead,#routineValues{display:flex;align-items:center;gap:12px}
+#npcFields .routineHead label{margin:0;flex:1}
+#npcFields .routineHead select{max-width:145px}
+#actorMotion [aria-pressed=true]{color:#142338;background:#b1e8de}
+#actorMotion small{display:block;margin:7px 0 0;font-size:12px;line-height:1.55;color:#cdeae7}
+#npcFields #routineValues label{flex:1;gap:5px;white-space:nowrap;font-size:12px}
+#npcFields #routineValues input{min-width:48px;width:60px;padding:3px 5px;height:30px}
+#artTools>.fuRow{position:sticky;bottom:-1px;padding:6px 0;background:#17203b;box-shadow:0 0 12px 6px #17203b}
+#artTools>.fuRow button{flex:auto}
+@media(max-height:470px) and (min-aspect-ratio:1){
+ #teaWords[data-site=sakura]{left:12px;right:auto}
+}
+@media(max-width:370px){
+ #npcFields #routineValues{gap:7px}
+ #npcFields #routineValues label{font-size:11px;gap:4px}
+ #npcFields #routineValues input{width:40px}
+}
+#npcFields label{display:flex;align-items:center;gap:10px;color:#ffdfac;margin-top:7px;font-size:13px}
+#npcFields :is(input,select){flex:1;min-width:0;height:32px;padding:4px 7px;color:white;background:#0c1529;border:1px solid #f8dcad52;border-radius:7px;user-select:text}
+#hostHelp,#npcTrial small{color:#ffd6dd;font-size:12px;line-height:1.7}
+#hostHelp:not([hidden]){display:block;margin-top:6px}
+#npcTrial .fuRow{margin-top:13px}
+#npcTrial h3{font-size:22px;margin-top:4px}
+#npcTrial p{margin:4px 0}
+@media(max-width:600px){
+ .castGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .castCard{gap:4px;padding-bottom:9px}
+ .castCard img{height:clamp(74px,13vh,115px)}
+ .castCard strong{font-size:14px}
+ .castCard small{font-size:10px}
+ .castCard span{font-size:10px;right:3px;top:5px}
+ #teaWords .npcFace{width:56px;height:56px}
+ #teaWords{padding:10px 13px}
+ #teaWords p{margin:6px 0 9px;font-size:13px;line-height:1.6}
+ #placeArt{max-height:48dvh;overscroll-behavior:contain}
+ #placeArt h3{font-size:16px}
+ #placeArt p{margin:5px 0}
+ #npcFields{margin-bottom:8px}
+ .artValues{gap:6px 8px;margin-bottom:9px}
+}
+@media(max-height:530px){
+ #teaWords .npcFace{width:48px;height:48px}
+ #teaWords{bottom:72px;max-height:calc(100dvh - 128px);overflow:auto}
+ #teaWords b{font-size:15px}
+ .castCard img{height:78px}
+}
+/* Eight meeting places. A pair of lanterns marks the two memories per place. */
+#nightPage[data-tab=friends]{width:min(782px,95vw);background:radial-gradient(ellipse at 92% -40%,#5a4557,transparent 65%),linear-gradient(150deg,#1b3051,#0f1931 70%)}
+.friendLink{background:linear-gradient(105deg,#203f56,#16203d);border-color:#95d2e478}
+.friendLink b{color:#a0e7e2}
+.friendsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.friendCard{border:1px solid #aec8e242;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-width:0;height:auto;position:relative;padding:0 14px 0 0;color:#fff1cd;background:linear-gradient(120deg,#31455a,#192940 86%);text-align:left}
+.friendCard:nth-child(4n+2),.friendCard:nth-child(4n+3){background:linear-gradient(125deg,#61425c,#22233e 86%)}
+.friendCard:hover{filter:brightness(1.15)}
+.friendCard img{width:clamp(85px,13vh,114px);height:clamp(80px,12.7vh,108px);align-self:stretch;object-fit:cover;object-position:50% 9%;background:radial-gradient(ellipse at center bottom,#ffbd9675,transparent 76%);mask-image:linear-gradient(to left,transparent,#000 12%)}
+.friendCard>span{display:grid;gap:5px}
+.friendCard strong{font:700 18px var(--serif)}
+.friendCard small{font-size:12px;color:#bedff5;letter-spacing:.1em}
+.friendCard em{font:13px var(--serif);color:#f3e3f3}
+.friendCard .friendState{margin-left:auto;align-content:center;text-align:center;justify-content:center;color:#ffd495;font-size:12px;gap:9px}
+.friendState i{display:inline-block;transform:rotate(45deg);margin:0 3px;width:8px;height:8px;border-radius:2px;border:1px solid #f9d2949a}
+.friendState .lit{background:#ffe4ac;box-shadow:0 0 7px #ffb7679e}
+#friendName{position:absolute;transform:translate(-50%,-100%);font-size:13px;letter-spacing:.04em;background:linear-gradient(120deg,#133849f2,#20233feb);color:#e7fffa;padding:7px 13px;border:1px solid #a5e1d4b0;box-shadow:0 3px 12px #020c2854;border-radius:20px;white-space:nowrap}
+#friendName:after{content:"";width:6px;height:6px;border-right:1px solid #a5e1d4b0;border-bottom:1px solid #a5e1d4b0;background:#192e45;transform:rotate(45deg);position:absolute;bottom:-4px;left:calc(50% - 3px)}
+#teaWords:not([data-site=""]) .npcFace{border-color:#a5e1d4}
+@media(max-width:730px){
+ .friendsGrid{gap:9px}
+ .friendCard{padding:0 7px 9px;position:relative;align-items:center;flex-direction:column;gap:4px;text-align:center}
+ .friendCard img{width:100%;height:clamp(64px,11dvh,104px);object-fit:contain;object-position:top center;mask-image:none;border-bottom:1px solid #fbcde73b}
+ .friendCard .friendState{position:absolute;right:3px;top:4px;gap:6px;font-size:10px;background:#0d1933d9;padding:5px 3px;border-radius:8px}
+ .friendCard>span{gap:3px}
+ .friendCard strong{font-size:16px}
+ .friendCard small,.friendCard em{font-size:11px}
+ .friendState i{margin:0 2px;width:6px;height:6px}
+ #friendName{font-size:11px;padding:6px 9px}
+}
+
+/* Local NPC motion. Keep the walking path clear above the phone panel. */
+#npcRig,#strideTrial small{font-size:11px;color:#b4ddd9}
+#npcFields #strideField label{gap:8px}
+#npcStride{max-width:95px}
+.trialTitle,.trialChoices,.paces{display:flex;gap:10px;align-items:center}
+.trialTitle{justify-content:space-between}
+.trialTitle small{letter-spacing:.18em}
+.trialChoices label{display:grid;gap:5px;flex:1;color:#f5d5ae;font-size:12px;margin:13px 0}
+.trialChoices select{width:100%;height:35px;min-width:0;border-radius:9px;background:#0c1529;color:#fff;border:1px solid #f8dcad52;padding:3px 8px;font-size:14px}
+#strideTrial button{flex:1;white-space:nowrap}
+#strideTrial .paces{gap:3px;background:#0c182c;border:1px solid #95b6d33d;border-radius:12px;padding:3px}
+#strideTrial .paces button{border:0;background:transparent;color:#ebecff;border-radius:9px}
+#strideTrial [aria-pressed=true],#strideTrial .paces [aria-pressed=true]{background:#b1e8de;color:#11243b}
+#strideTrial #strideInfo{margin:9px 0 13px;text-align:center;color:#c4d8ed}
+@media(max-width:600px){
+ #strideTrial .fuRow{gap:5px}
+ #placeArt:has(#strideTrial:not([hidden])){left:50%;transform:translateX(-50%)}
+ #strideTrial button{font-size:12px;padding:6px}
+ .trialChoices label{margin:7px 0}
+}
+
+#strideTrial #travelTabs{margin-top:12px}
+#strideTrial #travelTabs [aria-pressed=true]{color:#382338;background:linear-gradient(115deg,#fff4bd,#fac891)}
+#strideTrial :is(.trialChoices,.paces) button{padding:7px 6px}
+#strideTrial [hidden]{display:none!important}
+#strideTrial .trialChoices label{min-width:0}
+#strideTrial #trialKind{color:#b5e3e3;letter-spacing:.105em}
+#strideTrial #strideInfo{min-height:1.8em}
+#npcFields #npcTravel{max-width:168px}
+@media(max-width:600px){
+ #strideTrial #travelTabs{margin-top:6px}
+ #strideTrial #strideInfo{margin:6px 0}
+ #strideTrial .paces button{padding:5px}
+}
+
+/* A travel journal, kept separate from the eight stamps and tea guest book. */
+.tripLink,.tripNote{border-color:#89d3cb73;background:linear-gradient(117deg,#114555e8,#192239f2 74%);color:#ffe5b3}
+.tripLink svg,.tripNote svg,.tripAlbum svg,.fuBook.tripLink svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform:none;width:22px;height:27px;flex:none}
+.tripLink .lampHeart,.tripNote .lampHeart,.tripAlbum .lampHeart{fill:currentColor;stroke:none}
+.tripLink small,.tripNote>small{color:#acebdc}
+.tripNote{position:relative;overflow:hidden;background:radial-gradient(ellipse at 89% 15%,#f5ae5f33,transparent 55%),linear-gradient(130deg,#123b48,#1c1c37)}
+.tripNote h3{font-size:25px;color:#ffebb7;margin:10px 0}
+.tripNote>svg{position:absolute;right:7%;top:-4px;width:58px;height:79px;stroke-width:1.05;filter:drop-shadow(0 0 12px #efbc6994)}
+.tripNote>p{max-width:88%}
+.tripLog{margin:0 0 18px 10px;padding:0 4px 0 20px;position:relative}
+.tripLog:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:#9bbbc455}
+.tripLog li{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f1f4fa;padding:7px 0;font-size:14px}
+.tripLog li:before{content:"";position:absolute;left:-24px;width:8px;height:8px;border-radius:50%;background:#79dfd1;box-shadow:0 0 8px #72e1cc85}
+.tripLog small,.tripAlbum small{font-size:11px;color:#acbfd6}
+.tripAlbum h3{font:600 17px var(--serif);color:#ffe1af}
+.tripAlbum ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 18px;padding:0}
+.tripAlbum li{display:flex;align-items:center;gap:10px;color:#9faecc;border-radius:13px;border:1px solid #a3b4cc40;background:#0714267a;padding:12px}
+.tripAlbum span{font-size:15px;font-weight:600;display:grid;gap:4px}
+.tripAlbum small{font-weight:400}
+.tripAlbum .won{border-color:#ffc07f7d;background:linear-gradient(115deg,#65374b8f,#1c2542a1);color:#ffdea3}
+.tripAlbum .won svg{filter:drop-shadow(0 0 6px #ffcd7c7a)}
+.tripAlbum .won small{color:#eedddd}
+#friendName[data-tag=归灯]{border-color:#ffd391;color:#ffe4b5}
+#teaWords .chimeScore{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 10px}
+.chimeScore i{display:grid;place-items:center;background:#0a152cb3;color:#d2dbeb;height:31px;font:500 15px var(--serif);border-radius:10px}
+.chimeScore i.sounded{background:#205560;color:#b4fff2}
+#teaWords[data-echo] .fuRow button{padding:6px 9px;flex:1;white-space:nowrap}
+#teaWords[data-echo] .fuRow .playing{background:#ffe7ae;color:#241b30;opacity:1;box-shadow:0 0 15px #ffbb6b66}
+@media (max-width:600px){
+ .tripAlbum li{gap:5px;padding:9px 7px}.tripAlbum span{font-size:13px}
+ .tripAlbum small,.tripLog small{font-size:10px}.tripAlbum svg{width:18px}
+ .tripNote>svg{width:43px;height:64px}.tripNote>p{max-width:100%}
+ #teaWords[data-echo] .fuRow button{font-size:12px;padding:6px}
+}
+@media (max-height:520px){
+ #teaWords{max-height:calc(100dvh - 104px);overflow-y:auto}
+ #teaWords[data-echo] .fuRow button{padding:5px;font-size:12px}
+}
+
+/* The standing invitation is separate from the original 16 memories. */
+.guestCard{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:13px 16px;border:1px solid #ffc08266;border-radius:15px;background:linear-gradient(115deg,#462c46e0,#172441ba);text-align:left;color:#ffe4b5}
+.guestCard span{display:grid;gap:5px;flex:1;min-width:0}
+.guestCard strong{font:600 17px var(--serif)}
+.guestCard small{font-size:12px;color:#f7d5d3;line-height:1.5}
+.guestCard b{font-size:14px;color:#ffe6ac;white-space:nowrap}
+.visitorPin{width:52px;height:52px;flex:none;filter:drop-shadow(0 0 8px #ffae7142)}
+#teaWords .visitorPin{background:#131d37;border-radius:50%;border:1px solid #fbd69280;padding:3px}
+#teaWords[data-reaction=gift] .visitorPin{animation:wheelFlourish 1.8s ease-out 1}
+@keyframes wheelFlourish{to{transform:rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){#teaWords[data-reaction=gift] .visitorPin{animation:none}}
+#friendName[data-tag=赴约]{color:#ffe0b0;border-color:#f6bd95;background:linear-gradient(120deg,#582d47f5,#212847f0)}
+#friendName[data-tag=赴约]:after{border-color:#f6bd95;background:#3a2847}
+#strideTrial:has([data-fu="stay/invite"]:not([hidden])) .fuRow{gap:5px}
+#strideTrial:has([data-fu="stay/invite"]:not([hidden])) .fuRow button{padding:8px 5px;min-width:0}
+#strideTrial .fuRow [data-fu="stay/invite"]{flex:1.35}
+#stayPicker [data-fu="stay/back"]{padding:7px 10px;white-space:nowrap}
+#stayPicker h3{font-size:16px;letter-spacing:.02em}
+.guestSpots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#nightPage .guestSpots{margin:14px 0}
+.guestSpots button{padding:9px 5px;min-height:36px}
+.guestSpots button:disabled{opacity:.5}
+@media(max-width:730px){
+ .guestCard{padding:10px 12px;flex-wrap:wrap;gap:8px}
+ .guestCard .fuRow{width:100%;gap:6px}
+ .guestCard button,#teaWords:has(.visitorPin) .fuRow button{flex:1;white-space:nowrap;padding:7px 5px;font-size:13px;min-height:36px}
+ .guestCard .visitorPin{width:39px;height:39px}
+ .guestCard small{font-size:11px}
+ .guestCard strong{font-size:15px}
+ #placeArt:has(#stayPicker:not([hidden])){left:50%;transform:translateX(-50%)}
+ #stayPicker .guestSpots{gap:6px}
+ #stayPicker .guestSpots button{font-size:13px;padding:6px 2px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #teaWords:has(.visitorPin[data-side="1"]){left:12px;right:auto}
+}
+@media(max-height:640px) and (orientation:portrait){
+ #teaWords:has(.visitorPin){padding:9px 11px}
+ #teaWords:has(.visitorPin) p{font-size:12px;line-height:1.55;margin:5px 0 7px}
+ #teaWords .visitorPin{width:39px;height:39px}
+}

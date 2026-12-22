@@ -1,0 +1,242 @@
+// One atomic record. Blobs are structured-cloned by IndexedDB, never read from URLs.
+import {atWindow,hosts,inRoom,defaultKeeper} from './npc.js'
+import {stories} from './residents.js'
+import {blankInvitation,checkInvitation,updateInvitation} from './invitation.js'
+import {blankTrip,checkTrip,stepTrip} from './homeward.js'
+import {travelName} from './passage.js'
+import {strideName} from './stride.js'
+import {behavior as checkedBehavior} from './routines.js'
+export const worldKey='moon.world.v1'
+export const lights={night:'月夜',dawn:'晨光',dusk:'晚霞'}
+export const newWorld=()=>({schema:1,world:'moon-bay',keeper:defaultKeeper,keeperChosen:false,encounters:{},journey:blankTrip(),invitation:blankInvitation(),tea:{branch:'none',visits:0,light:'night'},events:[],items:[]})
+export const opened=w=>w.tea.branch==='delivered'
+const invalid=()=>{throw Error('世界存档格式不兼容，已保留当前进度')}
+const inRange=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
+// Keep the two unique milestones and a bounded log of subsequent visits and light choices.
+function journal(events,tea){
+ const {branch,visits,light}=tea
+ if(events===undefined){
+   // Early v1 backups have a snapshot only. Do not invent timestamps.
+   events=[]
+   if(branch!=='none')events.push({type:'take',at:0,visit:0,light:'night'})
+   if(branch==='delivered'){
+     events.push({type:'gift',at:0,visit:1,light:'night'})
+     if(visits>1||light!=='night')events.push({type:visits>1?'visit':'light',at:0,visit:visits,light})
+   }
+ }
+ if(!Array.isArray(events)||events.length>32)invalid()
+ let last=-1
+ const log=events.map((e,k)=>{
+   if(!e||typeof e!=='object')invalid()
+   const {type,at,visit,light}=e
+   if(!(k===0?type==='take'&&visit===0:k===1?type==='gift'&&visit===1:
+       type==='visit'?visit>last:type==='light'&&visit>=last)||
+     !Number.isSafeInteger(visit)||visit>visits||!Number.isSafeInteger(at)||!inRange(at,0,8640000000000000)||
+     typeof light!=='string'||!Object.hasOwn(lights,light)||k<2&&light!=='night')invalid()
+   last=visit
+   return {type,at,visit,light}
+ })
+ if(branch==='none'?log.length:branch==='carried'?log.length!==1:
+    log.length<2||last!==visits||log.at(-1).light!==light)invalid()
+ return log
+}
+function memories(data={}){
+ if(!data||typeof data!=='object'||Array.isArray(data))invalid()
+ const valid={}
+ for(const [id,e] of Object.entries(data)){
+   if(!Object.hasOwn(stories,id)||![0,1].includes(e?.last)||![1,2,3].includes(e?.seen)||!(e.seen&1<<e.last))invalid()
+   valid[id]={last:e.last,seen:e.seen}
+ }
+ return valid
+}
+export function checkWorld(w){
+ if(w?.schema!==1||w.world!=='moon-bay'||!w.tea||!Array.isArray(w.items)||w.items.length>12)invalid()
+ const {branch,visits,light}=w.tea
+ if(!['none','carried','delivered'].includes(branch)||!Number.isSafeInteger(visits)||!inRange(visits,0,999999)
+   ||typeof light!=='string'||!Object.hasOwn(lights,light)
+   ||(opened(w)?visits===0:visits!==0||light!=='night'))invalid()
+ // Older files stored "arch" for both the default and an explicit selection.
+ // From now on the choice survives future changes to the default.
+ const key=w.keeper===undefined?defaultKeeper:w.keeper
+ if(typeof key!=='string'||!Object.hasOwn(hosts,key))invalid()
+ const keeperChosen=w.keeperChosen===undefined?w.keeper!==undefined&&key!=='arch':w.keeperChosen
+ if(typeof keeperChosen!=='boolean')invalid()
+ const keeper=keeperChosen?key:defaultKeeper
+ const ids=new Set()
+ let bytes=0
+ const items=w.items.map(({id,name,x,y,z,size,yaw,asset,role,behavior,stride,travel,label='',line=''})=>{
+   if(typeof id!=='string'||!/^[a-z0-9-]{1,50}$/.test(id)||ids.has(id)||
+     typeof name!=='string'||name.length>64||!inRange(x,-110,112)||!inRange(y,-105,250)||
+     !inRange(z,-2,60)||!inRange(size,.1,12)||!(yaw===null||inRange(yaw,-180,180))||
+     !['image','rig','cubism'].includes(asset?.kind)||!Array.isArray(asset.files)||!asset.files.length||asset.files.length>128)invalid()
+   ids.add(id)
+   for(const {path,blob} of asset.files){
+     if(typeof path!=='string'||!path||path.length>240||!(blob instanceof Blob))invalid()
+     bytes+=blob.size
+   }
+   // Recognize the former Arch-chan window preset when opening an older save.
+   // Keep all other old placements as ordinary scenery until the user binds them.
+   if(role===undefined)role=asset.kind==='cubism'&&atWindow({x,y})&&
+     /(^|\/)arch chan model0\.model3\.json$/i.test(asset.files[0].path)&&inRoom({x,y,z})?'keeper':'prop'
+   if(!['prop','guest','keeper','reserve'].includes(role)||asset.kind==='image'&&role!=='prop'||
+     role==='keeper'&&!inRoom({x,y,z})||typeof label!=='string'||label.length>20||
+     typeof line!=='string'||line.length>100)invalid()
+   return {id,name,x,y,z,size,yaw,asset,role,label,line,behavior:checkedBehavior(behavior),stride:strideName(stride),travel:travelName(travel)}
+ })
+ if(bytes>48*1024*1024)throw Error('素材合计超过 48 MB，请先移除部分素材')
+ if(items.filter(a=>a.asset.kind!=='image').length>2)throw Error('可导入两位动态角色，请先收起一位')
+ if(items.filter(a=>a.role==='keeper').length>1)invalid()
+ return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
+}
+function remember(w,site,choice){
+ const old=w.encounters[site]
+ if(old?.last===choice)return w
+ const mark={last:choice,seen:(old?.seen||0)|(1<<choice)}
+ return {...w,encounters:{...w.encounters,[site]:mark}}
+}
+export function change(w,event){
+ const {type,light,item,id}=event,tea={...w.tea}
+ let items=w.items,keeper=w.keeper
+ const retire=i=>i.role==='keeper'?{...i,role:'reserve'}:i
+ switch(type){
+ case 'take':
+   if(tea.branch!=='none')return w
+   tea.branch='carried';break
+ case 'gift':
+   if(tea.branch!=='carried')return w
+   tea.branch='delivered';tea.visits=1;break
+ case 'visit':
+   if(!opened(w)||tea.visits>=999999)return w
+   tea.visits++;break
+ case 'light':
+   if(!opened(w)||light===tea.light)return w
+   tea.light=light;break
+ case 'encounter':{
+   const {site,choice}=event
+   if(typeof site!=='string'||!Object.hasOwn(stories,site)||![0,1].includes(choice))invalid()
+   // A repeated choice can be a new leg of a later trip. Save both records
+   // together so undo and interrupted writes cannot leave them out of sync.
+   const next=remember(site==='river'?stepTrip(w,event):w,site,choice)
+   return next===w?w:checkWorld(next)
+ }
+ case 'journey':{
+   if(event.site==='river')return w
+   const next=stepTrip(w,event)
+   if(next===w)return w
+   return checkWorld(event.site==='chime'?remember(next,'chime',next.journey.trail[2].choice):next)
+ }
+ case 'visitor':{
+   const invitation=updateInvitation(w.invitation,event)
+   return invitation===w.invitation?w:checkWorld({...w,invitation})
+ }
+ case 'keeper':
+   keeper=event.model
+   if(typeof keeper!=='string'||!Object.hasOwn(hosts,keeper))invalid()
+   if(keeper===w.keeper&&!items.some(i=>i.role==='keeper'))return w
+   items=items.map(retire);break
+ case 'place':
+   if(!items.some(a=>a.id===item.id)&&items.length>=12)throw Error('场内最多可放置 12 件素材')
+   if(item.role==='keeper'&&!inRoom(item))throw Error('请将店主放在茶室里，或点「茶室窗边」')
+   items=items.filter(a=>a.id!==item.id)
+   if(item.role==='keeper')items=items.map(retire)
+   items.push(item);break
+ case 'remove':items=items.filter(a=>a.id!==id);if(items.length===w.items.length)return w;break
+ case 'import':return checkWorld(event.data)
+ case 'reset':return newWorld()
+ default:throw Error('未知的世界事件')
+ }
+ let events=w.events
+ if(['take','gift','visit','light'].includes(type)){
+   events=[...events,{type,at:Date.now(),visit:tea.visits,light:tea.light}]
+   if(events.length>32)events.splice(2,1)
+ }
+ return checkWorld({...w,keeper,keeperChosen:type==='keeper'||w.keeperChosen,tea,items,events})
+}
+function connect(){
+ return new Promise((resolve,reject)=>{
+   const r=indexedDB.open(worldKey,1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('worlds')
+   r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();resolve(db)}
+   r.onerror=()=>reject(r.error)
+   r.onblocked=()=>{r.onsuccess=()=>r.result.close();reject(Error('世界存档被占用'))}
+ })
+}
+function transact(db,next){
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds',next?'readwrite':'readonly'),store=tx.objectStore('worlds')
+   const r=store.get('home')
+   let stale=false
+   r.onsuccess=()=>{
+     if(!next)return
+     if((r.result?.revision??0)!==next.revision-1){stale=true;tx.abort();return}
+     store.put(next,'home')
+   }
+   tx.oncomplete=()=>resolve(next||r.result)
+   tx.onabort=()=>reject(Error(stale?'另一页已更新世界，请刷新后重试':'保存失败，原进度已保留。请检查存储空间'))
+ })
+}
+export async function openWorld(){
+ let db=null,head={revision:0,data:newWorld(),prior:null},busy=false,warning=''
+ try{
+   db=await connect()
+   const saved=await transact(db)
+   if(saved){
+     if(!Number.isSafeInteger(saved.revision)||saved.revision<1)invalid()
+     const {data,prior}=saved
+     // The undo snapshot can identify a deliberate switch back to Arch-chan.
+     if(data?.keeper==='arch'&&data.keeperChosen===undefined&&prior?.keeper&&prior.keeper!=='arch')data.keeperChosen=true
+     head={revision:saved.revision,data:checkWorld(data),prior:prior?checkWorld(prior):null}
+   }
+ }catch{
+   db?.close();db=null;warning='世界进度仅在本页保留，请导出备份'
+ }
+ return {
+   get data(){return head.data},get revision(){return head.revision},
+   get canUndo(){return !!head.prior},warning,
+   async commit(event,expected=head.revision){
+     if(busy||expected!==head.revision)return false
+     const data=event.type==='undo'?head.prior:change(head.data,event)
+     if(!data||data===head.data)return false
+     const next={data,revision:head.revision+1,prior:event.type==='undo'?null:head.data}
+     busy=true
+     try{
+       if(db)await transact(db,next)
+       head=next
+       return true
+     }finally{busy=false}
+   }
+ }
+}
+const encode=blob=>new Promise((resolve,reject)=>{
+ const f=new FileReader()
+ f.onload=()=>resolve(f.result.split(',')[1])
+ f.onerror=()=>reject(Error('素材读取失败'))
+ f.readAsDataURL(blob)
+})
+export async function packWorld(data){
+ const w=checkWorld(data)
+ for(const item of w.items){
+   const files=[]
+   for(const {path,blob} of item.asset.files)files.push({path,base64:await encode(blob)})
+   item.asset={kind:item.asset.kind,files}
+ }
+ return JSON.stringify(w)
+}
+export async function unpackWorld(file,readAsset){
+ if(!file||file.size>68*1024*1024)invalid()
+ let w
+ try{w=JSON.parse(await file.text())}catch{invalid()}
+ if(w?.schema!==1||w.world!=='moon-bay'||!Array.isArray(w.items)||w.items.length>12)invalid()
+ for(const i of w.items){
+   const a=i?.asset
+   if(!Array.isArray(a?.files)||a.files.length>128)invalid()
+   const files=a.files.map(f=>{
+     if(typeof f?.base64!=='string')invalid()
+     let bytes
+     try{bytes=Uint8Array.from(atob(f.base64),c=>c.charCodeAt(0))}catch{invalid()}
+     return {path:f.path,blob:new Blob([bytes])}
+   })
+   i.asset=await readAsset(files,a.kind)
+ }
+ return checkWorld(w)
+}

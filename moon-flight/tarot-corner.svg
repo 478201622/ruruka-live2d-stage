@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="a" x2=".8" y2=".9">
+   <stop stop-color="#fff1b5"/><stop offset=".24" stop-color="#c98b4e"/><stop offset=".5" stop-color="#fff0be"/><stop offset="1" stop-color="#cf935f"/>
+  </linearGradient>
+  <g id="twig">
+   <path stroke="url(#a)" stroke-width="1.45" d="M0 119V48C26 46 38 27 38 15Q38 4 55 4L120 0M6 88Q12 80 12 68C12 43 28 43 28 54Q26 62 20 57Q17 54 22 51M9 47C42 42 41 30 55 29Q77 27 92 5M6 35Q18 33 23 21M6 26Q16 24 15 16"/>
+   <path fill="url(#a)" d="M2 101L8 87L5 58L2 78ZM11 65Q13 37 30 43Q15 45 11 65M4 31V7L12 14ZM14 39Q20 30 33 29Q25 37 14 39M27 14Q24 29 16 31Q23 23 27 14"/>
+   <circle cx="16" cy="71" r="1.5" fill="#ffe2a1"/><circle cx="36" cy="36" r="1.7" fill="#fff3c7"/>
+  </g>
+ </defs>
+ <use href="#twig"/><use href="#twig" transform="matrix(0 1 1 0 0 0)"/>
+ <path d="M0 0H18L23 6L6 23L0 18Z" fill="#18112b" stroke="url(#a)" stroke-width="1.4"/>
+ <path fill="url(#a)" d="M13 2Q14 12 23 13Q14 15 13 24Q11 15 3 13Q11 12 13 2ZM45 37Q46 44 54 45Q46 46 45 55Q44 46 36 45Q44 44 45 37Z"/>
+</svg>

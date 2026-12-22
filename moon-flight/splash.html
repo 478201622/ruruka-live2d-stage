@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101933">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1Q-7 22 12 23Q31 22 12 1' fill='%2349e4f8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="splash.css">
+<title>月读星轨 · 花灯街水枪战</title>
+<link rel="stylesheet" href="tarot-rooms.css">
+</head>
+<body data-fair-mode="splash" data-phase="lobby">
+<canvas id="pond" aria-label="花灯街的水上平台，花台、木箱和水桶都能挡水"></canvas>
+<canvas id="action" aria-label="点地面走，点对手喷水，靠近后点水滴取水"></canvas>
+<header id="hud">
+ <button type="button" class="wordmark" id="venue">
+  <i data-icon="moon"></i><span><b>月读星轨</b><small id="where">花灯街</small></span>
+  <span class="swap"><i data-icon="swap"></i>换场</span>
+ </button>
+ <div id="score" hidden aria-live="polite">
+  <span class="blue" id="teamA">我方</span><b id="blue">0</b>
+  <span id="goal"></span>
+  <b id="red">0</b><span class="coral" id="teamB">对方</span>
+ </div>
+ <button id="mission" hidden aria-label="当前任务">
+  <span id="step"></span><span class="aim"><strong id="missionTitle"></strong><small id="reach"></small></span>
+  <span id="limit"></span>
+ </button>
+ <div class="utility">
+  <button id="journey" type="button"><span>✦</span> 巡灯闯关</button>
+  <button type="button" class="round" id="sound" aria-label="声音"></button>
+  <button type="button" class="round" id="pause" data-icon="pause" aria-label="暂停对局" hidden></button>
+ </div>
+</header>
+<main id="setup">
+ <div class="intro">
+  <h1><i data-icon="splash"></i>水枪<span>大作战</span><i data-icon="splash"></i></h1>
+  <p id="rule"></p>
+ </div>
+ <div id="cast" aria-label="附近的朋友"><em>VS</em></div>
+ <div class="invite">
+  <button id="join" type="button"></button>
+  <span id="tip"></span>
+ </div>
+ <section class="tray" aria-label="选择装备">
+  <div id="cards"></div>
+  <button type="button" class="primary" id="go"></button>
+ </section>
+ <div class="learn" id="learn"></div>
+</main>
+<main id="story" hidden>
+ <div class="scroll">
+  <header class="festival">
+   <button id="free" type="button">‹　自由对战</button>
+   <h1><i data-icon="moon"></i>花灯街<span>巡灯夜</span></h1>
+   <span id="collection"></span>
+  </header>
+  <div class="atlas">
+   <nav id="stages" aria-label="选择关卡"></nav>
+   <section id="brief">
+    <div class="num"><span id="stageNo"></span><button id="tide" type="button"></button></div>
+    <h2 id="stageName"></h2>
+    <p id="task"></p>
+    <div class="bonus" id="bonus"></div>
+    <div class="gearSet">
+     <button id="kitPick" type="button"><canvas width="172" height="90"></canvas><span></span></button>
+     <button id="allyPick" type="button"><canvas width="124" height="104"></canvas><span></span></button>
+    </div>
+    <button id="kitBag" type="button"><span id="slots"></span><b>选道具 ›</b></button>
+    <button id="launch" type="button" class="primary">出发</button>
+   </section>
+  </div>
+  <div class="clue" id="clue"></div>
+ </div>
+</main>
+<dialog id="pouch" aria-labelledby="pouchTitle">
+ <div class="pouchHead"><h2 id="pouchTitle">随身道具</h2><button class="primary" id="packed">带好了</button></div>
+ <p id="bagTip"></p>
+ <div id="items"></div>
+</dialog>
+<div id="controls" hidden>
+ <div id="gearDock" hidden></div>
+ <div id="stick" aria-label="移动摇杆"><span></span></div>
+ <div class="guide">
+  <div id="status" role="status"></div>
+  <button type="button" id="refill" hidden></button>
+ </div>
+ <button id="squirt" type="button" aria-label="按住喷水"><i data-icon="drop"></i><span>按住喷水</span><small id="water" aria-label="剩余水量"></small></button>
+</div>
+<div id="saying" role="status" hidden></div>
+<section id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="result">
+ <div class="sheet">
+  <div id="kicker"></div><h2 id="result"></h2>
+  <div id="points"></div>
+  <div id="stats"></div><p id="remark"></p>
+  <div class="choices">
+   <button id="packNow" hidden>换道具</button>
+   <button id="nextStage" class="primary" hidden>下一关</button>
+   <button id="resume" class="primary">继续</button>
+   <button id="again" class="primary">再来一局</button>
+   <button id="change">回到准备页</button>
+  </div>
+ </div>
+</section>
+<noscript>打开浏览器脚本支持后即可游玩。</noscript>
+<script type="module" src="splash.js"></script>
+<script type="module" src="fair/match.js"></script>
+</body>
+</html>

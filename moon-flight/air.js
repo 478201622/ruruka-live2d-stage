@@ -1,0 +1,218 @@
+// Free flight deliberately has no Race, deal, objective, charge or score.
+// Integrate the same card curves against the live world's collision volume.
+import {add,sub,blend,angle,wrap,coords,dist,norm,clear,cards,curve,courses,clamp,smooth,mix} from './sim.js'
+import {cardMotion,stuntMotion} from './flight.js'
+import {lensAt} from './walkview.js'
+import {groundPivot} from './gait.js'
+const {hypot,max,min,abs,ceil,exp,sin}=Math
+const duration={feather:1.65,rise:1.66,tide:1.55,comet:1.13,curl:1.93,lotus:2.04}
+const zero=()=>[0,0,0]
+const chase=(n,m,rate,dt)=>mix(n,m,1-exp(-dt*rate))
+const stand=(city,x,y)=>city.height(x,y)+groundPivot+.222
+const path=(city,p,q)=>{
+ const n=ceil(dist(p,q)/.066)
+ for(let j=1;j<=n;j++)if(!clear(city,blend(p,q,j/n)))return false
+ return true
+}
+export class FreeFlight{
+ constructor(city){
+   this.city=city
+   this.time=0;this.side=1
+   this.home()
+ }
+ home(){
+   this.place(courses[0].origin,courses[0].yaw)
+   this.event=null
+ }
+ place(p,yaw){
+   this.p=p.slice();this.yaw=yaw;this.face=yaw;this.pitch=10;this.range=4.9
+   this.watchFrom=null
+   this.amount=0;this.bank=0;this.rise=0;this.speed=0;this.last='feather'
+   this.wings=1;this.rideView=0
+   this.blockedUntil=0;this.event=null;this.arrived=null
+   this.stop()
+   this.track=[this.p];this.lengths=[0];this.total=0
+ }
+ stop(){
+   this.v=zero();this.action=null;this.landing=null;this.ascent=null
+ }
+ orbit(dx,dy){
+   this.yaw=wrap(this.yaw+dx)
+   this.pitch=clamp(this.pitch+dy,-46,74)
+ }
+ use(card,side=this.side){
+   if(!Object.hasOwn(cards,card))return false
+   this.stop()
+   this.blockedUntil=0
+   const move={card,yaw:this.yaw,pitch:0,side:side<0?-1:1,at:.5}
+   this.action={move,p:this.p.slice(),time:0,duration:duration[card]}
+   this.last=card
+   return true
+ }
+ // A landing needs a walkable cell AND an unobstructed segment through
+ // the air. A roof over a valid street must not let B tunnel through.
+ target(){
+   const {city,p}=this
+   const at=(x,y)=>{
+     if((city.cell(x,y)>>10)<9)return
+     const q=[x,y,stand(city,x,y)]
+     if(p[2]<q[2]-.36||!path(city,p,q)||!clear(city,q))return
+     return q
+   }
+   const down=at(p[0],p[1])
+   if(down)return down
+   for(const r of [.65,1.45,2.6,4.1,6.25]){
+     for(const a of [0,45,-45,90,-90,135,-135,180]){
+       const q=at(...coords(p,this.yaw+a,r))
+       if(q)return q
+     }
+   }
+   return null
+ }
+ land(){
+   if(this.landing)return true
+   const end=this.target()
+   if(!end)return false
+   this.stop()
+   this.landing={start:this.p.slice(),end,time:0,duration:clamp(.33+dist(this.p,end)*.081,.43,3.4),pitch:this.pitch,range:this.range}
+   return true
+ }
+ takeoff(w){
+   const {city}=this,yaw=w.viewYaw
+   const start=[w.p[0],w.p[1],w.p[2]+groundPivot+.224]
+   // Launch under a low eave when there is just enough room to hover.
+   if(clear(city,start)){
+     this.place(start,yaw)
+     this.face=w.yaw;this.range=w.range;this.pitch=w.pitch
+     let end=start
+     for(let i=1;i<=36;i++){
+       const q=add(start,[0,0,.08*i])
+       if(!clear(city,q))break
+       end=q
+     }
+     this.wings=0
+     this.ascent={start,end,time:0,duration:.72}
+     return true
+   }
+   return false
+ }
+ step(delta,slide,skim=false){
+   const n=max(1,ceil(norm(delta)/.066)),d=delta.map(v=>v/n)
+   let clearWay=true
+   for(let i=0;i<n;i++){
+     const q=add(this.p,d)
+     if(clear(this.city,q)){this.p=q;continue}
+     // The low card may skim a bridge deck. Hold altitude only while
+     // the horizontal segment is clear, never stepping through a wall.
+     if(skim&&d[2]<0){
+       q[2]=this.p[2]
+       if(clear(this.city,q)){this.p=q;continue}
+     }
+     if(!slide)return false
+     clearWay=false
+     for(const k of [2,0,1]){
+       if(!d[k])continue
+       const along=this.p.slice();along[k]+=d[k]
+       if(clear(this.city,along))this.p=along
+       else this.v[k]=d[k]=0
+     }
+   }
+   return clearWay
+ }
+ advance(dt,{forward=0,side=0,up=0,fast=false,turn=0,boost=1,daily=false}){
+   this.time+=dt
+   this.rideView=chase(this.rideView,daily?1:0,10,dt)
+   if(this.rideView<.00001)this.rideView=0
+   if(turn)this.orbit(turn*98*dt,0)
+   const before=this.p
+   let ok=true
+   if(this.ascent&&(up||forward||side))this.ascent=null
+   const a=this.action,b=this.landing||this.ascent
+   if(b){
+     b.time+=dt
+     const v=smooth(b.time/b.duration)
+     ok=this.step(sub(blend(b.start,b.end,v),this.p),false)
+     if(this.landing){
+       this.range=mix(b.range,3.8,v);this.pitch=mix(b.pitch,9.6,v)
+     }
+     if(v===1&&ok){
+       if(this.landing)this.arrived={p:b.end.slice(0,2),yaw:this.yaw}
+       this.stop()
+     }
+   }else if(a){
+     const u=clamp(a.time/a.duration,0,1)
+     a.time+=dt
+     const v=clamp(a.time/a.duration,0,1)
+     const sample=t=>curve(a,a.move,.25*t+.75*smooth(t))
+     const delta=sub(sample(v),sample(u))
+     // Rotate the remaining tangent with the camera. Re-aiming never
+     // teleports the pilot to another part of the curve.
+     const theta=(this.yaw-a.move.yaw)*Math.PI/180,c=Math.cos(theta),s=sin(theta)
+     const [x,y,z]=delta
+     ok=this.step([x*c+y*s,y*c-x*s,z+dt*up*4.6],false,a.move.card==='tide')
+     if(v===1)this.action=null
+   }else{
+     const mag=max(1,hypot(side,forward)),speed=(fast?15:7.6)*boost/mag
+     const desired=coords(zero(),this.yaw,forward*speed,side*speed,up*(fast?9:5.1))
+     const d=zero()
+     for(let k=0;k<3;k++){
+       const rate=desired[k]?8.3:13.6,prev=this.v[k]
+       this.v[k]=chase(prev,desired[k],rate,dt)
+       d[k]=desired[k]*dt+(prev-this.v[k])/rate
+       if(abs(this.v[k])<.0001)this.v[k]=0
+     }
+     if(norm(d)>.000001)ok=this.step(d,true)
+   }
+   if(!ok){
+     this.blockedUntil=this.time+1.1
+     if(a||b)this.stop()
+   }
+   // Deployment continues if manual steering interrupts a takeoff.
+   this.wings=this.arrived?0:this.landing?min(this.wings,(this.landing.duration-this.landing.time)/.32):min(1,this.wings+dt/.42)
+   const delta=sub(this.p,before),speed=norm(delta)/dt,xy=hypot(delta[0],delta[1])
+   this.speed=chase(this.speed,speed,10,dt)
+   const heading=xy>.0003?angle(before,this.p):this.face
+   const turnBy=wrap(heading-this.face)
+   this.face=wrap(this.face+turnBy*(1-exp(-10*dt)))
+   this.bank=chase(this.bank,clamp(turnBy*.012,-.38,.38),7,dt)
+   this.amount=chase(this.amount,smooth(speed/4.7),speed>1?9:6,dt)
+   this.rise=chase(this.rise,delta[2]/dt,8,dt)
+   if(this.event){
+     this.event.age+=dt
+     if(this.event.age>9.8)this.event=null
+   }
+ }
+ tick(dt,input={}){
+   const n=ceil(dt*60)
+   for(let i=0;i<n&&!this.arrived;i++)this.advance(dt/n,input)
+   const last=this.track.at(-1),span=dist(this.p,last)
+   if(span>.044){
+     this.total+=span
+     this.track.push(this.p);this.lengths.push(this.total)
+     while(this.track.length>2&&this.total-this.lengths[1]>6){
+       this.track.shift();this.lengths.shift()
+     }
+   }
+ }
+ frame(grip,ratio,armed=false){
+   const {time:t,action:a,face,amount,bank,yaw}=this
+   const u=a?a.time/a.duration:0
+   const cues=a?cardMotion(a.move.card,u):{}
+   if(a?.move.card==='curl')Object.assign(cues,stuntMotion('slip',u,a.move.side))
+   if(a?.move.card==='lotus')Object.assign(cues,stuntMotion('kick',u))
+   const lift=.039*(1-amount)*sin(t*2.1)
+   const p=add(this.p,[0,0,lift])
+   const drive=clamp(this.speed/14,.06,1)
+   const hero={p,grip,cues,rise:this.rise,unfold:smooth(this.wings),yaw:face,flight:.03+.97*amount,drive,poseTime:t,
+     lean:amount*clamp(.31+.37*drive-.022*this.rise,.08,.79),
+     bank:bank+.014*sin(t*1.81),turn:clamp(wrap(yaw-face)/62,-.42,.42)}
+   const wide=this.rideView*(armed?.63:1)*hero.unfold
+   const target=add(p,[0,0,.045-.08*amount-.355*wide])
+   const fov=(ratio<.8?52:44)+drive*7
+   const inset=armed?1.06:this.watchFrom?smooth(1-dist(p,this.watchFrom)/3):0
+   const cam=lensAt(this.city,target,yaw,min(76,this.pitch+7*wide),this.range+.46*drive+1.03*wide,fov,inset,-bank*4,true)
+   const trail={samples:this.track,lengths:this.lengths,total:this.total,after:{p},move:{card:this.last}}
+   return {free:true,hero,cam,event:this.event&&{...this.event},travel:this.total>.46&&amount>.04,
+     route:trail,elapsed:this.total,plan:[],pops:[]}
+ }
+}

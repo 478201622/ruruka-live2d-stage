@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 48" fill="none" stroke="#ffdda0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="glow" x2=".1" y2="1">
+   <stop stop-color="#ffefbc"/><stop offset=".46" stop-color="#ffe0a1"/><stop offset="1" stop-color="#c38151"/>
+  </linearGradient>
+  <linearGradient id="paper" x2=".1" y2="1">
+   <stop stop-color="#fffbe0"/><stop offset="1" stop-color="#e5c39b"/>
+  </linearGradient>
+  <path id="star" d="M0 -6Q.9 -.8 5 0Q.9 .8 0 6Q-.9 .8 -5 0Q-.9 -.8 0 -6Z" stroke="none" fill="#fff1b7"/>
+  <path id="spot" fill="#ffdc81" stroke="none" d="M0 -4 3 0 0 4 -3 0Z"/>
+ </defs>
+ <!-- Paper lantern -->
+ <g transform="translate(0)">
+  <path d="M24 2V8M24 36V45M21 44L24 38L27 44M11 9H37M14 35H34"/>
+  <path d="M17 9C5 14 5 30 17 35H31C43 29 43 15 31 9Z" fill="#972743"/>
+  <path d="M21 9Q10 23 21 35H27Q38 22 27 9Z" fill="#d95c56" stroke-width="1.4"/>
+  <path d="M12 14Q24 18 36 14M12 30Q24 26 36 30" stroke-width="1.4"/>
+  <use href="#star" x="24" y="22"/>
+  <path d="M16 6H32M18 38H30"/>
+  <use href="#star" transform="translate(40 8) scale(.58)"/>
+ </g>
+ <!-- Robe and obi -->
+ <g transform="translate(48)">
+  <path fill="#553451" d="M15 7L5 11 2 25 11 29 15 18 11 40Q24 44 37 40L33 18 37 29 46 25 43 11 33 7 28 5H20Z"/>
+  <path d="M16 7L24 19 33 7 28 5 24 12 20 5Z" fill="url(#paper)"/>
+  <path d="M29 13L17 41M19 13L24 20M14 21H34L35 26H13Z" fill="url(#glow)"/>
+  <path d="M5 21L12 24M36 24L43 21M12 35L20 37M23 38L36 35" stroke-width="1.35"/>
+  <use href="#star" x="29" y="32"/>
+  <path fill="#e8857e" stroke="#6f3646" stroke-width="1" d="M24 19L29 23 24 28 19 23Z"/>
+ </g>
+ <!-- Travelling case -->
+ <g transform="translate(96)">
+  <path d="M16 14C16 4 32 4 32 14M14 15C12 1 36 1 34 15" stroke-width="1.8"/>
+  <path d="M8 16Q8 14 12 14H36Q40 14 40 18L42 34Q42 40 36 40H12Q6 40 6 34Z" fill="#623447"/>
+  <path d="M8 17V23Q24 32 40 23V17Z" fill="#97534b"/>
+  <path d="M11 32L11 35H36V32M9 21Q24 28 39 21M16 15V23M32 15V23" stroke-width="1.35"/>
+  <path d="M20 26H28V31Q24 35 20 31Z" fill="url(#glow)"/>
+  <use href="#star" transform="translate(24 20) scale(.65)"/>
+ </g>
+ <!-- Game controller -->
+ <g transform="translate(144)">
+  <path d="M12 13Q15 10 20 13Q24 15 28 13Q34 10 37 13Q42 17 45 33Q45 41 39 40Q36 40 30 32H18Q13 41 8 40Q2 39 4 32Q7 16 12 13Z" fill="#283157"/>
+  <path d="M8 32Q10 16 15 16M40 33Q38 18 33 16M10 22H20M15 17V27"/>
+  <circle cx="29" cy="25" r="2" fill="#f0a882"/><circle cx="35" cy="20" r="2" fill="#b4ede2"/>
+  <use href="#star" x="24" y="7"/><path d="M22 29H26"/>
+ </g>
+ <!-- Folded chart -->
+ <g transform="translate(192)">
+  <path fill="#253658" d="M5 13L18 7 30 13 43 7V35L30 41 18 35 5 41Z"/>
+  <path d="M18 7V35M30 13V41M8 16L14 13M33 35L40 32M8 34L13 32M33 16L40 13" stroke-width="1.25"/>
+  <path d="M11 27Q15 16 24 24Q32 31 37 21" stroke-dasharray="2 3"/>
+  <use href="#star" x="24" y="22"/>
+  <use href="#spot" x="11" y="27"/><use href="#spot" x="37" y="21"/>
+ </g>
+ <!-- Brass camera -->
+ <g transform="translate(240)">
+  <path fill="#48324c" d="M7 14H15L19 8H29L33 14H40Q44 14 44 18V35Q44 39 40 39H7Q4 39 4 35V18Q4 14 7 14Z"/>
+  <path d="M7 11H12M4 21H13M35 21H44M37 17H40M18 13H30M4 33H14M34 33H44"/>
+  <circle cx="24" cy="25" r="11" fill="#152441"/><circle cx="24" cy="25" r="7.7" stroke-width="1.2"/>
+  <use href="#star" x="23" y="24"/><use href="#star" transform="translate(39 8) scale(.7)"/>
+ </g>
+ <!-- Journal -->
+ <g transform="translate(288)">
+  <path d="M8 8Q18 5 24 12Q30 5 40 8V35Q31 33 24 39Q17 33 8 35Z" fill="#554067"/>
+  <path d="M24 12V39M8 13L4 14V39Q17 36 24 42Q31 36 44 39V14L40 13M12 16L19 18M12 22L19 24M12 28L19 30M29 30L36 28" stroke-width="1.6"/>
+  <use href="#star" x="32" y="19"/><path d="M12 8H17V4H12Z" fill="url(#glow)"/>
+ </g>
+ <!-- A guest -->
+ <g transform="translate(336)">
+  <path d="M5 38Q6 27 18 26Q30 27 31 38Q16 42 5 38Z" fill="#6d3964"/>
+  <circle cx="18" cy="16" r="8" fill="#462346"/>
+  <path d="M31 25Q40 25 43 34L35 36M30 10C39 9 42 20 32 22M12 28L21 39M23 28L17 35"/>
+  <use href="#star" transform="translate(38 7) scale(.8)"/>
+ </g>
+ <!-- Water pistol -->
+ <g transform="translate(384)">
+  <path d="M8 16H34V29H23L18 41H9L13 29H8Z" fill="#133a58" stroke="#aeeeff"/>
+  <path d="M34 20H40V26H34M12 16Q3 8 15 7H24Q31 7 29 16Z" fill="#19758f" stroke="#aeeeff"/>
+  <path d="M12 19H28M12 23H23M18 10H24M12 37H16M23 29V33H27V29" stroke="#bff8ff"/>
+  <path d="M39 4Q30 17 39 17Q47 17 39 4Z" fill="#7be7ed" stroke="#c6feff"/>
+ </g>
+ <!-- Wand -->
+ <g transform="translate(432)">
+  <path d="M6 40L9 35 26 17 30 21 13 39 7 42Z" fill="#b94b70"/>
+  <path d="M22 21L32 25 36 21 34 14 27 11 23 15Z" fill="url(#glow)"/>
+  <path d="M29 15C20 6 34 2 35 10C41 5 46 16 37 17L31 18Z" fill="#ff7e9a"/>
+  <use href="#star" x="16" y="13"/><use href="#star" x="33" y="34"/><use href="#spot" x="40" y="27"/>
+  <path d="M14 30L17 34M20 24L23 28"/>
+ </g>
+ <!-- Twin stars -->
+ <g transform="translate(480)">
+  <path d="M22 3C24 18 25 22 42 24C26 25 24 28 22 45C20 28 19 25 3 24C19 22 20 18 22 3Z" fill="#65304f"/>
+  <path d="M12 14L31 34M12 33L31 14" stroke-width="1.4"/>
+  <use href="#star" transform="translate(22 24) scale(1.65)"/>
+  <use href="#star" x="37" y="10"/><use href="#spot" x="38" y="36"/><use href="#spot" x="7" y="12"/>
+ </g>
+ <!-- Folded parasol -->
+ <g transform="translate(528)">
+  <path d="M8 39L36 12Q45 15 43 6L39 4M6 42L9 39"/>
+  <path d="M8 38L21 11 22 18 29 15 30 23 37 24Z" fill="#ac5c62"/>
+  <path d="M22 18L9 37 29 15M30 23L10 38M15 25L22 32"/>
+  <use href="#star" x="12" y="11"/><use href="#spot" x="34" y="36"/>
+ </g>
+</svg>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191828">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23154551'/%3E%3Cpath d='M5 19C3 1 29 1 27 19Q16 23 5 19' fill='%23fadb8a'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23fc9971'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="chimes.css">
+<title>茶室 · 一弹三响 ｜ 月读星轨</title>
+<link rel="stylesheet" href="tarot-rooms.css">
+</head>
+<body data-fair-mode="chimes">
+<canvas id="room" aria-hidden="true"></canvas>
+<main id="game">
+ <header class="rail">
+  <div class="group brandGroup">
+   <button id="choose" aria-label="选桌"><i data-icon="grid"></i>选桌</button>
+   <div class="brand"><i data-icon="moon"></i>一弹三响<small>茶室</small></div>
+  </div>
+  <div class="roundName">
+   <span id="tableName"></span>
+   <span class="divider"></span>
+   <span class="aim"><i data-icon="chime"></i><span id="goal">敲响风铃</span><b id="count"></b></span>
+  </div>
+  <div class="group controls">
+   <span id="strokes"><b id="total">0</b>杆</span>
+   <button class="circle" id="undo" aria-label="本桌重来" title="本桌重来"><i data-icon="redo"></i></button>
+   <button class="circle" id="sound" aria-label="关闭音效" title="关闭音效"><i data-icon="sound"></i></button>
+  </div>
+ </header>
+ <section id="surface" aria-label="茶室弹片桌">
+  <canvas id="board" tabindex="0" role="application" aria-label="按住向后拉，松手弹射。左右键瞄准，上下键调力度，空格出手，R 回茶托。"></canvas>
+  <div id="notice" hidden></div>
+ </section>
+ <footer class="rail">
+  <button id="watch"><canvas id="friend" width="160" height="160" aria-hidden="true"></canvas><span><b id="rival"></b><small id="demoName">看她怎么打</small></span></button>
+  <div class="message">
+   <strong id="hint" role="status"></strong>
+   <small id="help"></small>
+  </div>
+  <button id="home" title="回到初始茶托，计一杆（R）"><i data-icon="cup"></i><span>回茶托<small>＋1 杆</small></span></button>
+  <button class="honey" id="shoot" hidden>弹射</button>
+ </footer>
+</main>
+<dialog id="sheet" aria-labelledby="heading">
+ <div class="paper">
+  <div class="ribbon"><i data-icon="moon"></i><span id="overline">月读茶室</span></div>
+  <button class="circle" id="close" aria-label="返回桌面"><i data-icon="close"></i></button>
+  <h1 id="heading">一弹三响</h1>
+  <section id="gallery">
+   <div id="cards"></div>
+   <p id="how">拉开玻璃片，松手敲铃。停在哪里，下一杆就从哪里出发。</p>
+  </section>
+  <section id="result" hidden>
+   <div id="stars" aria-label="星级"></div>
+   <div id="summary"></div>
+   <p id="feedback"></p>
+   <button class="song" id="replay"><i data-icon="music"></i><span id="listen">重听旋律</span><span id="score"></span></button>
+   <p id="saving" hidden>本页可听，浏览器未能保存。</p>
+   <div class="actions">
+    <button id="list">选桌</button><button id="again"></button><button id="next" class="honey"></button>
+   </div>
+  </section>
+  <nav id="fair" hidden><button data-fair-return>回茶席</button><button data-fair-home>夜游会</button></nav>
+ </div>
+</dialog>
+<noscript>此游戏需要浏览器允许 JavaScript。</noscript>
+<script type="module" src="chimes-game.js"></script>
+<script type="module" src="fair/match.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+import {cards,clamp} from './sim.js'
+import {icon as I} from './foil.js'
+import {flightCard} from './tarot.js'
+import {moonSeal} from './tarot-art.js'
+import {sign} from './satchel.js'
+
+const ids=Object.keys(cards)
+const key=e=>e.key.length===1?e.key.toLowerCase():e.key
+const moves=['w','s','d','a','e','q',' ','Control','Shift','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
+const shortcuts={Escape:'stop',r:'home',b:'walk',p:'photo',g:'greet',m:'sound',f:'center',i:'bag',h:'guide',x:'side',l:'folio'}
+const btn=(id,icon,label,hint=label,cls='nightBtn')=>'<button class="'+cls+'" data-air="'+id+'" title="'+hint+'" aria-label="'+hint+'">'+icon+'<span>'+label+'</span></button>'
+export function airControls({stage,canvas,pilot,sound,active,dispatch}){
+ const hud=document.createElement('div')
+ hud.id='airHud'
+ hud.innerHTML=`
+   <div class="airBar">
+     <div class="airTitle"><i><img alt="" src="${moonSeal()}"><span class="needle"></span></i><div><strong id="airTitle">自由飞行</strong><small id="airPlace"></small></div></div>
+     <nav id="airTools" aria-label="飞行工具">
+       ${btn('bag',sign('bag'),'物品栏','物品栏 [I]')}
+       ${btn('photo',I('camera',18),'摄影','定格摄影 [P]')}
+       ${btn('sound',I('sound',18),'','声音 [M]')}
+       ${btn('guide',I('help',18),'','飞行操作 [H]')}
+     </nav>
+   </div>
+   <nav class="airJumps" aria-label="活动">
+     ${btn('games',sign('games'),'互动游戏')}
+     ${btn('challenge',I('map',18),'航线挑战','进入航线挑战，继续上次的规划')}
+   </nav>
+   <div id="airHint" role="status" hidden></div>
+   <div id="airStick"><i></i></div>
+   <div id="airLift">
+     <button data-climb="1" aria-label="上升">${I('plus',20)}上升</button>
+     <button data-climb="-1" aria-label="下降">${I('minus',20)}下降</button>
+   </div>
+   <section id="airDeck" aria-label="自由飞行卡">
+     <div class="airPrompt">${btn('folio','','飞行牌册','查看飞行牌与轨迹 [L]')}<span>随时用牌 · 次数不限</span>${btn('side','','弦月向右','切换弦月绕行方向 [X]')}</div>
+     <div class="airCards">${ids.map((id,i)=>flightCard(id,i)).join('')}</div>
+   </section>
+   <div id="airNav"><span><b>W A S D</b> 移动　<b>Shift</b> 加速</span>
+     <span><b>空格</b> 升高　<b>Q</b> 下降</span><span>拖动转向　<b>1 – 6</b> 用卡</span></div>
+   <div id="airActions">
+     ${btn('home',I('reset',18),'回参道','返回表参道 [R]')}
+     ${btn('stop',I('pause',17),'悬停','打断飞行卡，立即悬停 [Esc]')}
+     ${btn('walk',I('walk',18),'落地漫步','就近落地漫步 [B]','goldBtn')}
+   </div>
+ `
+ stage.append(hud)
+ const byId=id=>hud.querySelector('#'+id)
+ const place=byId('airPlace'),hint=byId('airHint'),stick=byId('airStick')
+ const titleText=byId('airTitle'),needle=hud.querySelector('.needle')
+ const side=hud.querySelector('[data-air=side] span')
+ const hand=Array.from(hud.querySelectorAll('[data-fly]'))
+ const music=hud.querySelector('[data-air=sound]')
+ let on=null,cardId='',until=0,lastHit=0,lever=null,look=null
+ const keys=new Set(),climb=new Map()
+ function say(msg,span=2.3){
+   hint.textContent=msg;hint.hidden=!msg;until=pilot.time+span
+ }
+ function reset(){
+   keys.clear();climb.clear();lever=look=null
+   stick.firstElementChild.style.transform=''
+ }
+ const sideName=()=>{side.textContent=pilot.side>0?'弦月向右':'弦月向左'}
+ function action(name,cardSide){
+   if(!active())return
+   sound.unlock()
+   if(ids.includes(name)){
+     const dir=cardSide??(Number(keys.has('d'))-Number(keys.has('a')))
+     if(name==='curl'&&dir){pilot.side=dir;sideName()}
+     pilot.use(name)
+     sound.play(name==='rise'?'spring':'launch')
+     say(cards[name].name+' · '+cards[name].tip,1.56)
+   }else if(name==='side'){pilot.side*=-1;sideName()}
+   else if(name==='center'){
+     pilot.yaw=pilot.face;pilot.pitch=10;pilot.range=4.9
+   }else if(name==='home'){
+     reset();pilot.home();lastHit=0;say('回到表参道')
+   }else if(name==='stop'){
+     reset();pilot.stop();say('已悬停',1.05)
+   }else{
+     if(['walk','photo','bag','guide','folio','games','challenge'].includes(name))reset()
+     dispatch(name)
+   }
+ }
+ hud.addEventListener('click',e=>{
+   const b=e.target.closest('[data-air],[data-fly]')
+   if(!b)return
+   e.stopPropagation()
+   if(e.detail)b.blur()
+   action(b.dataset.air||b.dataset.fly)
+ })
+ function held(e){
+   const k=key(e)
+   if(!active()||e.metaKey||e.altKey||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]')||
+      (e.ctrlKey&&k!=='Control')||((k===' '||k==='Enter')&&e.target.closest('button,a')))return
+   const cmd=shortcuts[k]||ids[Number(k)-1]
+   if(!cmd&&!moves.includes(k))return
+   e.preventDefault()
+   if(e.repeat)return
+   if(cmd)action(cmd)
+   else{sound.unlock();keys.add(k)}
+ }
+ window.addEventListener('keydown',held)
+ window.addEventListener('keyup',e=>keys.delete(key(e)))
+ window.addEventListener('blur',reset)
+ document.addEventListener('visibilitychange',reset)
+ canvas.addEventListener('pointerdown',e=>{
+   if(!active()||e.button!==0||look)return
+   canvas.setPointerCapture(e.pointerId);look={x:e.clientX,y:e.clientY,id:e.pointerId,span:0}
+ })
+ canvas.addEventListener('pointermove',e=>{
+   if(!active()||look?.id!==e.pointerId)return
+   const x=e.clientX-look.x,y=e.clientY-look.y
+   look.x=e.clientX;look.y=e.clientY;look.span+=Math.hypot(x,y)
+   const d=clamp(188/innerWidth,.13,.36)
+   pilot.orbit(x*d,y*d*.73)
+ })
+ canvas.addEventListener('pointerup',e=>{
+   if(look?.id!==e.pointerId)return
+   if(look.span<6&&active())dispatch('tap',e.clientX,e.clientY)
+   look=null
+ })
+ canvas.addEventListener('wheel',e=>{
+   if(!active())return
+   e.preventDefault()
+   pilot.range=clamp(pilot.range*Math.exp(clamp(e.deltaY*.0013,-.21,.21)),2.05,12)
+ },{passive:false})
+ function move(e){
+   if(lever?.id!==e.pointerId)return
+   const x=e.clientX-lever.x,y=e.clientY-lever.y
+   const mag=Math.hypot(x,y),scale=Math.max(lever.r,mag)
+   lever.side=x/scale;lever.forward=-y/scale;lever.fast=mag>lever.r*1.36
+   stick.firstElementChild.style.transform='translate('+lever.r*lever.side+'px,'+(-lever.r*lever.forward)+'px)'
+ }
+ stick.addEventListener('pointerdown',e=>{
+   if(!active()||lever)return
+   const b=stick.getBoundingClientRect()
+   lever={id:e.pointerId,x:b.left+b.width/2,y:b.top+b.height/2,r:b.width*.3}
+   stick.setPointerCapture(e.pointerId);move(e)
+ })
+ stick.addEventListener('pointermove',move)
+ for(const b of hud.querySelectorAll('[data-climb]'))b.addEventListener('pointerdown',e=>{
+   if(!active())return
+   b.setPointerCapture(e.pointerId);climb.set(e.pointerId,+b.dataset.climb)
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])for(const el of [canvas,hud])el.addEventListener(type,e=>{
+   if(lever?.id===e.pointerId){lever=null;stick.firstElementChild.style.transform=''}
+   if(look?.id===e.pointerId)look=null
+   climb.delete(e.pointerId)
+ })
+ const down=(...names)=>Number(names.some(k=>keys.has(k)))
+ function input(){
+   return {forward:lever?.forward??down('w','ArrowUp')-down('s','ArrowDown'),
+     side:lever?.side??down('d')-down('a'),turn:down('ArrowRight')-down('ArrowLeft'),
+     up:clamp(down(' ','e')-down('q','Control')+[...climb.values()].reduce((a,b)=>a+b,0),-1,1),
+     fast:lever?.fast||keys.has('Shift')}
+ }
+ function update(title){
+   const area=title||'月读'
+   if(titleText.textContent!==area)titleText.textContent=area
+   const facing='rotate('+Math.round(-pilot.yaw)+'deg)'
+   if(needle.style.transform!==facing)needle.style.transform=facing
+   const label='自由飞行 · '+pilot.p[2].toFixed(1)+' m'
+   if(place.textContent!==label)place.textContent=label
+   if(on!==sound.enabled){
+     on=sound.enabled
+     music.innerHTML=I(on?'sound':'mute',18)
+     music.setAttribute('aria-pressed',String(on))
+   }
+   const cur=pilot.action?.move.card
+   if(cur!==cardId){
+     cardId=cur
+     hand.forEach(b=>b.setAttribute('aria-pressed',String(cur===b.dataset.fly)))
+   }
+   if(pilot.blockedUntil>lastHit&&pilot.time< pilot.blockedUntil){
+     say('前方受阻，试试升高或转向',1.56)
+     lastHit=pilot.blockedUntil+1.15
+   }
+   if(!hint.hidden&&pilot.time>until)hint.hidden=true
+ }
+ return {update,input,reset,action,say}
+}

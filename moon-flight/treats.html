@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#251931">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='14' fill='%23ffa287'/%3E%3Cpath d='M5 13H25V20H5Z' fill='%23fff4be'/%3E%3C/svg%3E">
+<title>茶室 · 留一口给你 ｜ 月读星轨</title>
+<link rel="stylesheet" href="treats.css">
+<link rel="stylesheet" href="tarot-rooms.css">
+</head>
+<body data-fair-mode="treats">
+<div id="wall" aria-hidden="true"></div><div id="wood" aria-hidden="true"></div>
+<main id="stage">
+ <header>
+  <div class="brand">留一口给你 <small>茶室</small></div>
+  <div id="round" aria-label="进度"></div>
+  <nav><button id="seats">换客人</button><button id="how" aria-label="玩法" title="玩法">?</button><button id="sound" aria-label="关闭声音"></button></nav>
+ </header>
+ <div id="host"></div>
+ <aside id="say">
+  <b id="name"></b><span id="words" aria-live="polite"></span>
+  <small id="rule"></small>
+ </aside>
+ <section id="guest" class="list" aria-label="客人的心愿"></section>
+ <section id="mine" class="list" aria-label="你的心愿"></section>
+ <section id="rack" aria-label="本笼点心"></section>
+ <div id="hint" aria-live="polite"></div>
+ <button id="skip">跳过引导</button>
+ <section id="flower" class="plate" aria-label="花盘"></section>
+ <section id="moon" class="plate" aria-label="月盘"></section>
+ <section id="answer" hidden><b id="guessResult"></b><p id="reason"></p></section>
+ <section id="own" hidden></section>
+ <div id="preview"></div>
+ <div id="actions">
+  <button id="back">撤回上笼</button>
+  <button id="reset">重新分盘</button>
+  <button id="next" class="primary" hidden>下一笼</button>
+ </div>
+ <div id="foot"></div>
+ <div id="lift" aria-hidden="true"></div>
+</main>
+<dialog id="sheet" aria-labelledby="heading">
+ <div class="paper">
+  <button id="close" aria-label="回到桌上">×</button>
+  <div class="stamp">月读茶室　·　留一口给你</div>
+  <h1 id="heading"></h1>
+  <section id="details"></section>
+  <div id="options"></div>
+  <nav id="fair" hidden><button data-fair-return>回茶席</button><button data-fair-home>夜游会</button></nav>
+ </div>
+</dialog>
+<noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
+<script type="module" src="treats-game.js"></script>
+<script type="module" src="fair/match.js"></script>
+</body>
+</html>

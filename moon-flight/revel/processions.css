@@ -1,0 +1,159 @@
+/* Live directory and one low-profile control by the street name. */
+.tools [data-action=parades] svg{color:var(--gold)}
+#hud #processionRibbon{position:absolute;left:var(--l);top:calc(var(--t) + 68px);display:flex;align-items:center;
+  background:#07162ad9;border:1px solid #ffddab52;border-radius:22px;box-shadow:0 3px 16px #03071626;backdrop-filter:blur(14px)}
+#processionRibbon button{padding:0 13px;min-height:38px;border-radius:22px;font-size:13px;white-space:nowrap}
+#processionRibbon .answerMarch{color:var(--tint);gap:7px}
+#processionRibbon .answerMarch i{display:flex;filter:drop-shadow(0 0 4px currentColor)}
+#processionRibbon [data-action=follow]{color:var(--cream);background:#ffdfa617}
+#processionRibbon button:hover{background-color:#f6c28235}
+.findMarch{position:absolute;z-index:7;top:11px;left:12px;min-height:34px;padding:0 13px;gap:6px;font-size:13px;color:var(--gold)}
+dialog[data-tab=parades]{width:min(1020px,95vw);max-height:94dvh;padding:22px 25px 21px;overflow:auto}
+.paradeInfo{flex:1;padding-left:25px;font-size:13px;letter-spacing:.13em;color:var(--gold)}
+.toChart{margin-right:18px;font-size:13px;color:#dbe9f4}
+.circuitMenu{display:grid;grid-template-columns:minmax(260px,38fr) minmax(0,62fr);gap:22px;margin-top:14px}
+.paradeMap{display:grid;place-items:center;container-type:size;position:relative;min-width:0;
+  border-radius:14px;overflow:hidden;background:#061326;border:1px solid #7295ae55}
+.paradeLand{position:relative;aspect-ratio:266/374;height:min(100cqh,140.6cqw);max-width:100%}
+.paradeLand canvas,.paradeLand svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.paradeLand g{opacity:.48;stroke-width:1.45;stroke-linejoin:round}
+.paradeLand g[aria-current]{opacity:1;stroke-width:2.28;filter:drop-shadow(0 0 3px #fff7b458)}
+.paradeLand button{position:absolute;width:28px;height:28px;font:18px var(--brush);color:var(--tone);
+  transform:translate(-50%,-50%);border-radius:50%;border:1.3px solid currentColor;background:#081629;box-shadow:0 0 0 2px #0a172a91}
+.paradeLand button:before{content:'';position:absolute;inset:-9px 8px auto;
+  border:5px solid transparent;border-bottom-color:var(--tone);transform-origin:50% 22px;transform:rotate(var(--yaw))}
+.paradeLand button:is([aria-current],:hover){background:var(--tone);color:#081529;border-color:#fff8e8;z-index:2;
+  box-shadow:0 0 0 5px #ffefd229,0 0 21px var(--tone)}
+.paradeLand button[aria-current]:before{border-bottom-color:white}
+.myPin,.pinKey em{width:10px;height:10px;border-radius:50%;background:#32e8c4;border:2px solid white;box-shadow:0 0 0 4px #58eac63b}
+.myPin{position:absolute;z-index:4;transform:translate(-50%,-50%);pointer-events:none}
+.pinKey{position:absolute;bottom:12px;left:13px;display:flex;align-items:center;gap:9px;padding:6px 14px;font-size:11.5px;background:#08162ce3;
+  border:1px solid #f2deaa30;border-radius:16px;pointer-events:none}
+.pinKey b{width:7px;height:7px;background:var(--gold);border-radius:50%;margin-left:7px}
+.paradeChoice{min-width:0;align-self:start}
+.paradePortrait{display:flex;align-items:end;justify-content:space-between;position:relative;isolation:isolate;
+  height:clamp(190px,min(27vw,34dvh),294px);background-size:cover;background-position:center 42%;
+  border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px #d7ddff30;padding:17px 21px}
+.paradePortrait:before{position:absolute;content:'';z-index:-1;inset:0;background:linear-gradient(0deg,#030918f2,transparent 54%),linear-gradient(48deg,#061021c2,transparent 49%)}
+.paradePortrait h3{font:clamp(34px,4.8vw,54px)/1.18 var(--brush);margin:4px 0 0;letter-spacing:.06em;text-shadow:0 1px 9px #061120}
+.paradePortrait small{font-size:13px;color:var(--tone);letter-spacing:.18em;text-shadow:0 2px 5px #000}
+.paradePortrait span{background:#061327c9;border:1px solid #cfdee942;border-radius:18px;backdrop-filter:blur(8px);
+  font-size:12px;letter-spacing:.055em;padding:6px 13px;color:var(--cream);position:absolute;top:14px;right:14px}
+.paradeEntry{display:flex;align-items:center;gap:17px;min-height:85px;padding:12px 1px}
+.paradeEntry p{font-size:14px;line-height:1.8;color:#e0e9f3;flex:1;text-wrap:pretty}
+.paradeEntry>div{display:flex;gap:8px;align-items:center}
+.paradeEntry button{min-width:98px;min-height:42px;font-size:14px;gap:7px}
+.paradeEntry .subtle{padding:0 11px}
+.paradeEntry .start{min-width:113px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:7px 13px}
+.roster button{padding:7px 14px 7px 10px;gap:11px;min-height:45px;min-width:0;justify-content:flex-start;
+  border:1px solid #b9d6ef22;background:#aec5d806;border-radius:11px}
+.roster button i{display:grid;place-items:center;flex:none;color:var(--tone);width:30px;height:30px;border:1px solid color-mix(in srgb,var(--tone) 62%,transparent);border-radius:50%;font:19px var(--brush)}
+.roster button strong{font-size:15px;font-weight:550;letter-spacing:.075em;white-space:nowrap}
+.roster button small{margin-left:auto;color:#dae4f6ae;font-size:12px}
+.roster button:is(:hover,[aria-current]){background:color-mix(in srgb,var(--tone) 11%,transparent);border-color:color-mix(in srgb,var(--tone) 70%,transparent)}
+.roster button[aria-current] i{color:#061327;background:var(--tone)}
+.roster button[aria-current] small{color:var(--tone)}
+.rosterNote{margin-top:14px;color:#b9cce2;font-size:12px;letter-spacing:.045em}
+@media(max-width:980px){
+ .paradeEntry{gap:10px}.paradeEntry p{font-size:13px}.paradeEntry button,.paradeEntry .start{min-width:80px;padding:0 11px}
+ .roster button{gap:7px;padding-inline:8px}.roster{gap:7px 8px}
+ .circuitMenu{gap:14px}
+ dialog[data-tab=parades]{padding:17px 19px}
+}
+@media(max-width:790px){
+ .tools kbd{display:none}
+ .circuitMenu{grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
+ .paradeEntry button svg{display:none}
+ .paradeEntry button,.paradeEntry .start{min-width:70px}
+ .roster button strong{font-size:14px}.roster button{min-height:41px;padding:5px 8px}
+ .rosterNote{letter-spacing:0}
+ .paradePortrait{height:clamp(175px,26vw,216px)}
+ .paradeLand button{width:24px;height:24px;font-size:15px}
+ .paradeLand button:before{left:6px;right:6px;transform-origin:50% 20px}
+ .pinKey{font-size:10px;padding:5px 10px}
+ .findMarch{left:7px;top:7px;min-height:30px;font-size:12px;padding:0 9px}.findMarch kbd{display:none}
+}
+@media(max-width:675px){
+ .tools .pill{font-size:13px;gap:5px;padding:0 9px}.tools .pill svg{display:none}
+ .paradeInfo{font-size:11px;letter-spacing:0;padding-left:12px}
+ .toChart{margin-right:7px;gap:4px;font-size:12px}.toChart kbd{display:none}
+ .circuitMenu{grid-template-columns:1fr;margin-top:10px}
+ .paradeMap{height:min(470px,65dvh);order:2}
+ .paradeEntry button svg{display:block}.paradeEntry button,.paradeEntry .start{min-width:94px}
+ .paradePortrait{height:clamp(167px,41vw,242px)}
+ .paradeEntry{min-height:0}
+ .paradeEntry p{line-height:1.54}
+ .roster button{padding:7px 10px}
+ #hud #processionRibbon{top:calc(var(--t) + 57px)}
+ #processionRibbon button{font-size:12px;min-height:33px;padding:0 10px}
+ .paradeLand button{width:28px;height:28px;font-size:17px}
+ .paradeLand button:before{left:8px;right:8px;transform-origin:50% 22px}
+}
+@media(max-width:525px){
+ .brand{min-width:0}.brand div{white-space:nowrap;overflow:hidden}.brand small{overflow:hidden;text-overflow:ellipsis}
+ .tools{flex-shrink:0}.tools .pill{font-size:12px;padding:0 8px}
+ .brand div{max-width:100%}
+ .brand img{display:none}.brand div{font-size:19px;letter-spacing:.02em}
+ dialog[data-tab=parades]{padding:12px 13px;max-height:94dvh}
+ .paradePortrait{padding:11px 13px}.paradePortrait small{font-size:11px}
+ .paradePortrait span{font-size:11px;top:9px;right:9px;padding:4px 9px}
+ .paradePortrait h3{margin-top:1px;font-size:33px}
+ .paradeEntry{display:grid;gap:9px;padding-block:10px 13px}
+ .paradeEntry>div{display:grid;grid-template-columns:1fr 1fr}
+ .paradeEntry button{min-height:38px}
+ .roster button{gap:6px;padding:6px}.roster button small{font-size:11px}
+ .roster button strong{letter-spacing:.02em}.roster button i{width:25px;height:25px;font-size:16px}
+ .rosterNote{margin-top:11px;font-size:11px}
+ #hud #processionRibbon{top:calc(var(--t) + 49px)}
+}
+@media(max-width:860px){
+ #hud:has(#processionRibbon:not([hidden]))~#notice{top:calc(var(--t) + 106px)}
+}
+@media(max-width:420px){
+ .brand div{font-size:18px}.brand small{letter-spacing:0}
+ #hud header{gap:8px}
+ .tools [data-action=map] span,.tools [data-action=menu] span{display:none}
+ .tools [data-action=map] svg,.tools [data-action=menu] svg{display:block}
+ .tools .pill[data-action=map],.tools .pill[data-action=menu]{width:32px;padding:0}
+ .tools .pill{padding:0 7px}.tools .round{width:31px}
+ .tools{gap:4px}
+ .paradeInfo{display:none}.toChart{margin-left:auto;margin-right:13px}
+}
+@media(max-width:374px){
+ .tools .pill{padding:0 6px}.tools .round{width:29px}.tools{gap:3px}
+ .brand div{font-size:16px}.roster button small{display:none}
+}
+@media(max-width:358px){.brand div{display:none}.brand img{display:block;width:29px}}
+@media(max-width:341px){
+ .tools .pill[data-action=map],.tools .pill[data-action=menu]{width:30px}
+ .tools .round{width:29px}
+ #hud header{gap:3px}
+}
+@media(max-height:515px) and (orientation:landscape){
+ .tools kbd,#processionRibbon kbd{display:none}
+ #notice{top:calc(var(--t) + 44px);max-width:51%;line-height:1.4;padding:6px 14px}
+ #hud:has(#processionRibbon:not([hidden]))~#notice{top:calc(var(--t) + 44px);left:auto;right:var(--r);transform:none;max-width:54%}
+ .tools .pill{padding:0 8px}
+ #hud #processionRibbon{top:calc(var(--t) + 42px)}
+ #processionRibbon button{min-height:30px;padding:0 9px;font-size:11px}
+ dialog[data-tab=parades]{padding:9px 13px}
+ .circuitMenu{margin-top:5px;grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
+ .paradeMap{height:auto;order:0}
+ .paradePortrait{height:clamp(118px,39dvh,194px);background-position:50% 45%;padding:8px 13px}
+ .paradeEntry{min-height:57px;padding-block:8px}
+ .paradeEntry p{font-size:12px;line-height:1.5}
+ .paradePortrait h3{font-size:30px;margin:0}
+ .paradePortrait small{font-size:11px}
+ .paradePortrait span{top:9px;right:9px;padding:4px 9px;font-size:11px}
+ .roster button,.roster button strong{font-size:13px}.roster button i{height:23px;width:23px;font-size:15px}
+ .roster button{min-height:34px;padding-block:5px}
+ .rosterNote{font-size:11px}
+ .paradeEntry button,.paradeEntry .start{font-size:13px;min-height:34px;min-width:67px}
+ .findMarch{min-height:26px;font-size:11px}.findMarch svg{width:14px}
+}
+@media(max-height:515px) and (max-width:680px) and (orientation:landscape){
+ .paradeEntry button svg,.roster button small{display:none}
+ .paradeEntry button,.paradeEntry .start{padding:0 9px}
+}
+

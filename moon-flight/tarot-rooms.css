@@ -1,0 +1,316 @@
+/* Joined activities only. Their original canvases, camera coordinates
+   and scoring surfaces stay independent. */
+@font-face{
+ font-family:MoonBrush;src:url("revel/fonts/MaShanZheng-Regular.ttf") format("truetype");
+ font-style:normal;font-weight:400;font-display:swap
+}
+:root{
+ --moonHand:MoonBrush,"KaiTi","STKaiti",serif;--moonInk:#21132d;
+ --moonGold:linear-gradient(112deg,#eebb73,#fff0bf 28%,#ffe7b7 72%,#e7b879);
+ --moonLine:#e9bf7cab;--moonGoldText:#ffe3a8;
+ --moonPanel:linear-gradient(135deg,#33213bf5,#141327f7);
+ --paperEdge:inset 0 0 0 4px #fff3d5,inset 0 0 0 5px #aa6a4280;
+ --giltEdge:inset 0 0 0 3px #161329,inset 0 0 0 4px #f0c27965
+}
+body[data-fair-mode] :is(.fairHome,.fairHome:visited){
+ background:var(--moonPanel);color:var(--moonGoldText);border:1px solid var(--moonLine);
+ border-radius:4px;box-shadow:var(--giltEdge),0 3px 10px #0b071c99
+}
+body[data-fair-mode] .fairHome.fairMini{border-radius:50%}
+body[data-fair-mode] .fairHome:hover{background:#492743;border-color:#ffe5b5}
+body[data-fair-mode] :is(button,a):focus-visible{outline:2px solid #fff2bc;outline-offset:2px}
+body[data-fair-mode] :is(h1,h2,.brand,#heading,.festival h1,.intro h1){font-family:var(--moonHand);font-weight:400}
+body[data-fair-mode] #fairRibbon{
+ background:var(--moonPanel);box-shadow:var(--giltEdge),0 5px 18px #130e27a3;
+ border-color:var(--moonLine);border-radius:5px;color:#fff4dd
+}
+body[data-fair-mode] #fairRibbon:before{content:"✦";color:var(--moonGoldText);margin-right:.65em}
+body[data-fair-mode] .roomStamp{
+ width:1.68em;height:1.68em;object-fit:contain;flex:none;pointer-events:none;filter:drop-shadow(0 1px 5px #16071e99)
+}
+body[data-fair-mode] :is(.go,#launch,.honey,#next,.primary):not(:disabled){
+ background:var(--moonGold);color:var(--moonInk);border:1px solid #ffdda1;
+ border-radius:4px;box-shadow:var(--paperEdge),0 4px 11px #1e04182b;text-shadow:none
+}
+body[data-fair-mode] :is(.go,#launch,.honey,#next,.primary):not(:disabled):hover{
+ filter:brightness(1.08);box-shadow:var(--paperEdge),0 0 13px #ffba5566
+}
+/* Tea-room stationery. Warm paper and green glass share the same
+   brass corner as the night walk. */
+body[data-fair-mode=chimes]{--honey:#ffd995;--hand:var(--moonHand)}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .brand{
+ letter-spacing:.055em;color:#ffebbc;display:flex;align-items:center
+}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .brand small{
+ border-radius:1px;background:#a23a38;color:#ffedc2;border-color:#e5b57e;
+ outline:1px solid #f6cf8b87;outline-offset:2px
+}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .brand:has(.roomStamp) i[data-icon=moon]{display:none}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) #sheet,
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .paper{border-radius:5px}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .paper{
+ color:#472237;box-shadow:var(--paperEdge);border:2px solid #dcac66;
+ background:radial-gradient(ellipse at 100% 0,#ffcf9688,transparent 37%),linear-gradient(125deg,#fff1ce,#fff8e7 56%,#ffe5b2)
+}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .paper:before,
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .paper:after{
+ content:"";position:absolute;pointer-events:none;inset:5px auto auto 5px;transform:none;
+ width:clamp(41px,5.6vw,77px);height:auto;aspect-ratio:1;
+ background:url(tarot-corner.svg) 0 0/contain no-repeat;filter:brightness(.74) saturate(1.7);opacity:.84;mask-image:none;border:none;border-radius:0
+}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) .paper:after{inset:auto 5px 5px auto;transform:rotate(180deg)}
+body:is([data-fair-mode=chimes],[data-fair-mode=treats]) #sheet :is(button:not(.circle),#fair button){border-radius:4px}
+@media(min-width:900px) and (min-height:590px){
+ body[data-fair-mode=chimes] .brand{font-size:clamp(23px,3.75vh,38px)}
+ body[data-fair-mode=chimes] .roundName{
+  border-radius:4px;color:#fff1ce;border-color:var(--moonLine);
+  background:linear-gradient(115deg,#0f373af5,#0e1627f5);box-shadow:var(--giltEdge),0 3px 15px #0b0e28aa
+ }
+ body[data-fair-mode=chimes] .roundName:before,body[data-fair-mode=chimes] .roundName:after{
+  content:"";position:absolute;width:7px;height:7px;left:-4px;top:calc(50% - 3px);transform:rotate(45deg);
+  background:var(--moonGold);box-shadow:0 0 0 2px #211332,0 0 0 3px #ffd18b
+ }
+ body[data-fair-mode=chimes] .roundName:after{left:auto;right:-4px}
+ body[data-fair-mode=chimes] #tableName{font:400 clamp(18px,2.9vh,29px)/1.2 var(--moonHand);letter-spacing:.11em}
+ body[data-fair-mode=chimes] :is(#choose,#watch,#home){
+  border-radius:4px;border-color:#f6c17a9e;background:linear-gradient(120deg,#154343db,#161329f0);box-shadow:var(--giltEdge)
+ }
+ body[data-fair-mode=chimes] .message:before,body[data-fair-mode=chimes] .message:after{
+  content:"";position:absolute;right:103%;top:calc(50% - 10px);width:min(6.5vw,96px);height:20px;background:url(tarot-rule.svg) center/contain no-repeat
+ }
+ body[data-fair-mode=chimes] .message:after{left:103%;right:auto}
+ body[data-fair-mode=chimes] #sheet #cards button{border-color:#bf844b99;box-shadow:0 2px 8px #64273015}
+ body[data-fair-mode=chimes] #sheet #heading{color:#193e45}
+ body[data-fair-mode=chimes] #sheet #cards button:hover{outline:2px solid #a66435}
+}
+body[data-fair-mode=treats] .brand{font:400 34px/1.12 var(--moonHand)}
+body[data-fair-mode=treats] #stage .brand img{width:50px;height:50px}
+body[data-fair-mode=treats] :is(#seats,#answer,#own,#preview,#actions button){border-radius:4px}
+body[data-fair-mode=treats] #say{
+ border-radius:4px 17px 4px 17px;box-shadow:var(--paperEdge),0 5px 13px #40142958;
+ border-color:#dd9c50
+}
+body[data-fair-mode=treats] #say:after{
+ content:"";position:absolute;top:5px;right:5px;width:43px;height:43px;
+ background:url(tarot-corner.svg) center/contain;transform:scaleX(-1);filter:brightness(.8);pointer-events:none
+}
+body[data-fair-mode=treats] .list{
+ border-radius:5px;box-shadow:var(--paperEdge),0 9px 16px #2a0c235e;border-color:#d6a161
+}
+body[data-fair-mode=treats] .list:after{
+ content:"";height:20px;width:100%;background:url(tarot-rule.svg) center/contain no-repeat;filter:brightness(.68) saturate(1.3)
+}
+body[data-fair-mode=treats] .list span{border-color:#ce8b5c91}
+body[data-fair-mode=treats] #round .now{border-radius:4px;background:var(--moonGold);box-shadow:inset 0 0 0 2px #ffe8c0,inset 0 0 0 3px #9b664d73}
+body[data-fair-mode=treats] #say b{border-radius:4px;background:#8c3343;box-shadow:0 0 0 2px #fff0c7,0 0 0 3px #af723d}
+/* Flower Lantern Street: a vermilion seal, black lacquer and lamp gold. */
+body[data-fair-mode=splash]{--blue:#70e2e8;--coral:#ffa3a6}
+body[data-fair-mode=splash] #story{
+ background:linear-gradient(138deg,#341c32c4,#111534a6 55%,#1c162bd4)
+}
+body[data-fair-mode=splash] .festival h1,body[data-fair-mode=splash] .intro h1{
+ color:#fff3d3;transform:none;text-shadow:0 2px 9px #1d142d;letter-spacing:.045em
+}
+body[data-fair-mode=splash] .festival h1:has(.roomStamp) i{display:none}
+body[data-fair-mode=splash] .festival h1 .roomStamp{width:1.48em;height:1.48em}
+body[data-fair-mode=splash] .festival h1 span{color:#ffcf87}
+body[data-fair-mode=splash] #collection,body[data-fair-mode=splash] #free,
+body[data-fair-mode=splash] #clue{border-radius:3px;border-color:var(--moonLine);background:var(--moonPanel);color:#ffecbb}
+body[data-fair-mode=splash] #stages button{
+ border-radius:4px;border:1px solid #d8ad7e9e;background:#1c1937;
+ box-shadow:0 3px 12px #0e08268a
+}
+body[data-fair-mode=splash] #stages button:after{
+ background:linear-gradient(transparent 28%,#17122e42 48%,#150b26e8 95%);
+ box-shadow:inset 0 0 0 3px #1b11286b,inset 0 0 0 4px #ffe3b44f
+}
+body[data-fair-mode=splash] #stages button:before{
+ content:"";position:absolute;top:3px;right:3px;transform:scaleX(-1);z-index:2;
+ width:clamp(27px,5.5vh,60px);aspect-ratio:1;background:url(tarot-corner.svg) top left/contain no-repeat;pointer-events:none
+}
+body[data-fair-mode=splash] #stages button:hover{border-color:#ffefba}
+body[data-fair-mode=splash] #stages button[aria-pressed=true]{
+ border:2px solid #fff0be;box-shadow:0 0 0 2px #b36a43,0 0 0 3px #f9cb89,0 3px 25px #ec8b4270
+}
+body[data-fair-mode=splash] #stages .stamp{font-family:Georgia,serif;letter-spacing:.1em;border-radius:2px;border:1px solid #ffda87b3;padding:2px 9px}
+body[data-fair-mode=splash] #stages button[aria-pressed=true] .stamp{background:#8d2335;color:#ffeaad}
+body[data-fair-mode=splash] :is(#stageName,#stages .sceneName,#pouchTitle,#result,.wordmark){font-family:var(--moonHand);font-weight:400}
+body[data-fair-mode=splash] #stageName{color:#502237}
+body[data-fair-mode=splash] :is(#brief,.sheet){
+ border-radius:5px;border:2px solid #f1c486;box-shadow:var(--paperEdge),0 8px 23px #0f092475;
+ background:radial-gradient(ellipse at 98% 0,#f5c48577,transparent 63%),linear-gradient(135deg,#fff1cf,#fff8e6 66%,#ffe4b6)
+}
+body[data-fair-mode=splash] #pouch{background:var(--moonPanel);border:1px solid var(--moonLine);border-radius:5px;box-shadow:var(--giltEdge),0 9px 24px #080719ba}
+body[data-fair-mode=splash] #brief:before{
+ content:"";position:absolute;right:6px;top:6px;transform:scaleX(-1);width:clamp(31px,5.6vh,52px);
+ aspect-ratio:1;background:url(tarot-corner.svg) center/contain;filter:brightness(.75);pointer-events:none
+}
+body[data-fair-mode=splash] :is(.card,.kit,#items button,#kitBag,#slots button,#tide,#allyPick,#journey,#mission,#score,#guide,#status,#refill,#bonus,.choices button){border-radius:4px}
+body[data-fair-mode=splash] #hud #journey{background:var(--moonGold);border-color:#ffe0a1;color:#451e32;box-shadow:var(--paperEdge),0 3px 12px #15092282}
+body[data-fair-mode=splash] #venue{border-radius:4px;border:1px solid var(--moonLine);background:var(--moonPanel);box-shadow:var(--giltEdge)}
+body[data-fair-mode=splash] :is(#mission,#score,#status){border-color:var(--moonLine);background:var(--moonPanel)}
+body[data-fair-mode=splash] #stages button[data-locked=true]{border-color:#c8abb977}
+body[data-fair-mode=splash] .tray{
+ background:linear-gradient(125deg,#3e2435de,#17152af0);border:1px solid var(--moonLine);
+ border-radius:5px;box-shadow:var(--giltEdge)
+}
+@media(min-width:960px) and (min-height:650px){
+ body[data-fair-mode=splash] .festival h1:after{
+  content:"";background:url(tarot-rule.svg) center/contain no-repeat;width:1.76em;height:.32em
+ }
+ body[data-fair-mode=splash] #stages .sceneName{font-size:clamp(20px,3.16vh,31px)}
+ body[data-fair-mode=splash] .festival .fairActions{position:absolute;left:0;top:calc(50% + 3px)}
+ body[data-fair-mode=splash] .festival #free{top:calc(50% - 24px)}
+}
+/* Sakura Cove: the same materials, submerged in teal and edged in foam. */
+body[data-fair-mode=water3d] :is(#walk h1,#heading,#loading h1){
+ font-family:var(--moonHand);font-weight:400;color:#fff1ca;text-shadow:0 3px 12px #180d1e
+}
+body[data-fair-mode=water3d] .brand:has(.roomStamp) svg{display:none}
+body[data-fair-mode=water3d] .brand:after{
+ width:126px;height:18px;background:url(tarot-rule.svg) center/contain no-repeat
+}
+body[data-fair-mode=water3d] .brand{font-size:21px;color:#ffdc9c;letter-spacing:.12em}
+body[data-fair-mode=water3d] #walk header .roomStamp{width:2.2em;height:2.2em}
+body[data-fair-mode=water3d] :is(.panel,#kitBar,#task,#supply,#guide,#power,#walkHint){
+ background:linear-gradient(130deg,#123d49fb,#14162bfa 58%,#172539fa);
+ border:1px solid #abd0cbb5;border-radius:4px;box-shadow:var(--giltEdge),0 5px 17px #0c081c75
+}
+body[data-fair-mode=water3d] .panel{
+ background:url(tarot-waves.svg) 50% 0/72px 36px,linear-gradient(145deg,#143847fc,#101427fa 58%,#171a30fb);
+ border-color:#e1ba82
+}
+body[data-fair-mode=water3d] #supply[hidden],body[data-fair-mode=water3d] #kitBar[hidden]{display:none}
+body[data-fair-mode=water3d] .panel .section>b{font:400 clamp(21px,2vw,29px)/1.15 var(--moonHand);letter-spacing:.05em;color:#ffe7ae}
+body[data-fair-mode=water3d] :is(#modes,#friends,#cards,#routes,#itemShelf) button,
+body[data-fair-mode=water3d] :is(#chooseItem,#brief,#invite,#change,#route,#draw,.go){border-radius:4px}
+body[data-fair-mode=water3d] :is(#modes,#friends,#cards,#routes,#itemShelf) button:not([aria-pressed=true]){
+ background:linear-gradient(110deg,#132a3df2,#1d2136ed);border-color:#a5c3c267
+}
+body[data-fair-mode=water3d] :is(#modes,#cards,#routes,#itemShelf) button[aria-pressed=true]{
+ color:#cafff7;border:1px solid #a4f3e9;background:linear-gradient(115deg,#176766,#18364b);
+ box-shadow:inset 0 0 0 2px #163540,inset 0 0 0 3px #f5d68d80
+}
+body[data-fair-mode=water3d] #modes button[aria-pressed=true]{color:#332336;background:var(--moonGold);box-shadow:var(--paperEdge);border-color:#f8ce88}
+body[data-fair-mode=water3d] :is(#charge,#elapsed){border-radius:0}
+/* Performance viewer */
+body.revelRoom #hud :is(.outfitToggle,.fairHome),body.revelRoom #revel #notice{
+ border-radius:4px;background:var(--moonPanel);color:#ffe3b9;border:1px solid var(--moonLine)
+}
+body.revelRoom #revel #overlay,body.revelRoom #outfitPanel{
+ border:1px solid #dda868;border-radius:5px;background:linear-gradient(130deg,#4a1c30f7,#181326fa 67%);
+ box-shadow:var(--giltEdge),0 12px 50px #0b041c8e
+}
+body.revelRoom :is(#outfitPanel button,#overlay button:not(.close)){border-radius:4px}
+body.revelRoom #overlay #dialogTitle{color:#ffe4aa;font:400 clamp(26px,2.2vw,38px) var(--moonHand)}
+@media(max-width:900px),(max-height:590px){
+ body[data-fair-mode] .roomStamp{display:none}
+ body[data-fair-mode=splash] .festival h1:has(.roomStamp) i{display:inline-flex}
+ body[data-fair-mode=water3d] .brand:has(.roomStamp) svg{display:inline-block}
+ body[data-fair-mode=water3d] .brand{font-size:16px}
+ body[data-fair-mode=water3d] .brand:after{width:62px}
+}
+@media (max-width:1099px),(max-height:620px){
+ body[data-fair-mode=chimes] header .roomStamp,
+ body[data-fair-mode=chimes] .message:before,body[data-fair-mode=chimes] .message:after{display:none}
+}
+@media(min-width:960px) and (min-height:650px){
+ body[data-fair-mode=splash] .festival #free{top:50%}
+ body[data-fair-mode=splash] .festival .fairActions{left:137px;top:50%;transform:translateY(-50%)}
+ body[data-fair-mode=splash] .festival #collection{right:0}
+}
+/* In the armoury, a gilt ticket carries the weapon art and its identifying colour. */
+body[data-fair-mode=water3d] #modes button[aria-pressed=true] i{color:#60344a}
+body[data-fair-mode=splash] #setup #cards .card{--hue:var(--tint);--mount:#392033}
+body[data-fair-mode=water3d] #lobby #cards button{--hue:var(--c);--mount:#112236}
+body[data-fair-mode=splash] #setup #cards .card,
+body[data-fair-mode=water3d] #lobby #cards button{
+ background-color:var(--mount);
+ background-image:url(tarot-kit.svg),radial-gradient(ellipse at 50% 29%,color-mix(in srgb,var(--hue) 38%,transparent),transparent 71%);
+ background-size:100% 100%;color:#fff2c8;border:1px solid #e2bc869c;border-radius:4px;
+ box-shadow:0 4px 8px #0b081f80,inset 0 0 1px 2px #100e2166
+}
+body[data-fair-mode=water3d] #lobby #cards button:before{display:none}
+body[data-fair-mode=water3d] #lobby #cards img,body[data-fair-mode=splash] #setup #cards canvas{
+ filter:drop-shadow(0 2px 4px #10081e9c) drop-shadow(0 0 5px #ffe2a650)
+}
+body[data-fair-mode=splash] #setup #cards .card small,
+body[data-fair-mode=water3d] #lobby #cards small{color:#f0dbb9}
+body[data-fair-mode=splash] #setup #cards .card:not([aria-pressed=true],:hover,:focus-visible),
+body[data-fair-mode=water3d] #lobby #cards button:not([aria-pressed=true],:hover,:focus-visible){
+ --hue:#dbcaa5;filter:saturate(.57) brightness(.935);border-color:#bca17180;
+ background-image:url(tarot-kit.svg),radial-gradient(ellipse at 50% 29%,#dabc992b,transparent 71%)
+}
+body[data-fair-mode=splash] #setup #cards .card:is(:hover,[aria-pressed=true]),
+body[data-fair-mode=water3d] #lobby #cards button:is(:hover,[aria-pressed=true]){
+ --mount:#483146;border-color:#ffe6ae;box-shadow:0 0 0 1px #eba961,0 0 16px #ffb64941
+}
+body[data-fair-mode=water3d] #lobby #cards button:is(:hover,[aria-pressed=true]){--mount:#174453}
+body[data-fair-mode=splash] #setup #cards .card[aria-pressed=true]:after,
+body[data-fair-mode=water3d] #lobby #cards button[aria-pressed=true]:after{
+ color:#441b2d;background:var(--moonGold);top:0;right:0;border-radius:0 0 0 50%;border:1px solid #ffe5b1;line-height:1.26
+}
+@media(min-width:960px) and (min-height:600px){
+ body[data-fair-mode=splash] #setup #cards .card strong{font:400 clamp(21px,2.9vh,28px)/1 var(--moonHand)}
+ body[data-fair-mode=water3d] #lobby #cards b{font:400 clamp(19px,2.35vh,23px)/1 var(--moonHand)}
+ body[data-fair-mode=water3d] #lobby #cards small{padding-bottom:3px}
+ body[data-fair-mode=water3d] #lobby #cards{gap:8px}
+ body[data-fair-mode=water3d] #picker #itemShelf button{
+  --pos:0%;grid-template-columns:46px 1fr auto;gap:2px 7px;padding:8px 10px
+ }
+ body[data-fair-mode=water3d] #picker #itemShelf button:before{
+  content:"";grid-row:1/3;width:46px;height:46px;background:url(tarot-tools.svg) var(--pos) center/700% 100% no-repeat
+ }
+ body[data-fair-mode=water3d] #picker #itemShelf small{grid-column:2/-1;line-height:1.38}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=skates]{--pos:16.6667%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=scoop]{--pos:33.3333%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=chime]{--pos:50%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=froth]{--pos:66.6667%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=flash]{--pos:83.3333%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=none]{--pos:100%}
+ body[data-fair-mode=water3d] #picker #itemShelf [data-item=none] b{grid-row:1/3}
+ body[data-fair-mode=water3d] #picker #routes span{
+  width:38px;text-align:center;line-height:38px;border-block:1px solid #e8cf8582;
+  font-size:19px;font-weight:400;letter-spacing:.08em
+ }
+ body[data-fair-mode=water3d] #picker #routes button{
+  background-image:url(tarot-waves.svg),linear-gradient(110deg,#123a4c3d,#1b2434a3);
+  background-size:74px 37px,100% 100%
+ }
+ body[data-fair-mode=water3d] #picker button:not(:disabled):hover{border-color:#ffe8ad}
+ body[data-fair-mode=water3d] #picker button:disabled{opacity:.7}
+ body[data-fair-mode=water3d] #picker button b{font:400 20px/1.08 var(--moonHand);color:#ffebbb;letter-spacing:.04em}
+ body[data-fair-mode=water3d] #picker button small{color:#d1e1ed}
+ body[data-fair-mode=water3d] #picker #shelfNote{color:#b9ddd8}
+ body[data-fair-mode=treats] .guestCard{position:relative}
+ body[data-fair-mode=treats] .guestCard:before{
+  content:"";position:absolute;right:3px;top:3px;transform:scaleX(-1);width:34px;aspect-ratio:1;
+  pointer-events:none;background:url(tarot-corner.svg) center/contain
+ }
+}
+@media(max-width:1340px){
+ body[data-fair-mode=chimes] .brand small{display:none}
+}
+
+/* Keep the seal of each venue on the score slip and the pause menu. */
+body[data-fair-mode=splash] #modal .sheet,body[data-fair-mode=water3d] #overlay .panel{position:relative}
+body[data-fair-mode=splash] #modal .sheet:before,body[data-fair-mode=splash] #modal .sheet:after,
+body[data-fair-mode=water3d] #overlay .panel:before,body[data-fair-mode=water3d] #overlay .panel:after{
+ content:"";position:absolute;top:4px;left:4px;width:clamp(33px,6vh,66px);aspect-ratio:1;
+ pointer-events:none;background:url(tarot-corner.svg) center/contain no-repeat
+}
+body[data-fair-mode=splash] #modal .sheet:after,body[data-fair-mode=water3d] #overlay .panel:after{
+ top:auto;left:auto;bottom:4px;right:4px;transform:rotate(180deg)
+}
+body[data-fair-mode=splash] #modal .sheet:before,body[data-fair-mode=splash] #modal .sheet:after{
+ filter:brightness(.71) saturate(1.3);opacity:.93
+}
+body[data-fair-mode=splash] #modal .choices button:not(.primary){
+ background:#ffeabe;color:#5b2538;border:1px solid #ad734b;box-shadow:inset 0 0 0 2px #fffae9
+}
+body[data-fair-mode=water3d] #overlay .panel button:not(.go){
+ background:linear-gradient(103deg,#193448,#182032);border-color:#baad8399;border-radius:3px;color:#ffedc9
+}
+body[data-fair-mode=water3d] #overlay .panel button:not(.go):is(:hover,:focus-visible){
+ background:#215058;border-color:#ffde97
+}

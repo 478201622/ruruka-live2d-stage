@@ -1,0 +1,35 @@
+/* Outfit controls remain available in the same scene and viewfinder. */
+#outfitPanel{position:absolute;z-index:38;right:var(--edge);top:calc(var(--ground) + 104px);width:min(348px,94vw);background:radial-gradient(ellipse at top right,#51334e,#1b2f4dfc 56%,#101a31fa);border:1px solid #f4ce9b87;box-shadow:var(--shadow);border-radius:20px;padding:14px 16px 12px;color:#ffefd2;max-height:calc(100dvh - var(--ground) - 120px);overflow:auto;pointer-events:auto}
+#outfitPanel header,#outfitPanel .outfits,#outfitPanel .holds{display:flex;gap:8px}
+#outfitPanel header{justify-content:space-between;align-items:center;margin-bottom:8px;font:700 18px var(--serif)}
+#outfitPanel h3{font:650 14px var(--serif);margin:13px 0 7px;letter-spacing:.1em}
+#outfitPanel button{flex:1;min-width:0;height:auto;border:1px solid #b9c9e246;border-radius:12px;overflow:hidden;background:#10203eb3;color:#f3f7ff;padding:0;display:flex;flex-direction:column;gap:0;font-size:13px;transition:border-color .14s}
+#outfitPanel header button{flex:0 0 30px;height:30px;border:0;border-radius:50%;font-size:20px}
+#outfitPanel button:hover,#outfitPanel button[aria-busy=true]{border-color:#f9cc8c}
+#outfitPanel button[aria-busy=true]{opacity:.65}
+#outfitPanel button[aria-pressed=true]{background:linear-gradient(125deg,#ffecb3,#f7c67e);color:#241c2b;border-color:#ffe7a9;font-weight:700}
+#outfitPanel button img{width:100%;height:85px;object-fit:cover;object-position:50% 18%;pointer-events:none}
+#outfitPanel button span{padding:8px 0}
+#outfitPanel .holds button{height:36px}
+#outfitPanel .props{margin-bottom:9px}
+#outfitPanel .props button{height:32px;font-size:12px;background-color:#202d46}
+@media(max-height:455px){
+ #outfitPanel .props{margin-bottom:6px}
+ #outfitPanel .holds button{height:29px}
+ #stage #outfitPanel button img{height:46px}
+ #stage #outfitPanel header{margin-bottom:4px}
+}
+#outfitPanel p{color:#e1e5f2;font-size:12px;margin:12px 0 0;text-align:center}
+.outfitToggle{pointer-events:auto}
+#stage[data-moon=photo] #outfitPanel{left:var(--edge);right:auto;top:calc(var(--ground) + 55px)}
+@media(max-width:1100px){
+ #stage .nearRight .outfitToggle,#night .outfitToggle,#stage #nightEntries .outfitToggle{width:36px;min-width:34px;padding:0}
+ #stage .nearRight .outfitToggle span,#night .outfitToggle span,#stage #nightEntries .outfitToggle span{display:none}
+}
+@media(max-height:560px),(max-width:620px){
+ #stage #outfitPanel{top:54px;max-height:calc(100dvh - 66px);padding:10px 13px;width:min(296px,94vw)}
+ #outfitPanel button img{height:64px}
+ #outfitPanel button span{padding:5px 0}
+ #outfitPanel p{margin-top:7px}
+ #outfitPanel h3{margin-top:8px}
+}

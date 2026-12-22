@@ -1,0 +1,76 @@
+/* A fixed edge for the nearest interaction keeps the stage and flight deck clear. */
+#cityDock{position:fixed;left:var(--edge);top:calc(var(--ground) + 56px);pointer-events:none;display:grid;justify-items:start;gap:9px}
+#stage[data-moon=walk] #cityDock{top:calc(var(--ground) + 109px)}
+#stage[data-moon=photo] #cityDock,#stage:has(dialog[open]) #cityDock{display:none}
+.cityRow{display:flex;gap:8px}
+#cityDock button,.cityTabs button{font-size:13px;min-height:35px;pointer-events:auto;gap:7px;padding:7px 12px;border:1px solid #f8d69769;color:#ffe1a8;background:linear-gradient(115deg,#522a40ed,#0a233aeb);border-radius:20px;box-shadow:0 3px 10px #0710214d}
+#cityDock button:hover,.cityTabs button:hover{border-color:var(--gold)}
+#cityDock kbd{padding:1px 4px;font-size:10px}
+#cityDock #cityJoin{display:grid;grid-template-columns:auto auto auto;border-radius:11px;color:#fff4df;padding:11px 13px;gap:11px;border-color:var(--glow);background:linear-gradient(110deg,#1d203bf5,#0a192fec);border-left-width:3px}
+#cityJoin b{color:var(--glow)}
+#cityJoin small{grid-column:1/-1;color:#ffe9c5;opacity:.88;text-align:left;font-size:12px;margin-top:-5px}
+#cityDock #cityJoin.answered{background:linear-gradient(110deg,#245464f5,#16314def);box-shadow:0 0 13px #77fafa4d}
+#nightPage .tourTile{text-align:left}
+#nightPage[data-tab=programme]{width:min(862px,91vw)}
+.cityIntro{font-size:13px;color:#c8d6e8;margin:0 0 16px}
+.cityIntro b{color:var(--gold)}
+.cityTabs{display:flex;gap:8px;position:sticky;top:0;padding:9px 0 12px;z-index:1;background:linear-gradient(#12233b 82%,transparent)}
+.cityTabs button{min-width:105px;background:#1c2f4b}
+.cityList{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:3px}
+#moonTools .cityList button{display:grid;grid-template-columns:30% 1fr 14px;text-align:left;border:1px solid #c6d4f538;border-radius:12px;background:#19304cd1;overflow:hidden;color:#fff4de;min-height:85px;gap:10px;align-items:stretch}
+#moonTools .cityList button:hover{border-color:var(--glow);background:#294263}
+.cityList img,.cityList i{width:100%;height:100%;object-fit:cover;min-width:0;max-height:100px}
+.cityList i{display:grid;place-content:center;color:var(--glow);font:700 27px var(--serif);background:radial-gradient(circle,#334a65,#19263e)}
+.cityList span{display:grid;align-content:center;row-gap:5px;padding-block:8px}
+.cityList small{color:#c8d4e8;font-size:11px}
+.cityList strong{font:700 14px var(--serif);text-wrap:balance}
+.cityList em{font-size:12px;color:var(--glow);font-style:normal}
+.cityList b{align-self:center;color:var(--glow);font-size:20px}
+#cityDock [data-city=cast]{background:linear-gradient(120deg,#502544f5,#282348ee);color:#ffe5a8;border-color:#ffcf95a8}
+#cityDock [data-skill=rain]{background:linear-gradient(120deg,#34224ff5,#171f45ee);color:#efcdff;border-color:#d2acff9c}
+#cityDock [data-city=cast]:disabled{opacity:.96;box-shadow:inset 0 0 12px #ffdcff44}
+#cityDock [data-city=cast][hidden]{display:none}
+#cityDock [data-city=water]{background:linear-gradient(125deg,#184452f5,#122942e5);color:#b1f3f9;border-color:#8ae4ff6e}
+#cityDock [data-city=water][aria-pressed=true]{background:#bff4ff;color:#153256;border-color:#fff}
+#waterStrip{background:linear-gradient(110deg,#13213af2,#0c1937df);padding:9px 12px;border:1px solid #9fd8f566;border-radius:14px;box-shadow:var(--shadow)}
+#waterStrip>div{display:grid;grid-template-columns:1.38fr 1fr;gap:6px}
+#waterStrip>div+div{margin-top:6px}
+.bagSpray .gearGrid+.bagTitle{margin-top:14px}
+#cityDock #waterStrip button{border:1px solid #86bcd758;padding:6px 10px;min-height:32px;border-radius:9px;color:var(--aqua);background:#264362}
+#cityDock #waterStrip button[data-city=fire]{background:var(--aqua);color:#112742;touch-action:none}
+#waterStrip small{display:block;max-width:224px;line-height:1.5;margin-top:7px;color:#daecff;font-size:11px;letter-spacing:.04em}
+#waterAim{position:fixed;width:23px;height:23px;border-radius:50%;border:2px solid #fffffff5;box-shadow:0 0 0 1px #0b172ba1,inset 0 0 0 1px #15294975,0 0 7px #1c4269;transform:translate(-50%,-50%);display:grid;place-items:center}
+#waterAim:before{content:"";background:var(--aqua);width:5px;height:5px;border-radius:50%;box-shadow:0 0 3px #07132d}
+canvas.spellAiming{cursor:none}
+#spellSight{position:fixed;pointer-events:none;width:0;height:0;z-index:5;color:#ffeab9}
+#spellSight svg{position:absolute;left:-32px;top:-32px;width:64px;height:64px;filter:drop-shadow(0 0 2px #150929) drop-shadow(0 1px 4px #431462)}
+#spellSight span{position:absolute;transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:4px;border:1px solid #e8c186a1;background:linear-gradient(110deg,#161631e8,#2d223fe8);box-shadow:0 3px 10px #100c30a3;font:500 12px/1.4 system-ui;font-variant-numeric:tabular-nums}
+#spellSight.locked svg{transform:scale(.75);color:#ffedfc}
+#spellSight.locked span{color:#fff1ff;border-color:#edc3edb3}
+#waterAim.pumping{border-color:var(--aqua);width:26px;height:26px}
+.bagSpray{margin:12px 0 18px}
+#moonTools .bagSpray button[aria-pressed=true]{background:#19465d;color:#effffe;border-color:#98f4ff}
+
+/* Subtitles stay outside the hidden challenge HUD and the photo render. */
+#roamCaption{
+ position:fixed;z-index:4;left:50%;bottom:calc(var(--ground) + 14px);
+ width:max-content;max-width:min(610px,46vw);transform:translateX(-50%);
+ pointer-events:none;display:grid;grid-template-columns:auto 1fr;gap:3px 13px;
+ padding:11px 22px;border-radius:14px;border:1px solid #ffdda059;
+ background:linear-gradient(115deg,#221e35ed,#0a2034e8);box-shadow:0 4px 18px #06102852;
+ line-height:1.55;color:#fff9ed;text-shadow:0 1px 3px #0009;text-wrap:balance
+}
+#stage:not([data-moon]) #roamCaption{bottom:calc(var(--ground) + var(--deck,170px) + 13px)}
+#airTools [data-remarks],#walkHud [data-remarks]{padding:0 11px;gap:6px;font-size:13px}
+[data-remarks=voice] svg{color:var(--gold)}
+[data-remarks=text] svg{color:var(--aqua)}
+[data-remarks=off] svg{opacity:.54}
+@media(max-width:1090px){
+ #stage #airTools [data-remarks],#stage #walkHud [data-remarks]{padding:0 7px;gap:0;width:auto}
+ #stage [data-remarks] svg{display:none}
+ #stage [data-remarks] span{display:block;font-size:12px}
+}
+#roamCaption strong{font:700 15px/1.6 var(--serif);color:var(--gold);letter-spacing:.07em}
+#roamCaption b{font-size:16px;font-weight:560;letter-spacing:.04em}
+#roamCaption span{grid-column:2;font:13px/1.55 'Yu Gothic UI','Meiryo','Microsoft YaHei',sans-serif;color:#d0e1f3}
+#roamCaption[hidden],#stage[data-moon=photo] #roamCaption,#stage:has(dialog[open]) #roamCaption{display:none}
