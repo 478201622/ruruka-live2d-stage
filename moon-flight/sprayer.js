@@ -19,7 +19,7 @@ const world=(m,x,y,z)=>[0,1,2].map(i=>m[12+i]+x*m[i]+y*m[i+4]+z*m[i+8])
 const point=([x,y,z])=>({x,y,z})
 const up=[0,0,1]
 const blocked=(city,p)=>p[2]<=.046||city.solid(...p)
-export function aimPoint(city,cam,hero,uv,range,aspect,audience=[]){
+export function aimPoint(city,cam,hero,uv,range,aspect,audience=[],rack=null){
  const y=cam.yaw*rad,p=cam.pitch*rad,r=(cam.roll||0)*rad
  const f=tan(cam.fov*rad*.5),a=(uv[0]*2-1)*f*aspect,b=(1-uv[1]*2)*f
  const forward=[sin(y)*cos(p),cos(y)*cos(p),sin(p)]
@@ -27,6 +27,8 @@ export function aimPoint(city,cam,hero,uv,range,aspect,audience=[]){
  const dir=unit(add(add(forward,right,a*cos(r)-b*sin(r)),top,b*cos(r)+a*sin(r)))
  const start=dist(hero.p,cam.p)
  let end=start+range*.86
+ const board=rack?.hit(cam.p,dir,end)
+ if(board&&board.u>start)end=board.u
  // Resolve the depth under the reticle before correcting for the offset
  // between the camera and the hand. A closer wall still stops the stream.
  for(const t of audience){
@@ -94,7 +96,7 @@ function impact(city,p,from){
  return {...point(from),material:'stone',nx:n[0],ny:n[1],nz:n[2]}
 }
 // Sample at least twice in each 12.5 cm voxel, including steep downward shots.
-export function advanceJet(city,p,dt,targets=[],gear=null){
+export function advanceJet(city,p,dt,targets=[],gear=null,rack=null){
  const k=kits[p.kit],delta=min(k.speed*dt,p.range-p.travel)
  const steps=max(1,ceil(delta*(1+abs(p.rise)+.36)/.055))
  let last=xyz(p)
@@ -105,6 +107,10 @@ export function advanceJet(city,p,dt,targets=[],gear=null){
      if(hit)return hit
    }
    if(blocked(city,q))return impact(city,q,last)
+   if(rack){
+     const hit=rack.cross(last,q)
+     if(hit)return hit
+   }
    for(const t of targets)if(dist(q,t.p)<k.r+t.r)return {...point(q),material:'bubble',actor:t.actor}
    last=q
  }
@@ -128,6 +134,7 @@ export function sprayer(g,city,sound,town){
  let active=false,held=false,tap=false,uv=[.5,.5],raise=0,ready=0,delay=0,kick=0,hand=1
  let useQueued=false,bearing=null,time=0,pending=0,aim=null,rig=null,shots=[],splashes=[],echo=null
  const actor={id:0,team:0,kit:0,shotCount:0}
+ let rack=null,onSplash=null,stance=null,request=null
  const hitAt=new Map(),gear=playTools(city,town,play)
  function play(kind,item){
    if(!sound.enabled||!sound.context||document.hidden)return
@@ -146,6 +153,7 @@ export function sprayer(g,city,sound,town){
    play('tap',actor)
  }
  function stow(){
+   stance=request=null
    release()
    active=false;raise=kick=0;bearing=echo=null;gear.reset()
  }
@@ -170,15 +178,18 @@ export function sprayer(g,city,sound,town){
    time+=dt
    delay=max(0,delay-dt);kick=max(0,kick-dt/.19)
    ready=max(0,ready-dt)
-   const lifting=!gear.scoop&&(held||tap||ready>0)
+   const lifting=!!stance||!gear.scoop&&(held||tap||ready>0)
    raise=clamp(raise+(lifting?7:-3.1)*dt,0,1)
    for(const q of splashes)q.age+=dt
    splashes=splashes.filter(q=>q.age<(q.material==='stone'?4.7:.75))
    if(!shots.length)return
    const audience=targets(town,f.hero)
+   const board=rack?.near(f.hero.p)?rack:null
    shots=shots.filter(p=>{
-     const hit=advanceJet(city,p,dt,audience,gear)
+     const hit=advanceJet(city,p,dt,audience,gear,board)
      if(!hit)return true
+     if(p.resolve)p.resolve(hit.rack||null)
+     else if(hit.rack&&!p.gallery)onSplash?.(hit.rack)
      if(p.froth)gear.impact(hit)
      burst(hit,p.kit)
      return false
@@ -186,7 +197,13 @@ export function sprayer(g,city,sound,town){
  }
  function fire(gun,h){
    const streams=jets(actor,gun)
-   gear.prime(streams)
+   if(request){
+     // Only the centre jet spends a shot. The two outer nozzles of the
+     // sprinkler still fly, collide with the wood and produce spray.
+     for(const p of streams)p.gallery=true
+     streams[streams.length>>1].resolve=request.resolve
+     request=null
+   }else gear.prime(streams)
    // A thin wall between the shoulder and the muzzle must stop this shot too.
    for(const p of streams){
      const end=xyz(p),start=add(h.p,up,.13)
@@ -198,6 +215,7 @@ export function sprayer(g,city,sound,town){
        last=q
      }
      if(!stop)shots.push(p)
+     else p.resolve?.(null)
    }
    hand=gun.hand
    actor.shotCount++
@@ -227,7 +245,7 @@ export function sprayer(g,city,sound,town){
    if(active&&!f.photo?.landscape&&!h.gait?.action?.weight&&(h.gait||!h.recital)){
      const k=actor.kit,draw=gear.dip
      const facing=f.photo?.facing
-     if(!f.photo||!aim)aim=aimPoint(city,f.cam,h,uv,kits[k].range,innerWidth/innerHeight,raise?targets(town,h):[])
+     if(!f.photo||!aim)aim=request?.target||stance||aimPoint(city,f.cam,h,uv,kits[k].range,innerWidth/innerHeight,raise?targets(town,h):[],rack?.near(h.p)?rack:null)
      const level=facing?0:smooth(raise)
      const desired=level?angle(h.p,aim):h.yaw
      if(bearing==null)bearing=h.yaw
@@ -240,7 +258,7 @@ export function sprayer(g,city,sound,town){
        airborne({...h.cues,time:h.poseTime,lean:h.lean,flight:h.flight,drive:h.drive,bank:h.bank,turn:h.turn})
      rig=holdKit({...h,yaw},base,k,aim,level,recoil,hand,draw,ride?.model(yaw),daily)
      rig.yaw=yaw
-     if(dt&&(held||tap)&&delay<=0&&raise>.993&&abs(wrap(desired-yaw))<1)fire(rig.guns[nextHand(actor)],h)
+     if(dt&&(request||held||tap)&&delay<=0&&raise>.993&&abs(wrap(desired-yaw))<1)fire(rig.guns[nextHand(actor)],h)
      for(const gun of Object.values(rig.guns))gunArt(solid,glass,gun,k,.82+.14*sin(time*2.6))
      gear.draw(solid,glass,time,rig,actor)
      visible=true
@@ -257,6 +275,14 @@ export function sprayer(g,city,sound,town){
    if(scenery)foam.draw(s,time,true)
  }
  return {equip,stow,release,trigger,prepare,draw,gear,
+   rangeBoard(plane,onHit){rack=plane;onSplash=onHit},
+   rangeAim(target){stance=target;if(!target)request=null},
+   rangeShot(target,resolve){
+     if(!active||!stance||request||delay>0)return false
+     request={target,resolve}
+     return true
+   },
+   get cooling(){return delay},
    useTool(){if(active){sound.unlock();useQueued=true}},
    advance(dt){pending=dt},move(point){uv=point},
    get active(){return active},get held(){return held},get kit(){return actor.kit},

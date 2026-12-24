@@ -2,6 +2,8 @@ import {roamingSpeech} from './roam-voice.js'
 import {cityTools} from './city-tools.js'
 import {el} from './hud.js'
 import {mount,heading} from './nightui.js'
+import {PhotoWalk} from './town/photo-walk.js'
+import {ChimeRun} from './town/chime-run.js'
 import {Camera} from './camera.js'
 import {Outing} from './outing.js'
 import {clamp} from './sim.js'
@@ -11,7 +13,7 @@ const moves=['w','s','a','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Shi
 const walkKeys={Escape:'back',b:'back',p:'photo',f:'face',e:'act',c:'talk',i:'bag',m:'book',g:'greet',h:'help',l:'album'}
 const photoKeys={Escape:'back',p:'back',d:'scene',r:'record',o:'spin',h:'minimal',g:'grid',l:'album',' ':'shoot','+':'in','=':'in','-':'out'}
 const code=e=>e.key.length===1?e.key.toLowerCase():e.key
-export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,flyFrom,useAir}){
+export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir}){
  const root=mount(stage),dialog=el('nightPage'),toast=el('moonToast')
  const keys=new Set(),points=new Map()
  let walking=false,timer=null,stick=null,folioKey=null
@@ -19,6 +21,17 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  const env={stage,root,pilot,canvas,sound,toggleSound,sky,say,page,close,useAir,
    inAir:()=>!!free?.()&&!walking&&!camera.view,enterWalk:()=>{close();enter(0)}}
  const camera=new Camera(env),walk=new Outing(env)
+ const trail=new ChimeRun(walk)
+ walk.trail=trail
+ camera.field=walk.field=new PhotoWalk(walk,camera)
+ env.launch=(p,yaw,pitch=5)=>{
+   close();walk.tea.dismiss();walk.hideTray()
+   walk.trip.stop()
+   walking=false;mode('')
+   if(!free())setFree()
+   pilot.place(p,yaw);pilot.pitch=pitch
+   resume()
+ }
  const tools=cityTools(env,walk,()=>dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
  env.tools=tools
  const remarks=roamingSpeech(env,walk)
@@ -38,6 +51,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    keys.clear();releasePointers()
  }
  function close(){
+   walk.pond.disposePanel()
    folioKey=null
    camera.clear();clear()
    if(dialog.open)dialog.close()
@@ -45,6 +59,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(!walking&&!camera.view)root.hidden=true
  }
  function page(name,content){
+   walk.pond.disposePanel()
    camera.clear();clear();say();sky.town.hush();sky.water.release()
    dialog.dataset.tab=name
    dialog.innerHTML=content
@@ -64,6 +79,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      name==='photo'?'取景框，拖动环绕，点选对焦，空格拍摄，D 切换环境，R 录像':original)
  }
  function enter(course,landing){
+   trail.clear()
    // A direct link opens on foot. B descends into the saved walk.
    if(!direct&&!landing)walk.trip.land()
    direct=false
@@ -78,6 +94,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    el('walkHud').hidden=true
    if(sky.rod.active&&sky.shotCam)frame={...frame,cam:sky.shotCam}
    camera.show(frame,t,walking?walk.name:sky.locationTitle(frame.hero.p))
+   walk.field.open(camera.view)
    camera.draw()
  }
  function back(){
@@ -231,7 +248,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  })
  for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>points.delete(e.pointerId))
  function tick(dt){
-   if(dialog.open||camera.busy)return
+   if(dialog.open){walk.pond.waterView(dt);return}
+   if(camera.busy)return
    if(camera.view){camera.draw(dt);return}
    if(!walking)return
    const down=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -260,5 +278,5 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }else walk.tea.run(name)
  }
  function capture(){if(!camera.view&&camera.recording)camera.sampleRecording()}
- return {enter,photo,tick,panel,tools,remarks,capture,get direct(){return direct},get active(){return active()}}
+ return {enter,photo,tick,panel,tools,remarks,capture,trail,market:walk.market,range:walk.range,get direct(){return direct},get active(){return active()}}
 }

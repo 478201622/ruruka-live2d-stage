@@ -1,0 +1,90 @@
+/* A detachable mark on the print frame. The shutter samples the canvas only. */
+#stage #viewBox #wildHud:not([hidden]){
+ position:absolute;left:13px;top:13px;max-width:calc(100% - 26px);width:max-content;
+ color:#fff0da;text-shadow:0 1px 3px #100d1c;background:linear-gradient(116deg,#341e36e8,#17182adc);
+ border:1px solid #efc591ad;border-radius:5px;box-shadow:0 6px 20px #0b071743,inset 0 0 0 3px #eab87613;
+ overflow:hidden;pointer-events:none
+}
+#stage #findHud:is(.minimal,.exposing,.recording) #wildHud{display:none!important}
+#stage #wildHud .fgTools{display:flex;gap:9px;align-items:center;padding:9px 11px}
+#stage #wildHud .fgWords{display:grid;min-width:0;gap:4px;padding-right:6px}
+#stage #wildHud .fgWords b{font-size:15px;line-height:1.2;letter-spacing:.055em}
+#stage #wildHud .fgWords small{font-size:12px;color:#f4d5a2;line-height:1.15}
+#stage #wildHud .fgHint{font-size:12px;line-height:1.5;border-top:1px solid #f9d78b32;padding:5px 12px;color:#f4e1d3}
+#stage #wildHud[data-special=true] .fgHint{color:#ffeaac;background:#b860631f}
+#stage #wildHud button{
+ pointer-events:auto;min-width:30px;font-size:13px;line-height:1.2;padding:7px;
+ border:1px solid #edc38963;border-radius:3px;background:#21182a70;color:#f2d5a6
+}
+#stage #wildHud button.fgAim{
+ color:#41242c;border-color:#efbc7b;background:linear-gradient(120deg,#fff0c8,#f2c98d);
+ font-weight:700;text-shadow:none;box-shadow:inset 0 0 0 2px #ffe4b6,inset 0 0 0 3px #a85f424d
+}
+#stage #wildHud button.fgFold{
+ min-width:0;display:grid;place-items:center;width:31px;height:31px;padding:2px;
+ background:none;color:#f4cb86;border:none
+}
+#stage #wildHud button:not(:disabled):hover{border-color:#ffe8ac;filter:brightness(1.17)}
+#stage #wildHud.folded .fgTools{padding:3px}
+#stage #wildHud.folded :is(.fgWords,.fgHint,.fgAim,.fgNext){display:none}
+#stage #wildIndex{
+ --fg-line:#eebc834e;--fg-ink:#ffdaa0;display:grid;gap:10px;
+ color:#f8e9da;margin-top:14px;text-align:start
+}
+#stage #wildIndex .fgSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#stage #wildIndex .fgSummary>b{font:400 23px/1.3 var(--brush);color:var(--fg-ink);white-space:nowrap}
+#stage #wildIndex .fgSummary>b span{margin-left:7px;font:600 14px/1.3 var(--sans,sans-serif)}
+#stage #wildIndex .fgSummary>div{display:flex;gap:7px;flex-wrap:wrap}
+#stage #wildIndex .fgSummary>div span{
+ white-space:nowrap;font-size:12px;padding:5px 7px;border-radius:4px;
+ color:#e4d2c5;border:1px solid var(--fg-line)
+}
+#stage #wildIndex .fgSummary>div .fgDone{color:var(--fg-ink);background:#db8e7430}
+#stage #wildIndex .fgSummary>div b{color:var(--fg-ink)}
+#stage #wildIndex p{margin:0;font-size:13px;line-height:1.55;color:#e4d3c8}
+#stage #wildIndex .fgCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stage #wildIndex .fgCard{
+ position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:7px;padding:12px 14px 11px;
+ border:1px solid var(--fg-line);border-radius:5px;box-shadow:inset 0 0 0 3px #261b2e80,inset 0 0 0 4px #f9be801c;
+ background:linear-gradient(125deg,#eeb7860b,#1514263f)
+}
+#stage #wildIndex .fgCard[data-found=true]{border-color:#efbd81a3;background:linear-gradient(125deg,#c15a6030,#1b1a2d5e)}
+#stage #wildIndex .fgCard[data-rare=true]:after{
+ content:"";position:absolute;top:5px;right:5px;width:27px;height:27px;transform:scaleX(-1);
+ background:url(../tarot-corner.svg) no-repeat center/contain;pointer-events:none
+}
+#stage #wildIndex .fgCardHead{display:flex;align-items:center;gap:12px}
+#stage #wildIndex .fgCardHead>div:not(.fgThumb){display:grid;gap:3px}
+#stage #wildIndex .fgCardHead b{font-size:16px;letter-spacing:.055em;color:#ffecd0}
+#stage #wildIndex .fgCardHead :is(em,small),#stage #wildIndex .fgCardFoot small{
+ font-size:12px;line-height:1.4;color:#e6cfc3;font-style:normal
+}
+#stage #wildIndex .fgCardHead em,#stage #wildIndex .fgCardFoot small{color:#ecc48c}
+#stage #wildIndex .fgThumb{
+ flex:none;position:relative;display:grid;place-items:center;width:108px;max-width:38%;height:65px;
+ border:1px solid #edbf807a;outline:1px solid #edbf8033;outline-offset:-4px;border-radius:3px;
+ background:radial-gradient(circle at 34% 5%,#88485a66,#141427bf);overflow:hidden
+}
+#stage #wildIndex .fgThumb img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;background:#130f1d}
+#stage #wildIndex .fgThumb span{font-size:11px;color:#dfc19f;display:grid;justify-items:center;gap:4px}
+#stage #wildIndex .fgSeal span{
+ border-radius:50%;border:1px solid #f1c98d85;outline:1px dotted #e8ae7466;outline-offset:3px;
+ font:400 23px/1 var(--brush);color:#ffdc9c;width:39px;height:39px;place-items:center;transform:rotate(-8deg)
+}
+#stage #wildIndex .fgCardFoot,#stage #wildIndex .fgPaging{display:flex;gap:6px;justify-content:space-between;align-items:center}
+#stage #wildIndex .fgCardFoot{border-top:1px dashed #d3a2704a;padding-top:7px}
+#stage #wildIndex .fgCardFoot button{font-size:13px;padding:3px 12px;min-height:29px}
+#stage #wildIndex .fgPaging{font-size:13px;color:#e7c092}
+#stage #wildIndex .fgPaging button:disabled{opacity:.48;cursor:default}
+@media(max-height:775px){
+ #stage #wildIndex{gap:8px;margin-top:9px}
+ #stage #wildIndex .fgCards{gap:7px}
+ #stage #wildIndex .fgCard{padding:9px 11px;gap:4px}
+ #stage #wildIndex .fgThumb{height:59px;width:94px}
+ #stage #wildIndex .fgCardFoot{padding-top:4px}
+}
+@media(max-width:760px){
+ #stage #wildIndex .fgCards{grid-template-columns:1fr}
+ #stage #wildHud .fgTools{gap:5px;padding:7px}
+ #stage #wildHud .fgWords b{font-size:13px}
+}

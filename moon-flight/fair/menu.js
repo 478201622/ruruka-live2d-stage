@@ -1,10 +1,14 @@
 import {songs} from './songbook.js'
 import {meal} from './tray.js'
 import {restore,highTides,photoMarks,look,wear,route,lampNames,modeNames,persistent,summaries} from './pass.js'
+import {titleRecord} from '../town/events.js'
+import {bySky,weatherAt} from '../atmosphere/weather.js'
+import {bySeason,defaultSeason} from '../atmosphere/seasons.js'
+import {signs} from '../stalls/omikuji.js'
 import {forms} from './forms.js'
 import {album} from '../album.js'
 import {Gallery} from '../gallery.js'
-import {plate,moonSeal,roomSeal,cornerFrame} from '../tarot-art.js'
+import {plate,moonSeal,pondSeal,roomSeal,cornerFrame} from '../tarot-art.js'
 
 const $=id=>document.getElementById(id)
 const icons={
@@ -21,6 +25,7 @@ const icons={
 const symbol=key=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'
 for(const n of document.querySelectorAll('i[data-icon]'))n.innerHTML=symbol(n.dataset.icon)
 document.querySelector('.crest img').src=moonSeal()
+document.querySelector('#pondGo img').src=pondSeal()
 document.querySelector('main').insertAdjacentHTML('afterbegin',cornerFrame)
 
 const costumes={white:'白色礼装',shadow:'黑色礼装',daily:'日常装'}
@@ -31,11 +36,33 @@ const photos=album()
 
 const intro=$('notice').textContent
 const plane=document.querySelector('[data-id=flight]')
+let suggested=intro
+const emblems={
+ clear:'M19 15A9 9 0 0 1 9 4a8.8 8.8 0 1 0 10 11Zm-3-12v6m-3-3h6m1 4v3m-1.5-1.5h3',
+ tears:'M12 2C9 7 5 10 5 14a7 7 0 1 0 14 0c0-4-4-7-7-12ZM8 14a4 4 0 0 0 4 4',
+ fox_rain:'M2 12a10 10 0 0 1 20 0H2m10 0v7a2 2 0 1 1-4 0m4-17V1m-5 11c0-4 2-8 5-10 3 2 5 6 5 10M4 15l-1 2m17-2-1 2',
+ aurora:'M2 14C9 13 5 4 11 3 9 6 13 7 11 12c7-1 4-6 11-7-6 4-1 12-11 16 2-6-2-6-1-9-2 4-5 5-8 5',
+ lantern_rain:'M7 4V2h10v2M6 5h12c3 3 3 8 0 11H6C3 13 3 8 6 5Zm4 0c-2 3-2 8 0 11m4-11c2 3 2 8 0 11m-6 2h8m-4 0v4'
+}
+function tonight(){
+ const n=titleRecord(),sky=n?.sky||weatherAt({}),season=bySeason[n?.season||defaultSeason]
+ const sign=signs.find(s=>s.id===n?.sign),line=$('tonight')
+ line.firstElementChild.innerHTML='<svg viewBox="0 0 24 24"><path d="'+emblems[sky]+'"/></svg>'
+ line.querySelector('span').textContent=season.name+'　·　'+bySky[sky].name
+ line.querySelector('small').textContent=sign?sign.rank+' · '+sign.title:'今日首签免费'
+ line.hidden=false
+ const first=sign?(n.tickets?'兑扭蛋':n.snack?'兑小吃':'捞金鱼'):'求一签'
+ const next=n?.tickets&&!sign?'兑扭蛋':'射靶赢券'
+ const last=first==='兑扭蛋'||next==='兑扭蛋'?'逛小吃摊':'转扭蛋'
+ suggested=[first,next,last].join('　›　')
+ hint()
+}
 function hint(){
  const flying=plane.matches(':hover')||plane.matches(':focus-visible')&&!$('start').matches(':hover')
- $('notice').textContent=flying?'用六张飞行牌穿越鸟居，随时落地漫步。':intro
+ const walking=$('start').matches(':hover,:focus-visible')
+ $('notice').textContent=flying?'用六张飞行牌穿越鸟居，随时落地漫步。':walking?'和旅伴一起放灯，收集八景的 16 件信物。':$('pondGo').matches(':hover,:focus-visible')?intro:suggested
 }
-for(const a of $('depart').children){
+for(const a of [$('pondGo'),...$('depart').children]){
  for(const event of ['pointerenter','pointerleave','focus','blur'])a.addEventListener(event,hint)
 }
 
@@ -51,19 +78,25 @@ function destination(id){
  if(id==='challenge')return route('flight',skin)+'&mode=challenge'
  if(id==='crane')return route('walk',skin)+'&parade=crane'
  if(id==='tea')return route('walk',skin,'tea')
+ if(['pond','range','fortune','capsule','snack'].includes(id))return route('walk',skin,id)
  return route(id,skin)
 }
 function updateLook(){
- $('scenery').src='fair/views/'+(skin==='white'?'walk':'hero-'+skin)+'.jpg'
+ $('scenery').src='fair/views/ferry-'+skin+'.jpg'
  for(const a of document.querySelectorAll('a[data-id]'))a.href=destination(a.dataset.id)
 }
 
 const games=[
+ ['fortune','fortune','御神签','渡船夜市','每日首签免费','抽签改变今日运势'],
+ ['range','range','水枪射靶','渡船夜市','瞄准架上奖品','赢扭蛋券和小吃券'],
+ ['capsule','capsule','星轨扭蛋','渡船夜市','投入扭蛋券或星币','收集十二件配饰'],
+ ['snack','snack','祭典小吃','渡船夜市','带一份边走边吃','给旅伴送一份伴手礼'],
+ ['pond','pond','灯影捞金鱼','渡船夜市','按住下网再松开','提回家或放生'],
  ['challenge','ride','航线挑战','卡牌规划','组合飞行牌','依次穿过三道月门'],
  ['splash','street','花灯街','俯视水战','沿街取水迎战','护送锦鲤穿过灯街'],
  ['water3d','sakura','霞樱汀','第三人称水战','走近伙伴发出邀请','躲开水柱守住花灯'],
  ['chimes','chimes','一弹三响','风铃弹射','弹出玻璃片','借反弹敲响风铃'],
- ['treats','treats','留一口给你','分盘对弈','四块点心分两盘','客人先挑，你留哪盘？']
+ ['treats','treats','留一口给你','分盘对弈','四块点心分两盘','客人先挑，怎么分？']
 ]
 function teaMarks(){
  const tunes=songs().length,guests=meal().count
@@ -72,6 +105,10 @@ function teaMarks(){
 }
 function arcade(){
  const pack=$('gamesList')
+ const night=titleRecord(),sign=signs.find(s=>s.id===night?.sign)
+ const label=$('nightBalance')
+ label.hidden=!night
+ if(night)label.textContent=(sign?sign.rank+' · '+sign.title+'　 /　':'')+night.coins+' 星币　 /　扭蛋券 ×'+night.tickets
  if(!pack.childElementCount)games.forEach(([id,art,title,kind,action,goal],i)=>{
    const link=create('a',{href:destination(id)})
    link.dataset.id=id
@@ -105,6 +142,7 @@ function updateLights(){
 }
 function refresh(){
  restore()
+ tonight()
  updateLights()
  if($('arcade').open)teaMarks()
 }
@@ -207,7 +245,7 @@ for(const el of document.querySelectorAll('dialog')){
  }
 }
 
-const doors=Array.from(document.querySelectorAll('#depart a,#activities>*'))
+const doors=[...document.querySelectorAll('#depart a,#activities>*'),$('pondGo')]
 const landing=from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
  games.some(([id])=>id===from)?$('games'):$('start')
 // Arrow keys move real focus. Enter follows the focused link natively,
@@ -239,12 +277,15 @@ window.addEventListener('keydown',e=>{
  if(!items.length)return
  const current=items.indexOf(e.target)
  let i=current<0?(panel?0:doors.indexOf(landing)):current
- if(!panel&&(up||down))i=[2,4,0,1,1][i]
+ if(!panel&&(up||down))i=(up?[5,5,0,1,1,3]:[2,4,5,5,5,0])[i]
+ else if(panel===$('arcade')&&(up||down)&&i<games.length&&getComputedStyle($('gamesList')).display==='grid')i=(i+5)%games.length
  else i=(i+(left||up?-1:1)+items.length)%items.length
  e.preventDefault()
  items[i].focus()
 })
 window.addEventListener('storage',refresh)
+window.addEventListener('focus',tonight)
+setInterval(()=>{if(!document.hidden)tonight()},30000)
 window.addEventListener('pageshow',e=>{if(e.persisted){refresh();loadPictures()}})
 async function loadPictures(){
  // Read metadata for legacy postcards. Never use personal pictures as cover art.

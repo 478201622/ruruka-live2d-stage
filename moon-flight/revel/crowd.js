@@ -83,6 +83,7 @@ export function visibleVisitors(g,frame,t) {
   const {stage,clock,walk,calm,light}=frame
   if(!walk&&(stage.large||stage.id==='screen'))return []
   const {city,view}=g,{mirror}=view,eye=frame.cam.p,hero=walk?.p
+  const friend=walk?.companionPortrait
   const range=mirror?18:light?23:32,crowd=[]
   const events=streetEvents(frame,range)
   const audience=walk&&frame.street?.parades?.audience
@@ -99,6 +100,10 @@ export function visibleVisitors(g,frame,t) {
     if(frame.follow&&(d<1.69||blocks(p,eye,frame.follow.p,.83+(shade?.47:0))))return
     if(person.local&&crowd.some(a=>flat(a.p,p)<(a.prop==='shade'?.8:.64)))return
     if(frame.watch&&blocks(p,eye,frame.watch.p,1.3+(shade?.52:0)))return
+    // A guest behind the portrait plane can still overlap the companion's
+    // shoulders. Only reserve this standing room while framing a souvenir.
+    if(friend&&(blocks(p,eye,friend,.58+(shade?.4:0))||
+      Math.abs(p[2]-friend[2])<1.32&&flat(p,friend)<(shade?.84:.69)))return
     if(blocks(p,eye,hero||stage.p,(hero?.61:1.42)+(shade?.4:0)))return
     const rangeToHero=hero&&Math.abs(p[2]-hero[2])<1.32 ? flat(p,hero) : Infinity
     if(rangeToHero<(shade?.7:.52))return

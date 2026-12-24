@@ -25,6 +25,15 @@ export function rodClock(){
  let active=null
  return {
    get active(){return active},
+   rangeAim(look,target,fire=false){
+     if(!target){if(active?.gallery)active=null;return false}
+     if(skillFor(look)!=='shine'||look.pending||!target.every(Number.isFinite))return false
+     if(!active?.gallery)active={id:'shine',skin:look.id,grip:look.grip,time:2.2,gallery:true,manual:true,pulse:0}
+     if(fire&&active.pulse>0)return false
+     if(fire)active.pulse=.31
+     if(fire||active.pulse<.15||!active.target)active.target=target.slice()
+     return true
+   },
    start(look,target){
      const id=skillFor(look)
      if(!id||active||look.pending)return false
@@ -38,10 +47,20 @@ export function rodClock(){
      if(water||(!f.free&&!f.walk)||f.walk?.audition||look.id!==active.skin||look.grip!==active.grip||skillFor(look)!==active.id){
        active=null;return null
      }
-     if(!f.photo)active.time+=dt
+     if(!f.photo){
+       if(active.gallery)active.pulse=max(0,active.pulse-dt)
+       else active.time+=dt
+     }
      if(active.time>=duration){active=null;return null}
      if(f.photo?.landscape)return null
      const q=castTrack(active.id,active.time)
+     if(active.gallery){
+       q.gallery=true
+       q.orb=0
+       q.fire=smooth(active.pulse/.21)
+       q.recoil=sin(PI*active.pulse/.31)
+       q.mouth=false
+     }
      // The lock is a world point, not a direction relative to the camera.
      // Rotate only the rendered pose, never the player's steering or walk.
      if(active.target){

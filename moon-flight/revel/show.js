@@ -19,6 +19,10 @@ import {drawOrrery} from './orrery.js'
 import {drawDragon} from './dragon.js'
 import {drawCaravan} from './caravan.js'
 import {drawVisitors} from './koi-visit.js'
+import {drawPond} from './pond-draw.js'
+import {drawRange} from './range-draw.js'
+import {drawMarket} from './market-draw.js'
+import {drawSights} from './sight-draw.js'
 import {drawFountain,jetPositions} from './fountain.js'
 import {drawSkywrite} from './skywrite.js'
 import {drawHanabi} from './hanabi.js'
@@ -129,6 +133,10 @@ export function street(g,frame,t){
   drawTrail(g,frame)
   drawTideplay(g,frame,t)
   drawVisitors(g,frame)
+  if(frame.pond)drawPond(g,frame,t)
+  if(frame.range)drawRange(g,frame,t)
+  if(frame.market)drawMarket(g,frame,t)
+  if(frame.sights)drawSights(g,frame)
 }
 export function scoreFrame(s,c,interactive=false){
   if(s.id==='koto')c.strokes=strokes

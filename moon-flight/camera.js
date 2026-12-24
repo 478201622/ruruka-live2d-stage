@@ -78,6 +78,7 @@ export class Camera extends Gallery{
  close(){
    const {sky,canvas}=this.env
    this.view=null
+   this.field?.update(null)
    el('findHud').hidden=true
    for(const k of ['top','left','width','height'])canvas.style[k]=''
    sky.resize()
@@ -91,6 +92,7 @@ export class Camera extends Gallery{
    const f=this.view
    f.tick(dt)
    this.env.sky.render(f.frame(),f.sceneTime)
+   this.field?.update(f)
    this.sampleRecording()
  }
  sampleRecording(){
@@ -254,11 +256,15 @@ export class Camera extends Gallery{
      // Give the UI a frame to acknowledge the shutter before native sampling.
      await new Promise(inFrame)
      const c=f.snap(this.prefs.photo)
+     const shot=this.field?.capture(f)
      const gesture=responses.find(([k])=>k===f.pose)?.[1]
      const tag=f.landscape?'夜景':f.base.walk?(gesture||f.base.walk.event?.spot.verb||'漫步'):'飞行'
      const e=await develop(c,f.where,tag)
      const ok=await this.photos.add(e)
-     say(ok?'已存入相册 · '+e.w+' × '+e.h:'相册暂存本次照片，请在关闭前下载',ok?2600:5500)
+     const receipt=ok&&shot?await this.field.save(shot,e.id):''
+     const size=e.w+' × '+e.h
+     const note=receipt?receipt+'　·　'+size:'已存入相册 · '+size
+     say(ok?note:'相册暂存本次照片，请在关闭前下载',receipt?4500:ok?2600:5500)
      sound.play('pin')
    }catch(e){say(e?.message||'拍摄中断，请重试',4200)}
    finally{

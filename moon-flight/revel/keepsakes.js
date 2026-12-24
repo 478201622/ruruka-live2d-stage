@@ -3,6 +3,7 @@ import {times,cross} from '../ornaments.js'
 import {space,vase,rod,pearl,gate,star,wave,sea,ice,gold,milk,sakura,lilac,Z,tau} from './stagecraft.js'
 import {mascot} from './smallfolk.js'
 import {fish} from './whale.js'
+import {drawGoldfish} from './pond-fish.js'
 import {crane} from './origami.js'
 
 const {abs,sin,cos,floor,min,max,exp,PI}=Math
@@ -114,7 +115,9 @@ function koiWell(g,s,c,at){
   for(let i=0;i<4;i++){
     const u=t*.77+tau*i/4,r=.219+.066*sin(2*t+i)
     const o=at(r*cos(u),r*sin(u),.585+.015*sin(4*t+i))
-    fish(g,o,at.dir(-sin(u),cos(u),0),.177,i%2?berry:milk,sin(11*t+i))
+    const dir=at.dir(-sin(u),cos(u),0)
+    if(s.id==='fish1'&&!low)drawGoldfish(g,o,dir,.206,['gold','sakura','koi','star'][i],t+i)
+    else fish(g,o,dir,.177,i%2?berry:milk,sin(11*t+i))
   }
   if(k>0){
     const n=c.previousAge<2.5?13:8

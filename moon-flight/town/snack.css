@@ -1,0 +1,109 @@
+/* The shop stays beside the live counter. The little parcel goes back to
+   the walking HUD so it cannot cover the camera, shooting or other stalls. */
+#stage #snackCounter:not([hidden]){
+ --gap:clamp(9px,1.45vh,17px);--rim:clamp(17px,1.5vw,24px);
+ display:grid;align-content:start;gap:var(--gap);pointer-events:auto;
+ position:fixed;top:50%;right:var(--edge,26px);transform:translateY(-50%);
+ width:clamp(342px,29vw,444px);max-width:calc(100vw - 24px);max-height:94dvh;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:var(--rim);color:var(--moonPale);border:1px solid var(--moonRim);border-radius:4px;
+ background:radial-gradient(ellipse at 4% -10%,#aa486941,transparent 63%),
+   linear-gradient(154deg,#261a32f3,#17162be8 58%,#2e1e35ee);
+ box-shadow:0 14px 45px #10091bb3,inset 0 0 0 4px #21193288,inset 0 0 0 5px #efc68342;
+}
+#snackCounter .snackHead{
+ display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;
+ border-bottom:1px solid #f7c38152;padding:3px 5px var(--gap)
+}
+#snackCounter .snackHead:after{
+ content:"";position:absolute;bottom:-4px;left:49%;width:7px;height:7px;
+ transform:rotate(45deg);background:var(--moonGold);box-shadow:0 0 0 2px #291c32
+}
+#snackCounter .snackHead h2{margin:4px 0 0;font:400 clamp(26px,2.16vw,33px)/1 var(--brush);letter-spacing:.06em}
+#snackCounter .snackHead small{font-size:12px;letter-spacing:.2em;color:#ebc695}
+.snackWallet{display:grid;justify-items:end;gap:3px;font-size:13px;color:#ead4c8}
+.snackWallet b{letter-spacing:.02em;color:#ffdc99;font-size:17px}
+#snackCounter :is(.snackMenu,.snackSlots,.snackCheckout){display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#snackCounter .snackMenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+.snackArt{display:block;filter:drop-shadow(0 3px 4px #150c2461)}
+#stage #snackCounter button{
+ border-radius:4px;border:1px solid #edc88955;background:#ebbbb809;
+ color:var(--moonPale);font-size:14px;min-height:40px
+}
+#stage #snackCounter .snackMenu button{
+ position:relative;display:grid;justify-items:center;align-content:center;gap:3px;
+ font-size:clamp(12px,.96vw,14px);line-height:1.45;padding:7px 1px 8px;
+ background:radial-gradient(ellipse at top,#d0997c17,transparent 76%),#e0bfff07
+}
+#stage #snackCounter :is(.snackMenu,.snackSlots) button[aria-pressed=true]{
+ color:#ffebbf;border-color:#f5cc86;background:linear-gradient(146deg,#704050a8,#50374979);
+ box-shadow:inset 0 0 0 2px #3f2033,inset 0 0 0 3px #eebf7845
+}
+#snackCounter .snackMenu [aria-pressed=true]:before{
+ content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;
+ background:url(../tarot-corner.svg) center/contain no-repeat;pointer-events:none
+}
+#snackCounter .snackMenu svg{height:clamp(51px,8.4vh,78px);max-width:83%}
+#snackCounter .snackMenu span{display:block;white-space:nowrap;font-weight:600}
+#snackCounter .snackMenu small{color:#f1ce94;font-size:12px}
+#stage #snackCounter .snackSlots button{display:flex;align-items:center;justify-content:start;gap:9px;padding:9px 10px;text-align:left}
+#snackCounter .snackSlots b{font-size:clamp(12px,.95vw,14px);white-space:nowrap}
+#snackCounter .snackSlots svg{flex:0 0 auto;color:#e9c585}
+#snackCounter .snackSlots small{display:block;line-height:1.4;color:#e8d5c9;font-size:12px;margin-top:3px}
+#snackCounter .snackPrompt{font-size:13px;line-height:1.55;text-align:center;color:#f6dfc3}
+#stage #snackCounter button.smallGold{
+ background:var(--moonGold);color:#322032;font-weight:700;border:1px solid #f4d18b;
+ box-shadow:inset 0 0 0 3px #fff2bc,inset 0 0 0 4px #94576680
+}
+#stage #snackCounter button:disabled{opacity:.5;cursor:default;filter:saturate(.45)}
+#stage #snackCounter button[data-snack=leave]{width:100%;height:45px;letter-spacing:.16em;font-weight:600}
+#snackCounter kbd{font:500 13px Georgia;margin-left:.5em;border:1px solid currentColor;padding:1px 5px;border-radius:3px;letter-spacing:0}
+#stage #snackCounter button:not(:disabled):hover{border-color:#ffe3a8;filter:brightness(1.15)}
+#stage #snackQuick:not([hidden]){
+ position:absolute;bottom:calc(var(--ground) + 82px);right:var(--edge);display:grid;justify-items:end;gap:7px;pointer-events:none
+}
+#stage #snackQuick button{
+ display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;
+ border:1px solid #eec78c9c;border-radius:5px;padding:7px 14px 7px 8px;
+ color:#ffe5ad;background:linear-gradient(120deg,#462840ef,#171630ee);
+ box-shadow:0 4px 17px #0f091768,inset 0 0 0 3px #28162b8c,inset 0 0 0 4px #f2d6992b
+}
+#snackQuick svg{width:40px;height:40px;flex:none}
+#snackQuick .snackShare svg{width:26px;height:26px;margin-inline:7px}
+#snackQuick b{font-size:15px}
+#snackQuick small,.snackInventory small{display:block;color:#e5d1c6;font-size:12px;line-height:1.4;margin-top:3px}
+#snackQuick button:disabled{opacity:.7}
+#stage #snackQuick button:not(:disabled):hover{border-color:#ffedae;filter:brightness(1.14)}
+.snackPips{display:inline-flex;gap:6px;vertical-align:.16em;margin-left:.5em}
+.snackPips i{width:6px;height:6px;transform:rotate(45deg);border:1px solid #efc991;background:#ffe092}
+.snackPips i.empty{opacity:.6;background:transparent}
+#stage:is([data-market],[data-range],:not([data-moon=walk])) #snackQuick,
+#stage:has(#nightPage[open],#outfitPanel:not([hidden]),#gestures:not([hidden]),#placeArt:not([hidden])) #snackQuick,
+#stage:not([data-market=snack]) #snackCounter{display:none!important}
+#stage #teaWords .snackThanks{display:block;width:100%;font-size:13px;color:#ffde99}
+.snackInventory{display:grid;gap:12px;color:var(--moonPale);margin-top:15px}
+.snackInventory :is(.snackLedger,.snackCarry,.snackPal){display:flex;gap:10px;align-items:center;border:1px solid #dfb67855;border-radius:5px}
+.snackLedger{justify-content:space-between;padding:10px 12px;background:#eeb2730e;font-size:14px;flex-wrap:wrap}
+.snackLedger b{color:#ffdc96}
+.snackPairs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.snackCarry,.snackPal{padding:9px 11px;min-width:0}
+.snackPairs button{margin-left:auto}
+.snackCarry svg{width:46px;height:46px;flex:none;color:#f1c988}
+.snackPal img{flex:none;width:44px;height:48px;object-fit:cover;border-radius:4px;background:#be827529}
+.snackPal[data-likes=true]{border-color:#f2c189b5;background:#faa68f14}
+.snackPal em{color:#ffcdbe;font-size:12px;font-style:normal;white-space:nowrap}
+.snackInventory h3{margin:6px 0 0;font:400 22px var(--brush);color:#ffdd9a}
+.snackInventory p{font-size:13px;color:#ddc9bd;line-height:1.6;margin:-5px 0 0}
+@media (max-height:700px) or (max-width:1220px){
+ #stage #snackCounter:not([hidden]){--gap:8px;--rim:15px}
+ #stage #snackCounter .snackSlots button{gap:5px;padding:6px}
+ #snackCounter .snackSlots svg{width:22px}
+ #stage #snackCounter .snackMenu button{padding-block:5px;gap:1px}
+ #snackCounter .snackMenu svg{height:49px}
+ #stage #snackQuick:not([hidden]){bottom:calc(var(--ground) + 68px)}
+}
+@media(max-width:770px){.snackPairs{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){
+ #snackCounter .snackMenu svg{transition:transform .18s ease-out}
+ #snackCounter .snackMenu button:hover svg{transform:scale(1.07) translateY(-2px)}
+}

@@ -1,5 +1,8 @@
 import {returnFromTour} from './fair/position.js'
 import {Fugetsu} from './fugetsu.js'
+import {NightMarket} from './town/night-market.js'
+import {ShootingRange} from './town/range.js'
+import {StreetMarket} from './town/market.js'
 import {touchBell} from './fair/teabells.js'
 import {trialAt} from './passage.js'
 import {Stroll} from './grounds.js'
@@ -25,6 +28,9 @@ export class Outing{
    this.label=el('lampLabel');this.seal=el('walkSeal')
    this.course=-1
    this.tea=new Fugetsu(this)
+   this.pond=new NightMarket(this)
+   this.range=new ShootingRange(this)
+   this.market=new StreetMarket(this)
    this.shortcuts=el('walkShortcuts')
  }
  start(course,landing){
@@ -38,7 +44,7 @@ export class Outing{
    const params=new URLSearchParams(location.search)
    const first=!this.entered&&params.get('fair')==='1'
    const via=first?params.get('via'):null
-   if(first&&!landing&&!returnFromTour(w)){
+   if(first&&!landing&&via!=='pond'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
      const stop=via==='tea'?(this.tea.target||w.list.find(s=>s.id==='sakura')):w.list.find(s=>s.id===via)
      if(via==='tea'&&this.tea.open)this.tea.greeted=this.tea.host
      if(stop)w.place(stop.p,stop.yaw)
@@ -50,7 +56,11 @@ export class Outing{
    this.displaySound()
    this.seal.hidden=true
    this.notice=0
-   this.show()
+   this.pond.start()
+   if(via==='pond'&&!landing)this.pond.arrive('stall')
+   else if(via==='range'&&!landing)this.range.arrive()
+   else if(this.market.has(via)&&!landing)this.market.arrive(via)
+   else this.show()
    if(via==='tea'){
      const tea=this.tea
      const text=tea.open?'按 E 和店主玩桌游。轻触窗边的风铃或点心，回味上一桌。':
@@ -83,8 +93,12 @@ export class Outing{
    const ratio=innerWidth/innerHeight
    this.frame=w.frame(ratio)
    this.tea.frame(this.frame,ratio)
+   this.range.frame(this.frame,ratio)
+   this.market.frame(this.frame,ratio)
+   this.market.environment(w.p,false)
    this.env.sky.render(this.frame,w.time)
-   this.update()
+   this.market.locate()
+   if(!this.range.active&&!this.market.active)this.update()
  }
  displaySound(){
    const {sound,root}=this.env,b=root.querySelector('[data-night="sound"]')
@@ -118,6 +132,7 @@ export class Outing{
  act(){
    const w=this.trip,s=w.nearby()
    if(w.destination){w.stop();this.env.say('停在这里',800)}
+   else if(this.market.act()||this.range.act()||this.pond.act())return
    else if(this.tea.here)this.tea.run('meet')
    else if(!s&&(this.tea.visitor||this.tea.friends.nearest))this.tea.run('chat',this.tea.visitor||this.tea.friends.nearest)
    else if(s?.id==='wish'){
@@ -133,6 +148,7 @@ export class Outing{
      el('makeWish').onsubmit=e=>{e.preventDefault();const text=input.value.trim();this.env.close();this.stamp(s,text)}
      input.focus()
    }else if(s)this.stamp(s,'')
+   else if(this.market.snacks.canBite)this.market.snacks.bite()
    else this.move(this.tea.hasFlower?this.tea.target:this.nearest())
    this.hideTray()
  }
@@ -144,6 +160,7 @@ export class Outing{
    const saved=this.visits.stamp(s,wish)
    if(saved)window.dispatchEvent(new CustomEvent('moon:clear',{detail:{mode:'walk',id:s.id,title:s.name,stars:1}}))
    w.interact(s,past,wish)
+   if(s.id==='fireworks')this.env.sky.town.sightPulse?.({key:'stage_firework_fox',p:w.p})
    const n=this.mark()
    sound.play(!past&&n===w.list.length?'finish':s.sound,past%4)
    this.seal.querySelector('span').textContent=s.seal
@@ -206,6 +223,8 @@ export class Outing{
    if(k==='gesture'||k==='greet'){
      const [id,name]=arg?responses.find(q=>q[0]===arg):responses[this.next++%responses.length]
      w.gesture(id);say(name,1300);sound.play('pick')
+     if(id==='wave')for(const key of ['wish_peace_imp','river_heart_whales'])this.env.sky.town.sightPulse?.({key,p:w.p})
+     if(id==='clap')this.env.sky.town.sightPulse?.({key:'stage_firework_fox',p:w.p})
    }
  }
  hit(x,y){
@@ -216,9 +235,11 @@ export class Outing{
    const delta=(u*2-1)*v.invl[0],height=(1-t*2)*v.invl[1]
    const p=v.eye.map((n,i)=>n+z*(v.F[i]+delta*v.R[i]+height*v.U[i]))
    if(!this.tea.editing){
+     if(this.market.tap(x,y,z)||this.range.tap(x,y,z))return
      if(touchBell(this.tea,project,x,y,z))return
      const npc=sky.decor.hit(p,this.frame.cam)
      if(npc){this.tea.run('chat',npc);return}
+     if(this.pond.tap(x,y,z))return
      if(this.env.tools.tap(x,y))return
      if(touchesPilot(v,this.frame.hero,x,y)){this.command('greet');return}
    }
@@ -262,14 +283,15 @@ export class Outing{
    return r.bottom+40<=high?r.bottom+40:null
  }
  update(){
-   const w=this.trip,local=this.tea.here,s=local||w.nearby(),goal=w.destination,aim=goal?.spot||s||(this.tea.hasFlower?this.tea.target:this.nearest())
+   const w=this.trip,range=this.market.focus()||this.range.focus(),pond=range?null:this.pond.focus(),local=pond||range?null:this.tea.here
+   const s=range||pond||local||w.nearby(),goal=w.destination,aim=goal?.spot||s||(this.tea.hasFlower?this.tea.target:this.nearest())
    const d=flat(w.p,aim.p)
-   const here=local?.name||this.name
+   const here=range?.name||pond?.name||local?.name||this.name
    const facing='rotate('+Math.round(-w.yaw)+'deg)'
    if(this.needle.style.transform!==facing)this.needle.style.transform=facing
    if(this.title.textContent!==here)this.title.textContent=here
    const visitor=!s&&!goal&&(this.tea.visitor||this.tea.friends.nearest)
-   const text=visitor?'与'+(visitor.site?visitor.name:visitor.label||'旅人')+'交谈':goal?'停步 · '+(goal.spot?.name||'前往落点')+' '+unit(w.left):s?(local?this.tea.verb:s.verb):'前往'+aim.name+' · '+unit(d)
+   const text=visitor?'与'+(visitor.site?visitor.name:visitor.label||'旅人')+'交谈':goal?'停步 · '+(goal.spot?.name||'前往落点')+' '+unit(w.left):s?(local?this.tea.verb:s.verb):this.market.snacks.canBite?'尝一口':'前往'+aim.name+' · '+unit(d)
    if(this.go.textContent!==text)this.go.textContent=text
     const chat=!!(s||visitor)
     const label=this.shortcuts.firstElementChild
@@ -280,8 +302,11 @@ export class Outing{
    el('goSpot').classList.toggle('nearby',!!s&&!goal)
    this.seal.hidden=w.time>this.notice||!w.event||this.tea.editing
    this.tea.update()
-   const pos=coords(aim.p,aim.yaw,.13,.76,1.4)
-   const q=d<19&&!goal&&w.event?.spot!==aim?project(this.env.sky.view,pos):null
+   this.pond.update(pond)
+   this.market.snacks.update()
+   const pos=pond?.aim||coords(aim.p,aim.yaw,.13,.76,1.4)
+   const showLabel=!range&&(!pond||pond.key==='stall'&&!this.pond.data.bag)
+   const q=showLabel&&d<19&&!goal&&w.event?.spot!==aim?project(this.env.sky.view,pos):null
    const b=this.label,cur=this.frame.hero,center=q?project(this.env.sky.view,[...cur.p.slice(0,2),cur.p[2]+.49]):null
    const h=innerHeight
    b.hidden=!!this.env.sky.water?.active||!!visitor||!this.tea.words.hidden||!q||q.d<.65||q.x<53||q.x>innerWidth-53||q.y<94||q.y>h-80
@@ -293,19 +318,22 @@ export class Outing{
      if(at===null){b.hidden=true;return}
      b.style.setProperty('--reach',clamp(q.y-at+18,0,136)+'px')
      b.style.top=at+'px'
-     key('lampLabel',aim.name+' · '+(s?'互动':unit(d)))
+     key('lampLabel',pond?pond.verb:aim.name+' · '+(s?'互动':unit(d)))
    }
  }
  tick(dt,input){
    const w=this.trip
+   this.range.advance(dt)
+   this.market.advance(dt)
    const dest=w.destination?.spot
    if(dest?.invitation&&dest.id==='river'&&!w.pan&&w.left<4)
      w.pitch+=(20-w.pitch)*(1-Math.exp(-dt*3.8))
-   const info=w.tick(dt,this.tea.editing||this.tea.busy?{}:input)
+   const info=w.tick(dt,this.range.active||this.market.active||this.tea.editing||this.tea.busy?{}:input)
    this.env.sky.decor.step(w,dt)
+   if(this.range.active||this.market.active){this.show();return}
    this.tea.friends.sound()
    this.tea.homeward.tick(dt)
-   if(dest&&!w.destination&&flat(w.p,dest.p)<.85&&this.tea.arrived(dest)){
+   if(dest&&!w.destination&&flat(w.p,dest.p)<.85&&(this.market.arrived(dest)||this.range.arrived(dest)||this.pond.arrived(dest)||this.tea.arrived(dest))){
      this.show();return
    }
    if(info)this.env.say(info,2100)

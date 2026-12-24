@@ -78,13 +78,14 @@ export function roamingSpeech(env,walk){
    const foot=stage.dataset.moon==='walk'
    const air=env.inAir()
    if((!foot&&!air)||mode==='off'||!sound.enabled&&mode==='voice')return pause(true)
-   if(dialog.open||modal.open||foot&&(!walk.tea.words.hidden||walk.tea.editing))return pause()
+   if(dialog.open||modal.open||stage.dataset.chiming||foot&&(walk.range.active||walk.market.active||!walk.tea.words.hidden||walk.tea.editing))return pause()
    const p=air?pilot.p:walk.trip.p
    const site=air?env.sky.locationTitle(p):walk.tea.here===walk.tea.points.room?'风月间':walk.name
    textLeft=Math.max(0,textLeft-dt)
    const key=cues.tick(dt,{mode:air?'air':'walk',p,busy:!!sound.clip||textLeft>0,
      place:region(site),venue:show(town.current),attention:town.attention,splash:!!water.response,
      kit:water.active?guns[water.kit]:null,form:forms[wardrobe.id],loading:!!wardrobe.pending,
+     bag:!!env.sky.world.data.pond?.bag,
      prop:wardrobe.grip==='free'?null:props[wardrobe.accessory],card:air?pilot.action:null,
      fast:air?pilot.speed>10.5:walk.trip.run>.46,takeoff:air&&!!pilot.ascent,landing:air&&!!pilot.landing})
    if(key){

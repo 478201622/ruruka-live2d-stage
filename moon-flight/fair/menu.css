@@ -118,15 +118,16 @@ p.storage{margin:16px 0 0;color:#cdbfc3;text-align:center;font-size:13px}
 #looks i{display:none}
 #looks button[aria-pressed=true] i{display:flex;position:absolute;top:13px;right:13px;width:27px;height:27px;background:var(--gold);color:var(--navy);border-radius:50%}
 
-/* Five optional games, one trip per link. No confirmation step. */
+/* The street stalls share the illustrated deck with the other games. */
 .tarotHall #arcade{
  --icon:3;--binding:#362343;--cloth:#15142a;
- width:min(92vw,141vh,1340px);padding:clamp(22px,min(3vw,4vh),45px)
+ width:min(94vw,142vh,1420px);padding:clamp(18px,min(2.4vw,3.1vh),38px)
 }
-#gamesList{display:grid;gap:clamp(16px,2.3vw,35px);grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(24px,4.1vh,42px)}
-#gamesList a{min-width:0;position:relative;display:flex;flex-direction:column;gap:1em}
+#nightBalance{margin-left:auto;margin-right:1.7em;color:var(--gold);font:14px/1.5 var(--serif)}
+#gamesList{display:grid;gap:clamp(10px,2.6vh,25px) 1.6vw;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(12px,2.8vh,30px)}
+#gamesList a{min-width:0;position:relative;display:flex;align-items:center;flex-direction:column;gap:clamp(5px,1.1vh,13px)}
 #gamesList .ticket{
- position:relative;display:block;width:97%;aspect-ratio:6/11;overflow:hidden;
+ position:relative;display:block;width:min(94%,clamp(76px,calc(18vh - 16px),164px));aspect-ratio:6/11;overflow:hidden;
  container-type:inline-size;transition:box-shadow .21s,transform .21s;
  border-radius:2px;box-shadow:0 7px 22px #0a062489
 }
@@ -136,9 +137,10 @@ p.storage{margin:16px 0 0;color:#cdbfc3;text-align:center;font-size:13px}
  transform:translateY(-50%);color:var(--moonPale);font:400 15.5cqi/1.2 var(--brush);text-shadow:var(--moonText)
 }
 #gamesList .ticket small{top:83.5%;font:500 9cqi/1.2 "Microsoft YaHei UI",sans-serif;color:var(--gold);letter-spacing:.055em}
-#gamesList a[data-id=treats] b{font-size:13.6cqi}
+#gamesList a:is([data-id=treats],[data-id=pond]) b{font-size:13.6cqi}
 #gamesList a:focus-visible{outline:none}
-#gamesList .goal{color:#f4e8d7;text-align:center;font-size:clamp(13px,min(1.15vw,2.05vh),20px);line-height:1.65;text-wrap:balance}
+#gamesList .goal{color:#f4e8d7;text-align:center;font-size:clamp(12px,min(1.07vw,1.88vh),18px);line-height:1.55;text-wrap:balance}
+@media(max-width:760px),(max-height:520px){#nightBalance{display:none}}
 #gamesList a:is(:focus-visible,:hover) .ticket{box-shadow:0 0 0 2px #ffe49f,0 0 25px #e3994775;transform:translateY(-6px)}
 #gamesList a:is(:focus-visible,:hover) .goal{color:#ffde8f}
 #kept:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:2.1vh;padding-top:1.9vh}

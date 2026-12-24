@@ -37,17 +37,19 @@ export function remarks(keys,random=Math.random){
  // including cancellation, must settle before we acknowledge a change.
  function equipment(s){
    if(s.loading){pending=null;return}
-   const {form,kit,prop}=s
-   if(!worn){worn={form,kit,prop};return}
-   const group=form!==worn.form?form:kit!==worn.kit?(kit||'Stow'):!kit&&prop!==worn.prop?prop:null
-   if(!group){pending=null;worn={form,kit,prop};return}
+   const {form,kit,prop,bag}=s
+   if(!worn){worn={form,kit,prop,bag};return}
+   // Freeing the hand for a fish and automatically restoring the saved grip
+   // are not deliberate prop selections. T, U and wardrobe changes still are.
+   const group=form!==worn.form?form:bag!==worn.bag?null:kit!==worn.kit?(kit||'Stow'):!kit&&prop!==worn.prop?prop:null
+   if(!group){pending=null;worn={form,kit,prop,bag};return}
    if(pending?.group!==group)pending={group,at:time+.31,until:time+5}
    if(time<pending.at)return
    if(time<pending.until){
      if(s.busy||time<after)return
      offer(group,5,0,.3)
    }
-   worn={form,kit,prop};pending=null
+   worn={form,kit,prop,bag};pending=null
  }
  let time=0,last=null,prior=null,waiting=null,wasBusy=false,after=0,seen=null
  const recent=new Map()

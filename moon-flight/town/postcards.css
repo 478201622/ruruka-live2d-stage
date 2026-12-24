@@ -1,0 +1,47 @@
+#stage #nightPage .postPage ul{
+ list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:10px 0 15px;padding:0
+}
+.postPage li{padding:12px;border:1px solid #dbb67568;border-radius:4px;background:linear-gradient(164deg,#5c354357,#19172d92)}
+.postPage .postVista{position:relative;width:100%;aspect-ratio:1.74;border:4px solid #f9ebcf;overflow:hidden;margin-bottom:9px}
+.postVista svg,.postVista img{width:100%;height:100%;display:block;object-fit:cover}
+.postVista svg{background:#f4dec0;transform:scale(1.05)}
+.postBadge{
+ display:inline-grid;place-content:center;text-align:center;aspect-ratio:1;border:3px double #bc99856e;color:#cbb6a582;
+ font:600 12px/1.3 var(--serif);border-radius:50%;width:51px;white-space:nowrap
+}
+.postBadge.sealed,.postVista .postBadge{
+ color:#ad3630;background:#ffebceeb;border-color:#b34431;transform:rotate(-8deg)
+}
+.postVista .postBadge{position:absolute;right:6px;bottom:6px;opacity:.7}
+.postVista .postBadge.sealed{opacity:1;transform:rotate(-13deg)}
+#stage #nightPage .postPage li>:is(b,small){display:block}
+#stage #nightPage .postPage b{font:600 18px/1.5 var(--serif);letter-spacing:.05em;color:#ffe5c8}
+#stage #nightPage .postPage small{line-height:1.7;color:#e8bf8d;font-size:12px}
+#stage #nightPage .postPage li p{margin:6px 0;font-size:13px;color:#e0d7db;line-height:1.6;min-height:3.2em}
+#stage #nightPage .postPage li .postPrice{margin-bottom:6px;color:#f9d699}
+.postPage li>div:last-child{display:flex;gap:6px}
+#stage #nightPage .postPage li button{flex:1;padding-inline:5px;font-size:13px}
+.stampRack{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;border-block:1px dashed #d9b37866;padding:10px 0}
+.postFoot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:12px}
+#stage #nightPage .postFoot b{display:block;font-size:16px}
+#viewBox #postFinder:not([hidden]){
+ pointer-events:auto;position:absolute;z-index:5;bottom:13px;right:15px;display:flex;align-items:center;
+ gap:9px;background:linear-gradient(130deg,#271832f2,#13172bef);border:1px solid #efc17d94;
+ padding:11px 15px;color:#ffedc8;border-radius:3px;box-shadow:inset 0 0 0 4px #20172daf
+}
+#postFinder b,#postFinder small{display:block;font-size:14px}
+#postFinder small{font-size:12px;margin-top:3px;letter-spacing:.025em}
+#postFinder button{color:#fbd792;border:1px solid #f1ce865e;background:#37243f;min-height:33px;padding-inline:9px}
+#postFinder button:hover{border-color:#fff7bb}
+#viewBox.postalMatch{box-shadow:0 0 0 2px #ffd986,0 0 26px #f9bc6266}
+#viewBox.postalMatch #postFinder{border-color:#f8e1a2}
+#viewBox.postalMatch #postFinder small{color:#fbd97b}
+@media(max-height:775px){
+ .postPage li{padding:9px}
+ .postPage .postVista{aspect-ratio:2.25;margin-bottom:5px}
+ .postVista svg{transform:scale(1.17)}
+ #stage #nightPage .postPage li p{margin:3px 0}
+ .stampRack{padding:6px 0}
+ .postBadge{width:45px}
+}
+@media(max-width:760px){#stage #nightPage .postPage ul{grid-template-columns:1fr}}

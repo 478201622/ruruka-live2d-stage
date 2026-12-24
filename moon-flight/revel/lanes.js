@@ -4,7 +4,7 @@ import {where,xy,RATE,NX,NY,EDGE} from '../js/world.js'
 import {rad} from '../sim.js'
 import {shows} from './program.js'
 
-export function setOutStalls(city,spots){
+export function setOutStalls(city,spots,pond,range,market){
   const changed=new Map()
   function mark(point,r,depth=0){
     const [cx,cy]=where(...point.p)
@@ -25,10 +25,14 @@ export function setOutStalls(city,spots){
   }
   for(const s of spots){
     if(s.rail||s.floor)continue
-    if(s.atelier)mark(s,.95,.411)
+    if(pond&&s.id==='fish1')mark(s,1.06,.604)
+    else if(s.atelier)mark(s,.95,.411)
     else if(s.stall)mark(s,1.01,.56)
     else mark(s,s.radius+.16)
   }
+  if(pond)mark({p:[pond.tank.aim[0],pond.tank.aim[1],pond.tank.p[2]],yaw:90},1.146,.566)
+  if(range)mark({p:range.toWorld(0,0,.085),yaw:range.yaw},2.03,.75)
+  if(market)for(const s of Object.values(market))mark({p:s.origin,yaw:s.yaw},s.width+.164,s.depth+.176)
   for(const s of shows){
     if(s.keepOut===0)continue
     if(s.id==='koto')mark(s,1.22,.66)

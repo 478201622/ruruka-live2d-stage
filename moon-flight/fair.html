@@ -7,31 +7,36 @@
  <link rel="icon" type="image/svg+xml" href="crest.svg">
  <link rel="stylesheet" href="fair/menu.css">
  <link rel="stylesheet" href="tarot.css">
+ <link rel="stylesheet" href="fair/ferry.css">
  <link rel="preload" as="font" type="font/ttf" crossorigin href="revel/fonts/MaShanZheng-Regular.ttf">
- <title>月读星轨 · 夜游会</title>
+ <title>月读星轨 · 渡船夜市</title>
 </head>
 <body class="tarotHall">
  <img id="scenery" alt="" fetchpriority="high">
  <div class="shade" aria-hidden="true"></div>
  <main>
   <nav class="options" aria-label="造型与收集">
+   <span id="tonight" hidden><i aria-hidden="true"></i><span></span><small></small></span>
    <button id="closet" type="button" aria-label="换装" aria-haspopup="dialog" aria-controls="dressing"><i data-icon="dress"></i><span>换装</span></button>
    <button id="openAlbum" type="button" title="查看照片和录像 [L]" aria-label="相册" aria-haspopup="dialog" aria-controls="hallAlbum"><i data-icon="album"></i><span>相册</span></button>
    <button id="journal" type="button" title="查看五盏灯的点亮条件" aria-haspopup="dialog" aria-controls="book"><i data-icon="lamp"></i><span>灯册</span><b id="count">0 / 5</b></button>
   </nav>
   <section id="feature" aria-labelledby="name">
-   <div class="crest"><img alt=""><span>夜游会</span></div>
+   <div class="crest" aria-hidden="true"><img alt=""></div>
    <h1 id="name">月读星轨</h1>
-   <p id="notice">和旅伴一起放灯，收集八景的 16 件信物。</p>
+   <a id="pondGo" data-id="pond" href="./?walk=1&amp;fair=1&amp;via=pond" title="到萤鳞湾，按 E 捞一尾金鱼">
+    <img alt=""><span><b>渡船夜市</b><small>灯影捞金鱼</small></span><i data-icon="arrow"></i>
+   </a>
    <nav id="depart" aria-label="自由探索">
     <a id="start" data-id="walk" href="./?walk=1&amp;fair=1" aria-describedby="notice"><i data-icon="gate"></i>八景漫步</a>
     <a data-id="flight" href="./?flight=1&amp;fair=1" aria-label="自由飞行，随时使用六张飞行牌"><i data-icon="plane"></i>自由飞行</a>
    </nav>
+   <p id="notice">捞一尾金鱼，带回家或放它随灯巡游。</p>
   </section>
   <nav id="activities" aria-label="更多玩法">
    <button id="games" type="button" aria-haspopup="dialog" aria-controls="arcade">
     <span class="fan" aria-hidden="true"></span>
-    <span><strong>互动游戏</strong><small>卡牌闯关、组队水战、茶室桌游</small></span><i data-icon="arrow"></i>
+    <span><strong>互动游戏</strong><small>求签、射靶、扭蛋和其他游戏</small></span><i data-icon="arrow"></i>
    </button>
    <button id="shows" type="button" aria-haspopup="dialog" aria-controls="outings">
     <img class="gem" alt="">
@@ -44,7 +49,7 @@
   </nav>
  </main>
  <dialog id="arcade" aria-labelledby="arcade-title">
-  <div class="heading"><h2 id="arcade-title">互动游戏</h2><button aria-label="收起互动游戏" data-close><i data-icon="close"></i></button></div>
+  <div class="heading"><h2 id="arcade-title">互动游戏</h2><span id="nightBalance" hidden></span><button aria-label="收起互动游戏" data-close><i data-icon="close"></i></button></div>
   <nav id="gamesList" aria-label="选择游戏"></nav>
   <div id="kept" hidden><small id="teaMarks"></small><a data-id="tea">前往风月间<i data-icon="arrow"></i></a></div>
  </dialog>

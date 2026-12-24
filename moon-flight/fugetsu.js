@@ -1,5 +1,7 @@
 import {heading} from './nightui.js'
+import {publishNight} from './town/events.js'
 import {lights,opened,packWorld,unpackWorld} from './moonworld.js'
+import {tankLink} from './town/pond-view.js'
 import {atTea,teaPoints} from './teahouse.js'
 import {SceneEditor,btn} from './scene-editor.js'
 import {readAsset} from './scene-assets.js'
@@ -186,8 +188,8 @@ export class Fugetsu{
        <small>${this.open?'北门已开　/　'+this.next:'茶室邀约　/　'+(i+1)+' · 3'}</small>
        <h3>${titles[i]}</h3><p>${story[i]}</p>${row(primary)}
      </section><div class="fuSteps">${['摇落夜樱','带上樱枝','推开北门'].map((txt,k)=>'<span class="'+(k<i?'done':'')+'">'+(k<i?'✓ ':k+1+'　')+txt+'</span>').join('')}</div>
-     ${this.homeward.link()}${this.friendLink()}
-     <div class="fuRow hostChoice">${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
+     ${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}
+     <div class="fuRow hostChoice"><button class="smallBtn" data-wild="gate">北门祈愿铃</button>${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
      ${row(btn('art','场景布置 · 图片 / Live2D')+btn('store','世界存档'))}${notice}`)
    this.error(this.world.warning||this.env.sky.decor.warning)
  }
@@ -197,7 +199,8 @@ export class Fugetsu{
  store(msg=''){
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
      `<div class="fuPanel"><h3>${this.open?'北门已开 · '+lights[this.tea.light]:this.hasFlower?'樱枝在手':'未送花'}</h3>
-     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。备份含风车之约、归灯游记、茶室进度、旅伴回忆和导入素材，八景手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
+     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。夜市已捞到 ${this.world.data.pond.seq} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
+     <p>备份含鱼袋、鱼缸和放生记录、风车之约、归灯游记、茶室进度、旅伴回忆和导入素材。八景手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
      <input type="file" accept="application/json,.json" id="worldFile" hidden>
      <small>仅限当前浏览器和端口。换设备或切换预览端口前，请先导出。</small>${journal(this.world.data.events)}</div>
@@ -212,6 +215,8 @@ export class Fugetsu{
    else this.env.say(msg,4400)
  }
  async commit(e){
+   const before=this.world.data.purse
+   if(e.type==='purse')e={...e,sky:this.out.market.weather}
    if(e.type==='import'){
      // Test the decoded mesh before replacing the saved world, even when
      // the backup has a well-formed manifest and a damaged .moc3 body.
@@ -222,6 +227,10 @@ export class Fugetsu{
        if(!await this.world.commit(e))throw Error('世界已更新，请重试')
      }catch(error){await display.sync(true);throw error}
    }else if(!await this.world.commit(e))return false
+   this.out.pond.sync()
+   this.out.range.sync()
+   this.out.market.sync()
+   publishNight(this.world,before,e)
    this.env.sky.tea.sync(e.type==='gift')
    if(['undo','reset','import'].includes(e.type)){
      this.w.stop();this.dismiss()
@@ -338,11 +347,17 @@ export class Fugetsu{
        this.pending=null
        this.pending=await unpackWorld(files,readAsset)
        if(!el('nightPage').open||el('nightPage').dataset.tab!=='store')return
-       this.confirm('import','导入将替换风车之约、归灯游记、茶室进度、旅伴回忆和场景素材。备份中有 '+this.pending.items.length+' 件素材。');return
-     case 'askReset':return this.confirm('reset','将合上北门，清除风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
-     case 'undo':case 'reset':case 'replace':
+       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆和场景素材。备份中有 '+this.pending.items.length+' 件素材、'+this.pending.pond.seq+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
+     case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
+     case 'undo':case 'reset':case 'replace':{
+       const dialog=el('nightPage'),panel=dialog.firstElementChild
        if(!await this.commit(k==='replace'?{type:'import',data:this.pending}:{type:k}))return
-       this.pending=null;this.store(this.world.warning||'已更新世界，八景和飞行记录保持原状。');return
+       this.pending=null
+       const note=this.world.warning||'已更新世界，八景和飞行记录保持原状。'
+       if(dialog.open&&dialog.firstElementChild===panel)this.store(note)
+       else if(!dialog.open)this.env.say(note)
+       return
+     }
      default:return await this.editor.action(k,a,files,kind)
      }
    }catch(e){this.error(e?.message||'操作失败，请重试')}

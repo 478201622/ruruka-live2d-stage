@@ -1,0 +1,132 @@
+/* Keep the rendered street and real canvas in charge of every shot. */
+#stage[data-range] :is(#walkHud,#cityDock,#outfitPanel,#lampLabel){display:none!important}
+#stage[data-range=play] #world{cursor:none;touch-action:none}
+#rangeHud{
+ --edge:clamp(13px,2.45vw,44px);--ink:#122037;--aqua:#99ece5;--brass:#eec783;
+ position:fixed;inset:0;pointer-events:none;isolation:isolate;
+ color:#fff3d9;font:15px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ background:linear-gradient(180deg,#070c203d,transparent 18%,transparent 78%,#080f22a6)
+}
+#rangeHud[data-tool=star]{--aqua:#ffdc88}
+#rangeHud :is(b,small){display:block}
+#rangeHud kbd{color:var(--brass);font:600 12px Georgia,serif;letter-spacing:.04em;margin-left:.3em}
+#rangeHud .smallGold kbd{color:#6b3d22}
+#rangeHud button{min-height:40px;min-width:75px;border-radius:6px;padding:7px 16px;font-size:14px;white-space:nowrap}
+#rangeHud button.smallBtn{
+ background:linear-gradient(125deg,#152842f7,#11182cf5);
+ border:1px solid #b6986b;color:#fff0d4;box-shadow:0 3px 15px #05081f4a,inset 0 0 0 3px #ffffff08
+}
+#rangeHud button:is(:hover,:focus-visible){border-color:#ffebac;background:#384866;color:#fff4d7}
+#rangeHud :is(.rangeSlip,.rangePrompt,#rangeResult){
+ position:absolute;border:1px solid #d6b272cc;border-radius:8px;
+ background:linear-gradient(119deg,#11273ff7,#161d34f5 68%,#252039f7);
+ box-shadow:inset 0 0 0 3px #131f32,inset 0 0 0 4px #d8b17b50,0 6px 24px #060a1b63
+}
+.rangeSlip{left:var(--edge);top:var(--edge);padding:14px 20px 13px;min-width:220px}
+.rangeSlip>div,.rangeWallet,.rangeTrip,.rangeItem,.rangeTally{display:flex;align-items:center;gap:12px}
+.rangeSlip>div{justify-content:space-between}
+.rangeSlip>div:first-child{border-bottom:1px solid #ffe3aa33;margin-bottom:8px;padding-bottom:7px}
+#rangeHud .rangeSlip b,.rangeTally b{font:700 20px/1.3 "SimSun",serif;letter-spacing:.08em}
+#rangeMode{font-size:12px;color:var(--brass);border:1px solid #d6b37666;border-radius:4px;padding:1px 6px}
+#rangeHud[data-practice=true] #rangeMode{color:var(--aqua);border-color:#7be9e093}
+#rangeShots{display:flex;gap:5px}
+#rangeShots svg{width:20px;height:25px;stroke:var(--aqua);fill:var(--aqua);color:#182848;stroke-width:1.7;overflow:visible}
+#rangeShots svg.spent{fill:#25384b;stroke:#acb9c4;opacity:.5}
+#rangeShots svg.spent.hit{stroke:var(--brass);fill:#865935;opacity:.88}
+#rangeCount{color:var(--aqua);font-size:15px}
+#rangeHud small,#rangeTip{font-size:13px;color:#e6dde0;margin-top:5px}
+#rangeHud .rangeNav{position:absolute;right:var(--edge);top:var(--edge);display:flex;gap:10px}
+#rangeHud .rangeTool{
+ position:absolute;left:var(--edge);bottom:var(--edge);display:flex;flex-wrap:wrap;max-width:315px;
+ column-gap:8px
+}
+#rangeHud #rangeTip{width:100%;margin:8px 0 0;color:#fff7e7;text-shadow:0 1px 3px #090919,0 1px 6px #080610}
+#rangeHud .rangePrompt{
+ left:55%;bottom:var(--edge);transform:translateX(-50%);display:flex;align-items:center;gap:12px;
+ min-width:315px;padding:8px 22px 8px 12px
+}
+#rangeIcon{display:flex;justify-content:center;align-items:center}
+#rangeIcon svg{height:56px;width:56px}
+#rangeHud #rangeFocus{font-size:17px;color:#ffedbd}
+#rangeHud #rangeInfo{margin-top:1px}
+#rangeFlash{position:absolute;right:var(--edge);bottom:calc(var(--edge) + 11px);max-width:25%;text-align:center;
+ color:#ffefda;background:linear-gradient(105deg,#3d2335f5,#15192ffa);padding:10px 20px;
+ border:1px solid #dcc49caa;border-radius:5px;font-size:16px;box-shadow:0 5px 18px #04091b40}
+#rangeFlash.hit{color:#ffedbd;border-color:#fdd482}
+#rangeSight{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 1px 2px #101425)}
+#rangeSight i{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;
+ border:1.5px solid #fff9ecdc;box-shadow:0 0 0 1px #0b1b3847;transition:scale .13s}
+#rangeSight i:after,#rangeSight i:before{position:absolute;display:block;content:"";top:50%;left:50%;transform:translate(-50%,-50%)}
+#rangeSight i:after{background:white;border-radius:50%;width:4px;height:4px}
+#rangeSight i:before{
+ width:48px;height:48px;background:linear-gradient(white,white) left center/8px 2px,
+ linear-gradient(white,white) right center/8px 2px,linear-gradient(white,white) center top/2px 8px,
+ linear-gradient(white,white) center bottom/2px 8px;background-repeat:no-repeat
+}
+#rangeSight.on i{border:2px solid var(--aqua);scale:.89;box-shadow:0 0 8px #fff9}
+#rangeSight.wait i{opacity:.65;scale:1.24;border-style:dashed}
+#rangeSight #rangeCue:not(:empty){
+ position:absolute;left:0;bottom:30px;transform:translateX(-50%);white-space:nowrap;
+ font-size:14px;letter-spacing:.06em;color:#ffe6a7;background:#15192fed;
+ border:1px solid #deb67eb0;border-radius:5px;padding:4px 11px
+}
+#rangeSight #rangeCue:empty{display:none}
+#stage[data-range=done] #rangeHud :is(.rangeTool,.rangePrompt,.rangeNav [data-range=leave]){display:none}
+#stage[data-range=done] #rangeHud:has([data-range=earn]) .rangeNav{display:none}
+#stage[data-range=done] #rangeFlash{bottom:auto;top:calc(var(--edge) + 66px)}
+#rangeHud #rangeResult{
+ left:54%;bottom:var(--edge);transform:translateX(-50%);max-width:90vw;width:max-content;min-width:min(510px,90vw);
+ padding:15px 24px;text-align:center;animation:rangeReveal .26s ease-out
+}
+@keyframes rangeReveal{from{opacity:0;translate:0 10px}}
+.rangeTally{justify-content:center;gap:3px;margin-bottom:12px}
+.rangeTally i,.rangeItem .rangePrize{display:flex;flex:none}
+.rangeTally svg,.rangeItem .rangePrize{height:54px;width:54px}
+.rangeTally div{text-align:left;margin-left:10px}
+#rangeResult>div:last-child{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+#stage #nightPage .gameTile.rangeTile{background:linear-gradient(112deg,#274766,#1c273e 63%,#492f38);border-color:#d7ae71}
+#stage #nightPage .rangeTile .gameArt{display:block}
+#stage #nightPage .rangeLink .rangePrize{height:36px;width:36px;flex:none}
+#stage #nightPage .pondProgramme :is(.pondLink,.rangeLink){padding:4px 12px;height:42px}
+#stage #nightPage .pondProgramme .cityIntro{line-height:1.55;flex:1}
+.prizeBag{display:grid;gap:15px;margin-top:18px}
+.rangeWallet{
+ border:1px solid #f8cd8380;border-radius:6px;color:#eedbb5;background:linear-gradient(125deg,#433145,#20223c);
+ padding:15px 20px;justify-content:space-between;flex-wrap:wrap
+}
+.rangeWallet b{font:700 25px/1 Georgia,"SimSun",serif;margin-left:6px;color:#ffdb8e}
+.rangeTrip{justify-content:flex-end;flex-wrap:wrap}
+.rangeTrip>:first-child{margin-right:auto;flex:1;min-width:180px}
+.rangeTrip small,.rangeItem small{display:block;color:#dac9bb;font-size:13px;margin-top:4px}
+.rangeCollection{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rangeItem{padding:12px 14px;gap:10px;min-width:0;border:1px solid #e3bd7b50;background:#ffffff08;border-radius:6px}
+.rangeItem>div{flex:1}
+.rangeItem[data-owned=false] svg{opacity:.58;filter:saturate(.64)}
+.prizeBag p.rangeTrip{color:#dfd3c7;font-size:13px;line-height:1.65;margin:0;border-top:1px solid #eac79736;padding-top:14px}
+@media(min-width:1024px){
+ #stage #nightPage[data-tab=games]{width:min(1150px,94vw)}
+ #stage #nightPage .gameGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #stage #nightPage .gameGrid .gameTile{min-height:clamp(116px,17vh,148px);text-align:left;padding-right:15px}
+ #stage #nightPage .gameGrid .gameTile div{flex:1}
+ #stage #nightPage .gameGrid .gameArt{margin:9px 15px}
+ #stage #nightPage .gameGrid .gameTile strong{font-size:clamp(19px,1.7vw,25px)}
+}
+@media(max-width:1100px){
+ #rangeHud .rangePrompt{left:auto;right:var(--edge);transform:none;min-width:265px}
+ #rangeFlash{bottom:calc(var(--edge) + 90px)}
+ #rangeHud button{padding:6px 12px}
+ .rangeCollection{grid-template-columns:1fr}
+}
+@media(max-width:780px){
+ #stage #nightPage .pondProgramme{flex-wrap:wrap}
+ #rangeHud{--edge:10px}
+ #rangeHud .rangeSlip{padding:10px 14px;min-width:176px}
+ #rangeHud button{padding:5px 10px;font-size:13px}
+ #rangeHud .rangePrompt{right:10px;bottom:95px;min-width:0}
+ #rangeHud .rangeTool{max-width:100%}
+ #rangeHud .rangeNav{flex-direction:column}
+ #rangeHud #rangeResult{left:50%;padding:13px}
+ #rangeHud #rangeFlash{top:125px;bottom:auto;max-width:60%;font-size:14px}
+ .rangeTally svg{width:32px;height:32px}
+ .rangeTally b{font-size:15px}
+}

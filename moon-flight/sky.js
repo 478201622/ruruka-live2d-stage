@@ -15,6 +15,13 @@ import {rodClock,castPose,castLens,beamLimit} from './arcana.js'
 import {castLights} from './arcana-fx.js'
 import {paperRide,ridePose} from './paper-ride.js'
 import {paperPlane} from './paper-plane.js'
+import {carryFish,fishBag} from './fish-bag.js'
+import {carryObject,selection,snackClock} from './trinkets/poses.js'
+import {accessoryDraw} from './trinkets/draw.js'
+import {attachments} from './trinkets/attach.js'
+import {trailView} from './toys/chime-view.js'
+import {weatherFx} from './atmosphere/fx.js'
+import {seasonFx} from './atmosphere/season-fx.js'
 import {wardrobe} from './wardrobe.js'
 import {stance,visitorPose,braceParasol,expression} from './stance.js'
 import {flightPose} from './flight.js'
@@ -111,9 +118,27 @@ export async function loadSky(canvas,progress,sound){
  const {forms}=await import('./fair/forms.js')
  const closet=wardrobe(g,data,forms,a.small)
  const water=town&&sprayer(g,city,sound,town)
- let ride=null,drawPlane=null,cast=null,delta=0
+ let ride=null,drawPlane=null,cast=null,delta=0,bag=null,drawBag=null
+ const trinkets=attachments(),chew=snackClock()
+ let prizes=selection(),drawPrize=null,fan=null
+ function setPrizes(raw){
+   prizes=selection(raw)
+   chew.sync(prizes.food)
+   if(prizes.head||prizes.hand||prizes.food||prizes.aura)drawPrize??=accessoryDraw(g)
+ }
+ function biteSnack(next){
+   drawPrize??=accessoryDraw(g)
+   return chew.start(next)
+ }
  const rod=rodClock()
  const obj=ornaments(g),effects=pathLights(g),street=festival(g,city)
+ const weather=weatherFx(g,city,a.tide.cover)
+ const season=seasonFx(g,city)
+ let trail=null,drawTrail
+ function setTrail(next){
+   trail=next||null
+   if(trail)drawTrail??=trailView(g,effects)
+ }
  a.exposure=-.24;a.bloom=.9
  let view=null,frame=null,quality='fine',lastLoad=-10,busy=false,filled=false
  let clip=null
@@ -201,7 +226,7 @@ export async function loadSky(canvas,progress,sound){
    const cameraDist=dist(s.eye,h.p)
    if(!s.mirror)g.drawBuffers([g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1])
    decor.draw(s,frame,t)
-   const body=!frame.walk?.audition&&!frame.photo?.landscape&&(cameraDist>.83||s.mirror||frame.walk||frame.photo)
+   const body=!frame.watchTank&&!frame.walk?.audition&&!frame.photo?.landscape&&(cameraDist>.83||s.mirror||frame.walk||frame.photo)
    let spell=null
    if(body){
      const options={...h.cues,lensEye:frame.cam.p,time:h.poseTime??frame.photo?.poseTime??t,flight:h.flight,drive:h.drive,lean:h.lean,bank:h.bank,turn:h.turn,linear:true,cel:!s.mirror,sky:0,
@@ -209,7 +234,12 @@ export async function loadSky(canvas,progress,sound){
      const grip=frame.trial?h.grip:water?.active&&(frame.walk||frame.free)?'free':closet.grip
      if(water?.rig)options.recital=water.rig.recital
      else if(ride)options.recital=ridePose(ride,grip,closet.accessory)
-     else if(h.gait){
+     else if(bag||fan){
+       const prop=bag||fan
+       options.recital=prop.recital
+       options.hidden=prop.hidden
+       if(prop.eating)options.mouth=false
+     }else if(h.gait){
        options.recital=visitorPose(h,closet.id,grip,closet.accessory)
      }else if(grip==='staff'&&closet.accessory==='daily'){
        options.recital=braceParasol(airborne(options),{time:options.time,amount:h.flight})
@@ -230,10 +260,19 @@ export async function loadSky(canvas,progress,sound){
        options.recital=spell=castPose(base,cast,model)
      }
      closet.draw(s,model,options)
+     if(drawPrize){
+       const {pose}=options.recital||flightPose(options)
+       trinkets.paint(s,drawPrize,model,pose,closet.id,prizes,fan)
+     }
    }
    town?.paint(s)
    water?.draw(s,body)
+   if(body&&bag)drawBag(s,bag)
    if(!s.mirror)g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE])
+   weather.draw(s,quality==='light')
+   season.draw(s,quality==='light')
+   if(trail&&frame.free&&!frame.photo?.landscape)drawTrail(s,h,trail,prizes.aura==='gold_bell_note')
+   if(body&&trinkets.glowing)effects.cast(s,draw=>trinkets.glow(draw))
    if(spell)effects.cast(s,draw=>castLights(city,h,cast,spell,draw))
    if(!frame.walk&&(frame.free?frame.travel&&!frame.photo?.landscape:!frame.photo||frame.photo.route))effects(s,frame,t)
    g.bindVertexArray(null);g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE)
@@ -244,6 +283,10 @@ export async function loadSky(canvas,progress,sound){
    town?.prepare(f,quality==='light')
    const was=rod.active?.time
    cast=rod.prepare(f,closet,water?.active,delta)
+   const step=f.photo?0:delta
+   weather.prepare(f,step)
+   season.prepare(f,step)
+   chew.advance(step)
    delta=0
    if(cast&&!f.photo){
      const fire=cast.rain?2.01:2.266
@@ -253,6 +296,15 @@ export async function loadSky(canvas,progress,sound){
    }
    ride=paperRide(f,closet.id,f.photo?.poseTime??t,city)
    water?.prepare(f,ride,closet.id==='daily')
+   const savedBag=world.data.pond?.bag
+   const fish=prizes.food||chew.bite?null:savedBag,busy=water?.active||ride||cast
+   fan=drawPrize?carryObject(f,closet,prizes,chew.bite,fish||busy,savedBag):null
+   bag=drawBag===false?null:carryFish(f,closet,fish,busy)
+   if(drawPrize)trinkets.prepare(f,closet,prizes,fan,step,t)
+   if(bag&&drawBag===null){
+     try{drawBag=fishBag(g)}
+     catch(error){drawBag=false;bag=null;console.warn('鱼袋渲染暂不可用',error)}
+   }
    const photo=f.photo
    a.fStop=photo?.stop||0;a.focus=photo?.focus??5
    a.exposure=-.24+(photo?.ev||0);a.bloom=photo?.bloom??.9
@@ -300,7 +352,9 @@ export async function loadSky(canvas,progress,sound){
    return screen&&{...screen,p,range:dist(p,h.p)}
  }
  let shotCam=null
- return {city,world,tea,town,water,rod,spellTarget,advance(dt){delta=dt},wardrobe:closet,decor,resize,still,videoSize,walker:()=>new Pilot(town?.paths||city),locationTitle,
+ return {city,world,tea,town,water,rod,spellTarget,setPrizes,biteSnack,setTrail,setWeather:weather.select,
+   setSeason:season.select,get snacking(){return !!chew.bite},
+   advance(dt){delta=dt},wardrobe:closet,decor,resize,still,videoSize,walker:()=>new Pilot(town?.paths||city),locationTitle,
    distanceAt:(x,y)=>a.distanceAt(x,y),
    get shotCam(){return shotCam},get view(){return view},get quality(){return quality},
    get loaded(){return filled||a.small},get count(){return a.pages.size},

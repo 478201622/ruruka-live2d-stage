@@ -20,6 +20,7 @@ export class Finder{
    }
  }
  reset(){
+   this.subjectPivot=null
    this.spin=false
    const {hero:h,cam,walk}=this.base
    // Decompose the live camera relative to the pilot, including the
@@ -48,6 +49,7 @@ export class Finder{
  preset(id){
    const walk=this.base.walk
    if(id==='reset'){this.reset();return}
+   this.subjectPivot=null
    this.landscape=false
    this.roll=this.shift=this.along=this.focusAt=0;this.original=false
     const tall=this.format==='9:16'
@@ -75,7 +77,7 @@ export class Finder{
    const walk=base.walk?{...base.walk}:null
    const source=base.hero
    let hero=source
-   const target=coords(source.p,this.yaw,this.along,0,this.raise)
+   const target=coords(this.subjectPivot||source.p,this.yaw,this.along,0,this.raise)
    const cam=this.original?{...base.cam,roll:this.roll,fov:this.fov}:
      lensAt(base.board?.city??sky.city,target,this.yaw,this.pitch,this.range,this.fov,this.shift,this.roll)
    const facing=wrap(angle(cam.p,source.p)+180)

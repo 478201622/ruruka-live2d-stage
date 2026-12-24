@@ -1,0 +1,59 @@
+import {dayKey,dailySign} from '../stalls/omikuji.js'
+import {defaultSeason,bySeason} from '../atmosphere/seasons.js'
+import {weatherAt,bySky} from '../atmosphere/weather.js'
+import {byId} from '../trinkets/catalog.js'
+import {snackById} from '../stalls/snacks.js'
+
+// The title can display a tiny read-only snapshot without opening the world
+// database. A purchase always goes through the single IndexedDB transaction.
+const key='moon.townlife.v1'
+export function titleRecord(){
+ try{
+   const q=JSON.parse(localStorage.getItem(key))
+   if(q?.schema===1&&q.source==='moon.world.v1'&&Number.isSafeInteger(q.coins)&&Number.isSafeInteger(q.vouchers?.gacha))
+     return {coins:q.coins,sign:q.fortune?.dateKey===dayKey()?q.fortune.tier:'',tickets:q.vouchers.gacha,
+       snack:Number.isSafeInteger(q.vouchers.snack)?q.vouchers.snack:0,
+       season:typeof q.season==='string'&&Object.hasOwn(bySeason,q.season)?q.season:defaultSeason,
+       sky:weatherAt(Number.isSafeInteger(q.weather?.until)&&typeof q.weather.lock==='string'&&Object.hasOwn(bySky,q.weather.lock)?q.weather:{})}
+ }catch{}
+ return null
+}
+export function rememberNight(world){
+ if(world.warning)return
+ const p=world.data.purse
+ try{
+   const raw=localStorage.getItem(key)
+   if(raw){
+     const old=JSON.parse(raw)
+     if(old?.source!=='moon.world.v1'||old.revision>world.revision)return
+   }
+   localStorage.setItem(key,JSON.stringify({
+     schema:1,source:'moon.world.v1',revision:world.revision,coins:p.coins,
+     season:p.season,weather:{lock:p.weather.lock,until:p.weather.until},
+     vouchers:{snack:p.snack,gacha:p.capsule},fortune:{dateKey:p.lot.day,tier:p.lot.tier},
+     trinkets:p.owned.filter(t=>byId[t]),equippedTrinkets:{head:p.head,hand:p.food.held?.id||p.hand,aura:p.aura}
+   }))
+ }catch{}
+}
+export function publishNight(world,prev,e){
+ const p=world.data.purse
+ rememberNight(world)
+ const send=(type,detail)=>window.dispatchEvent(new CustomEvent('town:'+type,{detail}))
+ if(prev.coins!==p.coins)send('coin',{delta:p.coins-prev.coins,balance:p.coins,reason:e.op||e.type})
+ for(const slot of ['head','hand','aura']){
+   const now=slot==='hand'?p.food.held?.id||p.hand:p[slot]
+   const old=slot==='hand'?prev.food.held?.id||prev.hand:prev[slot]
+   if(old!==now)send('trinket-change',{slot,id:now||null})
+ }
+ if(e.type==='purse'||e.type==='pond'){
+   const stall=e.type==='pond'?'scoop':({food:'snack',shot:'shoot',sign:'omikuji',spin:'capsule',trail:'chime',snap:'photo'})[e.op]||'market'
+   const reward=(kind,id,label)=>send('stall-reward',{stall,kind,id,label})
+   if(e.op==='sign')reward('fortune',p.lot.tier,dailySign(p,e.day).title)
+   if(e.action==='buy')reward('snack',e.id,snackById(e.id).name)
+   if(e.op==='spin'&&!byId[p.lot.last])reward('capsule',p.lot.last,p.lot.last==='coins'?'星币礼袋':p.lot.last==='snack'?'小吃免费券':'染色贴纸')
+   for(const id of p.owned)if(!prev.owned.includes(id))reward('item',id,byId[id]?.name||'祭典金铃熊')
+   if(p.capsule>prev.capsule)reward('ticket','capsule','扭蛋券')
+   if(e.op==='shot'&&p.snack>prev.snack)reward('ticket','snack','小吃免费券')
+   if(e.op==='catch'&&world.data.pond.bag)reward('fish',world.data.pond.bag.id,world.data.pond.bag.name)
+ }
+}

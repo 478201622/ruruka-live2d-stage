@@ -7,6 +7,9 @@ import {btn} from './scene-editor.js'
 import {showAt} from './fair/performances.js'
 import {route,look} from './fair/pass.js'
 import {meal} from './fair/tray.js'
+import {fishBag,gameTile} from './town/pond-view.js'
+import {collectionPage,marketTiles} from './town/lot-view.js'
+import {rangeBag,rangeTile} from './town/range-view.js'
 import {songs} from './fair/songbook.js'
 import {items as street,available,saveKey,loadStory,readSlots,storeSlots} from './splash-stages.js'
 import {playful} from './spray-tools.js'
@@ -153,16 +156,18 @@ function teaRoom(tea){
    line('sakura','风月间',tea.open?'可以入席回味':'先去送花',btn(tea.open?'findHost':'bag',tea.open?'去茶席':'看樱枝'))+'</div>'
 }
 export function openBag(tea,page=''){
- const section=page==='gear'?'gear':page==='tea'?'tea':''
- const tab=(k,text)=>btn(k?'bag/'+k:'bag',text,section===k?'smallGold':'smallBtn')
+ const section=['gear','tea','pond','prizes','charms','snacks','wild','sky','cards'].includes(page)?page:''
+ const tab=(k,text)=>btn(k?'bag/'+k:'bag',text,section===k||(section==='sky'||section==='cards')&&k==='wild'?'smallGold':'smallBtn')
  tea.out.hideTray()
  tea.env.page('bag',heading('物品栏','close',tea.world.warning?'仅本页':'按 I 收起')+
-   '<div class="bagTabs">'+tab('','旅伴信物')+tab('gear','水战道具')+tab('tea','茶席收藏')+'</div>'+
-   (section==='gear'?freeKits(tea)+equipment():section==='tea'?teaRoom(tea):collection(tea))+'<p class="fuError" role="status"></p>')
+   '<div class="bagTabs">'+tab('','旅伴信物')+tab('pond',tea.world.data.pond.bag?'鱼袋 · '+tea.world.data.pond.bag.name:'鱼袋')+tab('prizes','夜市奖品')+tab('charms','配饰图鉴')+tab('snacks','祭典小吃')+tab('wild','风物志')+tab('gear','水战道具')+tab('tea','茶席收藏')+'</div>'+
+   (['wild','sky','cards'].includes(section)?tea.out.field.bag(section):section==='charms'?collectionPage(tea,tea.out.market.group):section==='snacks'?tea.out.market.snacks.bag():
+     section==='pond'?fishBag(tea):section==='prizes'?rangeBag(tea):section==='gear'?freeKits(tea)+equipment():section==='tea'?teaRoom(tea):collection(tea))+'<p class="fuError" role="status"></p>')
+ if(['wild','sky','cards'].includes(section))tea.out.field.show(section)
  if(section==='gear')bindEquipment(document.getElementById('nightPage'))
 }
 const games=[
- ['splash','花灯街水战','花灯街','选两件道具，和伙伴一起争灯、护送锦鲤。','wish'],
+ ['splash','花灯街水战','花灯街','选两件道具，和伙伴争灯、护送锦鲤。','wish'],
  ['water3d','霞樱汀水战','霞樱汀','第三人称水战，找伙伴发出邀请再选关。','sakura'],
  ['chimes','一弹三响','风月间','拖动玻璃片，试试一杆敲响几枚风铃。','tea'],
  ['treats','留一口给你','风月间','分点心给两个人，客人先挑。','tea'],
@@ -170,8 +175,8 @@ const games=[
  ['night','夜游纪念册','海上舞殿','寻找三处景色，定格你喜欢的瞬间。']
 ]
 const gameStamps=[
- ['street',3,'锦鲤'],['sakura',4,'樱浪'],['chimes',5,'风铃'],['treats',6,'茶点'],
- ['ride',1,'纸翼'],['night',2,'花火'],['revel',7,'赤狐']
+ ['street',1,'锦鲤'],['sakura',2,'樱浪'],['chimes',3,'风铃'],['treats',4,'茶点'],
+ ['ride',0,'纸翼'],['night',8,'花火'],['revel',7,'赤狐'],['pond',6,'灯影'],['range',5,'星靶']
 ]
 function stamp(n){
  const [id,index,word]=gameStamps[n]
@@ -184,12 +189,12 @@ export function gameMenu(tea){
  const show=stage?.act?{...stage,title:stage.name}:showAt(via)
  const poster='<button type="button" class="gameTile tourTile" data-city="programme"><img alt="" src="revel/bill/'+(show?.id||'drum')+'.webp">'+
    stamp(6)+'<div><small>'+(show?show.place+' · '+show.title:'城市演出 · 17 场')+'　›</small><strong>月下巡演</strong>'+
-   '<span>走近或飞近，按 V 回应演员。查看巡演表，选一处前往。</span></div></button>'
+   '<span>选一处演出，靠近后按 V 回应。</span></div></button>'
  const html=games.map(([mode,title,where,info,via],i)=>{
    const url=new URL(route(mode,look(),via))
    if(mode==='flight')url.searchParams.set('mode','challenge')
    return '<a class="gameTile" href="'+url.href+'"><img alt="" src="fair/views/'+['street','sakura','chimes','treats','ride','night'][i]+'.jpg">'+
      stamp(i)+'<div><small>'+where+'　›</small><strong>'+title+'</strong><span>'+info+'</span></div></a>'
  }).join('')
- tea.env.page('games',heading('互动游戏','close','选择一项开始')+'<div class="gameGrid">'+poster+html+'</div>')
+ tea.env.page('games',heading('互动游戏','close','选择一项开始')+'<div class="gameGrid">'+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
 }

@@ -1,0 +1,36 @@
+#stage #nightPage .wildTabs,#stage #nightPage .weatherLead{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;
+ margin:0 0 14px;position:static;color:#ffdc9f
+}
+#stage #nightPage .wildTabs>span{margin-left:auto;font-size:13px}
+#stage #nightPage .weatherLead{
+ padding:14px 18px;border:1px solid #eecd8e77;border-radius:4px;
+ background:linear-gradient(100deg,#6f405352,#23223f78 86%),radial-gradient(ellipse at top left,#aa375343,transparent 62%)
+}
+#stage #nightPage .weatherLead div{flex:1}
+#stage #nightPage .weatherLead b{font:500 23px/1.44 var(--brush)}
+#stage #nightPage .weatherBell small{font-size:13px;color:#ebdcc9;display:block;line-height:1.7}
+#stage #nightPage .seasonRow{
+ display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:7px;
+ padding:5px 12px 12px;border-bottom:1px solid #efc78a52;color:#ffdf98
+}
+#stage #nightPage .seasonRow>div:last-child{display:flex;flex-wrap:wrap;gap:5px}
+#stage #nightPage .seasonRow button{padding-inline:10px}
+#stage #nightPage .seasonRow .lotPrimary:disabled{opacity:1}
+#stage #nightPage .weatherBell p{font-size:13px;color:#e3cdaa;line-height:1.75;margin:9px 0 0}
+#stage #nightPage .weatherBell ul{margin:0;padding:0;list-style:none}
+#stage #nightPage .weatherBell li{
+ display:grid;align-items:center;gap:10px;grid-template-columns:21px 1fr auto;
+ padding:10px 12px;border-bottom:1px dashed #efc78a45;color:#e7d7cc
+}
+#stage #nightPage .weatherBell .current{color:#ffdf98;background:#d6ab6f0a}
+#stage #nightPage .weatherBell li>span{font:22px/1 Georgia,serif}
+#stage #nightPage .weatherBell li b{font:600 16px/1.5 var(--serif)}
+#stage #nightPage .weatherBell li em{font-style:normal;font-size:13px}
+#stage #nightPage[data-tab=bag] .bagTabs{gap:5px;justify-content:flex-start}
+#stage #nightPage[data-tab=bag] .bagTabs button{padding-inline:9px}
+@media(max-height:780px){
+ #stage #nightPage .weatherBell li{padding-block:6px}
+ #stage #nightPage .weatherLead{padding:9px 13px}
+ #stage #nightPage .wildTabs{margin-bottom:9px}
+}

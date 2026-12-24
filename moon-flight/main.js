@@ -36,7 +36,7 @@ export async function start(stage,progress){
  if(free&&params.get('flight')==='1'&&params.get('walk')!=='1')returnFromTour(pilot,true)
  stage.dataset.flight=free?'free':'challenge'
  const trip=excursion({stage,sky,pilot,canvas,sound,toggleSound:()=>command('sound'),
-   free:()=>free,
+   free:()=>free,setFree:()=>switchMode(true),
    flyFrom:w=>!free||pilot.takeoff(w),
    useAir:({spot,choice,name})=>{
      pilot.event={spot,from:pilot.p.slice(),yaw:pilot.yaw,age:0,count:choice,choice,noteIndex:0}
@@ -79,7 +79,9 @@ export async function start(stage,progress){
    response.apply(f.hero,time,moving,idle)
  }
  function fly(dt){
-   pilot.tick(dt,{...ui.input(),boost:sky.water.gear.boost,daily:sky.wardrobe.id==='daily'})
+   const updraft=trip.market.sign==='medium'
+   pilot.tick(dt,{...ui.input(),boost:sky.water.gear.boost,daily:sky.wardrobe.id==='daily',updraft})
+   trip.trail.advance(dt,updraft)
    if(pilot.arrived){
      const landing=pilot.arrived
      pilot.arrived=null
@@ -98,6 +100,7 @@ export async function start(stage,progress){
    f=pilot.frame(grip,innerWidth/innerHeight,sky.water.active)
    react(pilot.time,!!pilot.action||pilot.speed>1.5)
    cam=f.cam
+   trip.market.environment(pilot.p,true)
    sky.render(f,pilot.time)
    ui.update(sky.locationTitle(pilot.p))
    const wind=Math.round(Math.min(.76,pilot.speed/21)*16)/16
@@ -471,6 +474,7 @@ export async function start(stage,progress){
  document.addEventListener('visibilitychange',()=>{lastTime=0})
  function frame(dt){
    sky.town.advance(dt);sky.water.advance(dt);sky.advance(dt)
+   if(free&&!trip.active){trip.range.advance(dt,true);trip.market.advance(dt)}
    if(trip.active){trip.tick(dt);return}
    if(free)return fly(dt)
    if(modal.open){keys.clear();dt=Math.min(dt,.036)}

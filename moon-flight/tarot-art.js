@@ -1,5 +1,6 @@
 // Original illustrations for the bay. Each engraving is an isolated SVG
 // image. The same master is used in the small hand and in the large folio.
+import {charm} from './trinkets/art.js'
 const gild='url(#au)',pearl='url(#pearl)',glint='#ffedb4',gold='#ecc378',deep='#100e28',paper='#fff5d6'
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const mirror=html=>html+'<g transform="translate(240 0) scale(-1 1)">'+html+'</g>'
@@ -318,6 +319,45 @@ function koi(){
   repeat(4,i=>at(-28+i*11,-29,outline('M0 -7q-8 6 0 12M6 -5q-8 6 0 12',gold,1.3)))+
   dot(-55,-12,4.8,deep,gold,1.64)+dot(-56,-13,1.7,'white')+star(32,-27,5)
 }
+// A paper net skims the tide. The overlaid seal and the sixth arcade card
+// use the same woodcut, at different sizes.
+function pond(){
+ const net=group('translate(112 134) rotate(-31)',
+   path('M-6 59L-5 120H5L6 59Z','#993e33',gold,2.6)+
+   path('M-7 73H7V80H-7Z M-7 85H7V89H-7Z',gild)+
+   dot(0,0,66,'#3d8888',gild,5.6)+ring(0,0,60,glint,1.25)+
+   tint(.52,repeat(13,i=>{
+     const y=(i-6)*9,x=round(Math.sqrt(58*58-y*y))
+     return outline('M'+(-x)+' '+y+'H'+x+'M'+y+' '+(-x)+'V'+x,'#e4f2cb',.9)
+   })))
+ return dot(120,141,94,'#113459',gild,2)+ring(120,141,88,gold)+
+   rays(120,141,64,i=>[95,i%4?98:101],glint,.9)+
+   outline('M40 143q-4-54 50-75M164 73q53 36 29 91M50 180q13 20 52 34M175 201q19-11 24-28','#85dadb',2.7)+
+   net+group('translate(116 146) rotate(18) scale(.97)',koi())+
+   star(163,85,13,gild)+star(155,100,5,paper)+star(71,181,10)+
+   flower(55,201,15,'#ffe3b9')+flower(184,94,9,'#f8b99a')+
+   ring(53,115,5,paper,2)+ring(39,107,2.5,'#aaf0df',1.6)+dot(45,98,2.4)
+}
+export function pondSeal(){
+ return illuminated('<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 32 224 222" stroke-linejoin="round" stroke-linecap="round">'+
+   frameDefs('#16283e','#226574','#e3ad84','#92e4e9')+pond()+'</svg>')
+}
+// The target is also the face of a festival drum. A stream bursts across
+// its gold centre, leaving the lower band of the print free for the title.
+function range(){
+ const drop=(x,y,a,s)=>group(`translate(${x} ${y}) rotate(${a}) scale(${s})`,
+   path('M0-23Q-5-13-11-6C-25 21 23 22 12-5Q6-14 0-23Z','#58c9e4',gild,2.5)+
+   outline('M-7-2Q-10 7-3 8',paper,3))
+ return dot(120,138,93,'#193255',gild,2.6)+ring(120,138,88,gold)+
+   rays(120,138,52,i=>[79,i%4?83:89],glint,1.4)+
+   dot(120,138,73,'#ae4342',gild,3.6)+ring(120,138,66,gold,1.65)+
+   dot(120,138,52,'#f4dfb9',gold,2.6)+dot(120,138,37,'#8c2944',gild,3)+
+   star(120,138,26,gild)+star(120,138,13,paper)+
+   path('M16 193Q47 153 93 155Q114 153 120 138Q121 166 82 174Q62 180 48 216Q44 191 28 204Z','#279dbc',gild,2.4)+
+   outline('M32 188Q53 163 88 164Q105 164 113 151','#b8fff4',4)+
+   drop(69,137,-58,.78)+drop(151,92,39,1)+drop(184,123,67,.55)+
+   star(50,89,9)+star(187,174,10)+flower(164,204,16,'#fcab8f')+flower(80,207,10,pearl)
+}
 function street(){
  return group('translate(120 141) rotate(-32)',
    dot(0,0,82,'#14446a',gold,2)+ring(0,0,87,glint,1)+rays(0,0,64,i=>[88,i%8?91:95],gold,1.1)+
@@ -391,11 +431,24 @@ function revel(){
   star(54,98,7)+star(132,73,7)+star(146,196,6)
 }
 
+function stall(id,tint){
+ const icon=charm(id).replace('<svg ','<svg width="156" height="156" x="42" y="58" ')
+ return dot(120,136,98,tint,gild,2.3)+ring(120,136,93,gold)+
+   rays(120,136,64,i=>[i%8?85:78,i%4?89:94],glint,1.3)+ring(120,136,82,gild,1.4)+
+   group('rotate(-12 120 136)',outline('M33 136Q120 65 207 136Q120 207 33 136Z',gold,1.5))+
+   icon+mirror(star(32,67,9,glint)+star(47,220,5,gild)+dot(30,215,2.3,glint))+
+   star(120,231,8,glint)
+}
 const illustrations={
+ fortune:[()=>stall('fortune','#57243b'),'#1d1634','#8d3348','#e87c66','#ffd29a'],
+ capsule:[()=>stall('capsule','#182047'),'#141335','#33558a','#c68663','#abe7ed'],
+ snack:[()=>stall('snack','#4e2643'),'#241936','#684161','#efa176','#ffdfaa'],
  walk:[walk,'#270f30','#912941','#fa9452','#ffad81'],
  ride:[ride,'#221844','#485c9e','#e78081','#a5e3ff'],
  night:[night,'#181936','#523e81','#ed6678','#ffd890'],
  street:[street,'#141b40','#2d7387','#9edcc1','#a7f5ed'],
+ pond:[pond,'#16283e','#226574','#e3ad84','#92e4e9'],
+ range:[range,'#161637','#354566','#cc5c4a','#92e4e9'],
  sakura:[sakura,'#253767','#628ed3','#ffc3b5','#ffdeed'],
  chimes:[chimes,'#151b35','#315481','#a2dbc9','#bbf9f8'],
  treats:[treats,'#47153b','#b54356','#f5c076','#ffd793'],
@@ -408,7 +461,7 @@ const illustrations={
  curl:[curl,'#241639','#562961','#df7690','#ffbcda'],
  lotus:[lotus,'#28194a','#773466','#ffc086','#ffcbfa']
 }
-const numbers=['I','II','III','IV','V','VI','VII','VIII']
+const numbers=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII']
 const images=new Map()
 // The small hand and the full-size print share an indigo-to-champagne
 // scale. Mix each original pigment into that scale once, when generating

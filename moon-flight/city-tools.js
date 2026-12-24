@@ -9,6 +9,9 @@ import {heading} from './nightui.js'
 import {titleOf,verbOf,canReach} from './revel/town.js'
 import {shows,seatAt} from './revel/program.js'
 import {kerbSeat} from './revel/procession-view.js'
+import {trailButton} from './town/pond-view.js'
+import {mapLinks} from './town/lot-view.js'
+import {rangeLink} from './town/range-view.js'
 
 const guidance={bells:'划过风铃连奏',koto:'划过筝弦连奏',skywrite:'在灯阵上拖动画线',fountain:'划过水柱连奏',glade:'在萤火间拖动画圈'}
 const showName=s=>s.act?s.name+' · '+s.act:s.name
@@ -51,7 +54,7 @@ export function cityTools(env,walk,blocked){
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')
  const dialog=document.getElementById('nightPage')
- const allowed=()=>town.active&&!blocked()&&!walk.tea.editing&&!document.hidden
+ const allowed=()=>town.active&&!blocked()&&!walk.range.active&&!walk.market.active&&!walk.tea.editing&&!document.hidden
  const visible=()=>allowed()&&(env.inAir()||walk.tea.words.hidden)
  const spray=sprayControls(env,dock,visible)
  const cast=document.createElement('button')
@@ -105,6 +108,7 @@ export function cityTools(env,walk,blocked){
  }
  function confirm(s){
    if(!s)return false
+   if(['drum','screen','hanabi'].includes(s.id))town.sightPulse?.({key:'stage_firework_fox',p:who()})
    feedback=town.street.time+.94
    join.classList.add('answered')
    report.textContent=s.kind==='procession'&&town.street.parades.replies.get(s.id)?.combo?'合拍！':'再'+verbOf(s)
@@ -133,7 +137,7 @@ export function cityTools(env,walk,blocked){
    walk.hideTray()
    root.hidden=false
    env.page('programme',heading('月下巡演','close','N 收起')+
-     '<p class="cityIntro">演出就在城里。靠近按 <b>V</b> 或点演员回应。选择下方地点，可直接'+(env.inAir()?'飞到附近悬停':'到附近落脚')+'。</p>'+
+     '<div class="pondProgramme"><p class="cityIntro">靠近按 <b>V</b> 或点演员回应。选中节目，直接'+(env.inAir()?'飞到附近悬停':'到附近落脚')+'。</p>'+trailButton(walk.tea.world.data.pond)+rangeLink(walk.tea.world.data.purse)+'</div>'+mapLinks(walk.tea.world.data.purse)+
      '<nav class="cityTabs">'+tabs+'</nav><div class="cityList">'+rows+'</div>')
  }
  function visit(list,id){

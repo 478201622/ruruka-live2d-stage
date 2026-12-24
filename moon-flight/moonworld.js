@@ -6,9 +6,12 @@ import {blankTrip,checkTrip,stepTrip} from './homeward.js'
 import {travelName} from './passage.js'
 import {strideName} from './stride.js'
 import {behavior as checkedBehavior} from './routines.js'
+import {blankPond,checkPond,stepPond} from './town/ledger.js'
+import {emptyPurse,checkPurse,stepPurse,riverThanks} from './town/purse.js'
+import {bonus,tip} from './stalls/omikuji.js'
 export const worldKey='moon.world.v1'
 export const lights={night:'月夜',dawn:'晨光',dusk:'晚霞'}
-export const newWorld=()=>({schema:1,world:'moon-bay',keeper:defaultKeeper,keeperChosen:false,encounters:{},journey:blankTrip(),invitation:blankInvitation(),tea:{branch:'none',visits:0,light:'night'},events:[],items:[]})
+export const newWorld=()=>({schema:1,world:'moon-bay',keeper:defaultKeeper,keeperChosen:false,encounters:{},journey:blankTrip(),invitation:blankInvitation(),pond:blankPond(),purse:emptyPurse(),tea:{branch:'none',visits:0,light:'night'},events:[],items:[]})
 export const opened=w=>w.tea.branch==='delivered'
 const invalid=()=>{throw Error('世界存档格式不兼容，已保留当前进度')}
 const inRange=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
@@ -86,7 +89,7 @@ export function checkWorld(w){
  if(bytes>48*1024*1024)throw Error('素材合计超过 48 MB，请先移除部分素材')
  if(items.filter(a=>a.asset.kind!=='image').length>2)throw Error('可导入两位动态角色，请先收起一位')
  if(items.filter(a=>a.role==='keeper').length>1)invalid()
- return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
+ return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),pond:checkPond(w.pond,opened(w)),purse:checkPurse(w.purse),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
 }
 function remember(w,site,choice){
  const old=w.encounters[site]
@@ -99,6 +102,26 @@ export function change(w,event){
  let items=w.items,keeper=w.keeper
  const retire=i=>i.role==='keeper'?{...i,role:'reserve'}:i
  switch(type){
+ case 'pond':{
+   const pond=stepPond(w.pond,event,opened(w))
+   if(pond===w.pond)return w
+   let purse=w.purse
+   if(event.op==='release'){
+     const value=riverThanks[w.pond.bag.species]
+     purse={...purse,coins:purse.coins+value+bonus(purse,value,event.day)}
+   }
+   if(event.op==='feed')purse=tip(purse,event.day)
+   return checkWorld({...w,pond,purse})
+ }
+ case 'window-rest':{
+   if(!opened(w))return w
+   const purse=tip(w.purse,event.day)
+   return purse===w.purse?w:checkWorld({...w,purse})
+ }
+ case 'purse':{
+   const purse=stepPurse(w.purse,event)
+   return purse===w.purse?w:checkWorld({...w,purse})
+ }
  case 'take':
    if(tea.branch!=='none')return w
    tea.branch='carried';break

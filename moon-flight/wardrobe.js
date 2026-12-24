@@ -68,6 +68,7 @@ function preferredProp(){
 }
 export function wardrobe(g,data,forms,small=false){
  let grip=savedGrip(),id=document.body.dataset.outfit||'white',prop='auto',request=null
+ let preferredGrip=grip
  const rigs=new Map()
  function build(rig){
    const draw=pilotDraw(g,rig)
@@ -82,7 +83,7 @@ export function wardrobe(g,data,forms,small=false){
      if(!keep.has(key)){entry.dispose();rigs.delete(key)}
    }
  }
- function update(skin,selection){
+ function update(skin,selection,temporary=false){
    if(!Object.hasOwn(forms,skin)||!Object.hasOwn(props,selection))return Promise.resolve(false)
    if(request?.skin===skin&&request.prop===selection)return request.task
    request?.controller.abort()
@@ -106,7 +107,7 @@ export function wardrobe(g,data,forms,small=false){
        }
        let saved=true
        if(id!==skin)saved=setLook(skin,forms[skin])
-       if(prop!==selection)try{localStorage.setItem(propKey,selection)}catch{saved=false}
+       if(!temporary&&prop!==selection)try{localStorage.setItem(propKey,selection)}catch{saved=false}
        id=skin;prop=selection;request=null
        trim()
        api.refresh?.(saved?'':'本次选择仅在本页有效')
@@ -122,6 +123,7 @@ export function wardrobe(g,data,forms,small=false){
    return task.task
  }
  const api={
+   get preferredGrip(){return preferredGrip},
    get id(){return id},get grip(){return grip},get prop(){return prop},get accessory(){return current()},
    get pending(){return request?.skin},get pendingProp(){return request?.prop},
    draw(s,m,o){
@@ -132,6 +134,7 @@ export function wardrobe(g,data,forms,small=false){
    hold(key,quiet=false){
      if(!valid(key))return false
      grip=key
+     if(!quiet)preferredGrip=key
      let saved=true
      if(!quiet)try{localStorage.setItem(holdKey,key)}catch{saved=false}
      api.onGrip?.(key)
@@ -139,7 +142,8 @@ export function wardrobe(g,data,forms,small=false){
      return true
    },
    change(key){return update(key,request?.prop??prop)},
-   equip(key){return update(request?.skin??id,key)}
+   equip(key){return update(request?.skin??id,key)},
+   borrow(key){return update(id,key,true)}
  }
  const saved=preferredProp()
  if(saved!=='auto')api.equip(saved)

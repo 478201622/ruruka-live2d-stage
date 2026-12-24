@@ -18,6 +18,19 @@ export function castLights(city,h,q,key,{spark,ring,star,ribbon,orb}){
  const at=add(add(h.p,vertical,.117),front,.144)
  const primary=rain?lilac:gold,second=rain?amethyst:rose
  const tip=key.tip,jewel=key.jewel
+ if(q.gallery){
+   const end=beamLimit(city,tip,q.target)
+   spark(jewel,.139,gold,.76)
+   spark(tip,.122+.078*fire,cream,.8)
+   if(fire>.001){
+     const path=u=>blend(tip,end,u)
+     ribbon(1,2,path,.048,rose,fire)
+     ribbon(1,2,path,.022,cream,fire)
+     spark(end,.25,cream,fire)
+     ring(end,.085+(1-fire)*.15,gold,fire,.022)
+   }
+   return
+ }
  const lit=light*(.72+.24*sin(t*8.27))*(1-.72*q.petals)
  if(lit>.01){
    spark(jewel,.196+.081*sin(t*12.75),primary,lit)

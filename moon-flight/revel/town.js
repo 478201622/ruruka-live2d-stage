@@ -13,6 +13,10 @@ import {canJoin,clearSight,hitPose,stageTap} from './sight.js'
 import {heardTeam} from './procession-view.js'
 import {hitProcession,passingTeam} from './procession-scene.js'
 import {callKoi,traceKoi} from './koi-visit.js'
+import {pondScene} from './pond-scene.js'
+import {rangeScene} from './range-scene.js'
+import {marketScene} from './market-scene.js'
+import {sightScene} from './sight-scene.js'
 import {perform,shortcut,pickFeature} from './touch.js'
 import {arpeggio,followUp} from './gestures.js'
 import {gladeGesture,lanternAnswer} from './fireflies.js'
@@ -46,7 +50,7 @@ function previewStage(street,reel){
  copy.visits=new Map([...street.visits].map(([s,v])=>[s,{...v}]))
  copy.greetings=new Map([...street.greetings].map(([id,v])=>[id,{...v}]))
  copy.cues=later(street.cues)
- copy.callers=[]
+ copy.callers=later(street.callers)
  copy.people=[]
  const floor=street.pavement
  copy.pavement=Object.assign(Object.create(floor),{
@@ -74,7 +78,11 @@ export function townShows(bay,city,sound){
  // The original terrain, camera, editor and flight routes keep their grid.
  const paths=Object.create(city)
  paths.g=city.g.slice()
- setOutStalls(paths,street.spots)
+ const pond=pondScene(city,street)
+ const range=rangeScene(city,street)
+ const market=marketScene(city,street)
+ setOutStalls(paths,street.spots,pond.sites,range.site,market.sites)
+ const nature=sightScene(paths)
  const reel=new Concert(shows[0])
  street.time=reel.time=opening
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -173,7 +181,9 @@ export function townShows(bay,city,sound){
      near=closest(w)
      select(near?.act?near:stageAt(w.p,20.9))
    }
-   frame={maxHeight,reachable,cam:f.cam,hero:f.hero,walk:w,street:streetView,watch:null,inTown:true,hideVisitor:!f.walk,
+   frame={maxHeight,reachable,cam:f.cam,hero:f.hero,walk:w,street:streetView,pond:pond.sample(streetView.time),watch:null,inTown:true,hideVisitor:!f.walk,
+     range:range.sample(streetView.time),market:market.sample(streetView.time),
+     sights:nature.sample(streetView.time,dt,w,calm),
      clean:!!f.photo,photo:f.photo,stage:reel.stage,clock:score(preview?.reel,streetView.time),light,calm}
    if(f.walk)frame.guide=procession.trail.pose(procession.teams,streetView.time,calm)
    hall.update(frame,streetView.time)
@@ -194,7 +204,8 @@ export function townShows(bay,city,sound){
  function prefer(item){
    preferred={item,until:street.time+6}
  }
- function join(s=near,hit={}){
+ function join(target,hit={}){
+   const s=target===undefined?near:target
    if(!frame||frame.photo||!s||!accessible(s,frame.walk.p))return false
    sound.unlock()
    if(s.act){
@@ -210,6 +221,9 @@ export function townShows(bay,city,sound){
      const feature=hit.feature||shortcut(s,reel.serial)
      if(feature.kind==='wish'&&!feature.dir)feature.dir=view.R.slice(0,2)
      perform(reel,feature,music)
+     // A spray or tool can also trigger a stage. Only the direct V
+     // interaction and a deliberate tap should recall a released fish.
+     if(s.id==='caravan'&&(target===undefined||hit.feature))pond.meet(frame)
    }else{
      listen()
      if(s.kind==='procession'){
@@ -277,7 +291,11 @@ export function townShows(bay,city,sound){
    }
    if(staff&&(!pass||pass.distance>=depth||staff.visitor&&street.repeatingWave(staff.visitor,x,y))&&join(staff,{point:[x,y]}))return staff
    const fish=traceKoi(view,frame.passing,city,u,v)
-   if(fish&&!pass){callKoi(street,fish,walk,tone);return {name:'锦鲤灯',verb:'唤鱼灯'}}
+   if(fish&&!pass){
+     callKoi(street,fish,walk,tone)
+     pond.meet(frame,fish)
+     return {name:'锦鲤灯',verb:'唤鱼灯'}
+   }
    const pose=hitPose(frame,view,city,x,y,pass?.distance)
    const target=pose||shows.find(s=>!frame.poses?.has(s)&&stageTap(view,city,p,s,x,y,pass?.distance,maxHeight))
    if(target&&join(target,{feature:pickFeature(view,target,target===stage?clock:ambientClock(target,street.time,shows.indexOf(target)),x,y)}))return target
@@ -295,6 +313,12 @@ export function townShows(bay,city,sound){
    hall.dispose();music.dispose()
  }
  return {prepare,paint,paths,street,reel,join,tap,instrument,playStroke,hush,prefer,dispose,
+   setPond:pond.setPond,onPondCall:pond.onPondCall,
+   setRange:range.setRange,rangePulse:range.rangePulse,
+   setMarket:market.setMarket,marketPulse:market.marketPulse,
+   setSights:nature.setSights,sightings:nature.sightings,sightPulse:nature.sightPulse,
+   pondPulse:(kind,fish)=>pond.pulse(kind,frame,fish),
+   get pondFeeding(){return !!frame?.pond?.feed},
    advance(dt){queued=dt},
    get current(){return near},get attention(){return preferred},get active(){return !!frame&&!frame.photo}}
 }

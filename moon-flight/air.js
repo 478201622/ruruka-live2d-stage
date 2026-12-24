@@ -119,7 +119,7 @@ export class FreeFlight{
    }
    return clearWay
  }
- advance(dt,{forward=0,side=0,up=0,fast=false,turn=0,boost=1,daily=false}){
+ advance(dt,{forward=0,side=0,up=0,fast=false,turn=0,boost=1,daily=false,updraft=false}){
    this.time+=dt
    this.rideView=chase(this.rideView,daily?1:0,10,dt)
    if(this.rideView<.00001)this.rideView=0
@@ -153,7 +153,7 @@ export class FreeFlight{
      if(v===1)this.action=null
    }else{
      const mag=max(1,hypot(side,forward)),speed=(fast?15:7.6)*boost/mag
-     const desired=coords(zero(),this.yaw,forward*speed,side*speed,up*(fast?9:5.1))
+     const desired=coords(zero(),this.yaw,forward*speed,side*speed,up*(fast?9:5.1)*(up>0&&updraft?1.08:1))
      const d=zero()
      for(let k=0;k<3;k++){
        const rate=desired[k]?8.3:13.6,prev=this.v[k]
@@ -209,7 +209,7 @@ export class FreeFlight{
    const wide=this.rideView*(armed?.63:1)*hero.unfold
    const target=add(p,[0,0,.045-.08*amount-.355*wide])
    const fov=(ratio<.8?52:44)+drive*7
-   const inset=armed?1.06:this.watchFrom?smooth(1-dist(p,this.watchFrom)/3):0
+   const inset=armed?1.06:this.chiming?1.2:this.watchFrom?smooth(1-dist(p,this.watchFrom)/3):0
    const cam=lensAt(this.city,target,yaw,min(76,this.pitch+7*wide),this.range+.46*drive+1.03*wide,fov,inset,-bank*4,true)
    const trail={samples:this.track,lengths:this.lengths,total:this.total,after:{p},move:{card:this.last}}
    return {free:true,hero,cam,event:this.event&&{...this.event},travel:this.total>.46&&amount>.04,

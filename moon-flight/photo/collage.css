@@ -1,0 +1,95 @@
+/* The postcard itself lives on the print canvas. Slot outlines, numbers,
+   controls and error messages never enter its PNG. */
+#stage #nightPage[data-tab=collage]{
+ --icon:6;--binding:#673741;--cloth:#201528;--line:#e8b47b72;
+ width:min(95vw,1120px,139vh);max-width:95vw;max-height:95dvh;
+ padding:0 clamp(17px,2vw,30px) 16px
+}
+#stage #nightPage[data-tab=collage] .moonHead{padding-block:16px;z-index:3}
+#stage #postcardDesk{--pc-line:#e8bc805c;color:#f9e9d6}
+#stage #postcardDesk .pcWork{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(308px,31%,344px);
+ gap:clamp(12px,1.6vw,24px);align-items:start
+}
+#stage #postcardDesk .pcBar,
+#stage #postcardDesk .pcBar>div,
+#stage #postcardDesk :is(.pcSlots,.pcPages,.pcCrop,.pcStamps,.pcNote){
+ display:flex;align-items:center;gap:7px
+}
+#stage #postcardDesk .pcBar{justify-content:space-between;margin:2px 0 14px}
+#stage #postcardDesk button{font-size:13px;min-width:0}
+#stage #postcardDesk button:not(:disabled):hover{filter:brightness(1.13)}
+#stage #postcardDesk button:disabled{opacity:.48;cursor:default}
+#stage #postcardDesk .pcBar button{min-height:35px;padding-inline:17px}
+#stage #postcardDesk .pcBar button.smallGold{font-size:14px}
+#stage #postcardDesk .pcCard{position:relative;isolation:isolate;box-shadow:0 7px 21px #10071880}
+#stage #postcardDesk canvas{display:block;width:100%;height:auto}
+#stage #postcardDesk .pcCard button{
+ position:absolute;display:block;border:0;border-radius:0;margin:0;padding:0;
+ background:transparent!important;box-shadow:none!important;color:#fff0cc!important
+}
+#stage #postcardDesk .pcCard button[aria-pressed=true]{
+ outline:2px solid #fff5cb;outline-offset:0;
+ box-shadow:0 0 0 4px #984d45c9,inset 0 0 0 1px #532a41!important
+}
+#stage #postcardDesk .pcCard button:hover{outline:2px solid #fff3c8}
+#stage #postcardDesk .pcCard button span{
+ position:absolute;left:6px;top:6px;font-size:12px;color:#fff2ca;
+ padding:4px 9px;background:#160e24dc;border:1px solid #ffc88a94;border-radius:2px
+}
+#stage #postcardDesk .pcCard button[aria-pressed=false]:not(:hover) span{display:none}
+#stage #postcardDesk .pcNote{
+ font-size:15px;letter-spacing:.15em;color:#ffdb97;white-space:nowrap;margin-top:14px
+}
+#stage #postcardDesk .pcNote input{
+ width:100%;min-width:0;height:39px;flex:1;color:#fff0d9;background:#1b1229be;
+ border:1px solid var(--pc-line);border-radius:4px;padding-inline:12px;
+ font:400 17px KaiTi,STKaiti,"Microsoft YaHei",serif
+}
+#stage #postcardDesk .pcSettings{display:grid;gap:10px;align-content:start}
+#stage #postcardDesk .pcSettings small{font-size:12px;line-height:1.55;color:#e9cfbc}
+#stage #postcardDesk .pcSettings b{font:400 21px var(--brush);color:#ffdd9c}
+#stage #postcardDesk .pcShelf{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px
+}
+#stage #postcardDesk .pcShelf button{
+ position:relative;padding:0;overflow:hidden;border:1px solid var(--pc-line);
+ border-radius:3px;height:clamp(81px,11.5vh,112px);background:#140e20!important
+}
+#stage #postcardDesk .pcShelf button[aria-pressed=true]{
+ border-color:#ffcf83;box-shadow:0 0 0 1px #ffc883!important
+}
+#stage #postcardDesk .pcShelf img{width:100%;height:100%;object-fit:contain}
+#stage #postcardDesk .pcShelf span{
+ position:absolute;bottom:0;left:0;right:0;display:block;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.8;
+ color:#fff2df;background:#150c20d9
+}
+#stage #postcardDesk .pcShelf [aria-pressed=true] span{background:#ffe1a8;color:#421f2f}
+#stage #postcardDesk .pcPages{justify-content:space-between;color:#e9bf94;font-size:13px}
+#stage #postcardDesk .pcCrop{border-block:1px dashed var(--pc-line);padding:12px 0}
+#stage #postcardDesk .pcCrop input{flex:1;min-width:50px;accent-color:#f8d799;width:100%}
+#stage #postcardDesk .pcCrop input:disabled{opacity:.35}
+#stage #postcardDesk :is(.pcSlots,.pcStamps) button{flex:1}
+#stage #postcardDesk .pcSettings button.smallBtn{height:32px;padding-inline:7px}
+#stage #postcardDesk .pcStamps button.smallBtn{font-size:12px;padding-inline:3px}
+#stage #postcardDesk .pcFeedback{
+ margin-top:10px;font-size:13px;line-height:1.5;color:#ffe4b1;text-align:end
+}
+#stage #postcardDesk .pcFeedback:empty{display:none}
+#stage #postcardDesk .pcEmpty{
+ padding:30px 7vw 42px;text-align:center;line-height:1.7;color:#eddbca
+}
+#stage #postcardDesk .pcEmpty b{font:400 25px var(--brush);color:#ffdc91}
+#stage #postcardDesk .pcEmpty p{font-size:14px;margin:13px 0}
+@media(max-height:740px){
+ #stage #nightPage[data-tab=collage] .moonHead{padding-block:10px}
+ #stage #postcardDesk .pcBar{margin-bottom:9px}
+ #stage #postcardDesk .pcSettings{gap:7px}
+ #stage #postcardDesk .pcCrop{padding-block:9px}
+ #stage #postcardDesk .pcNote{margin-top:9px}
+}
+@media(max-width:930px){
+ #stage #postcardDesk .pcWork{grid-template-columns:1fr}
+ #stage #postcardDesk .pcBar{flex-wrap:wrap}
+}

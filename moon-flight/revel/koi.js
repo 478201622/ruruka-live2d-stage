@@ -42,7 +42,9 @@ function light(g,s){
 
 export function drawKoi(g,q){
   const s=workshop(g,koiPose(q))
+  if(q.coat)s.coat=q.coat
   brocade(s)
+  q.emblem?.(s)
   fins(s)
   face(s)
   knots(s)
