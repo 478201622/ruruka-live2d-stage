@@ -34,6 +34,20 @@ export class Camera extends Gallery{
        this.browse()
      }
    })
+   // pagehide is too late to await MediaRecorder.onstop and an IndexedDB
+   // transaction. Let the game finish a clip before a same-tab departure.
+   this.protectClip=e=>{e.preventDefault();e.returnValue=true}
+   document.addEventListener('click',e=>{
+     if(!this.recording&&!this.writingClip)return
+     if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+     const link=e.target.closest('a.fairHome,a.gameTile,a#pier')
+     if(!link||link.origin!==location.origin||link.target&&link.target!=='_self'||link.hasAttribute('download'))return
+     e.preventDefault();e.stopImmediatePropagation()
+     this.afterClip=link.href
+     if(this.view)env.say('正在保存录像…')
+     else this.badge.textContent='正在保存录像…'
+     this.stopRecording()
+   },true)
    addEventListener('pagehide',()=>this.stopRecording())
    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stopRecording()})
    const pose=el('snapPose')
@@ -69,7 +83,9 @@ export class Camera extends Gallery{
  show(frame,t,where){
    const {sky}=this.env
    this.badge.hidden=true
-   const f=this.view=new Finder(sky,frame,t,where,this.format)
+   const encounter=frame.walk?.encounter
+   const f=this.view=new Finder(sky,frame,t,encounter?.where||where,this.format)
+   if(!encounter)sky.decor?.companion?.compose(f)
    el('photoTitle').querySelector('strong').textContent=f.where
    el('findHud').hidden=false
    el('finderPanel').scrollTop=0
@@ -117,6 +133,7 @@ export class Camera extends Gallery{
    sound.unlock()
    try{
      this.recording=startClip(this.env,f?.format,(clip,err)=>this.saveClip(clip,err,where),this.prefs)
+     addEventListener('beforeunload',this.protectClip)
      if(f){this.update();this.draw()}
      else this.playMessage('停止　00:00')
    }catch(e){
@@ -134,12 +151,14 @@ export class Camera extends Gallery{
  async saveClip(clip,err,where){
    const {say}=this.env,playing=!this.view
    this.recording=null
-   this.busy=true
+   this.writingClip=this.busy=true
+   let stored=false
    try{
      if(err)throw Error(err)
      const tag=(playing?'游玩录像':'录像')+' · '+timecode(clip.seconds)
      const entry=await developClip(clip,where,tag)
      const ok=await this.photos.add(entry)
+     stored=ok
      if(playing)this.playMessage(ok?'已存相册　回看录像':'本页暂存　回看并下载',true)
      else say(ok?'录像已存入相册 · 按 L 回看或下载':'录像暂存在本页，请从相册下载后再关闭。',ok?3400:6200)
    }catch(e){
@@ -147,7 +166,11 @@ export class Camera extends Gallery{
      if(playing)this.playMessage(error)
      else say(error,4600)
    }finally{
-     this.busy=false
+     removeEventListener('beforeunload',this.protectClip)
+     this.writingClip=this.busy=false
+     const next=this.afterClip
+     this.afterClip=null
+     if(stored&&next)location.assign(next)
      if(this.view){
        this.update()
        this.layout()
@@ -260,6 +283,9 @@ export class Camera extends Gallery{
      const gesture=responses.find(([k])=>k===f.pose)?.[1]
      const tag=f.landscape?'夜景':f.base.walk?(gesture||f.base.walk.event?.spot.verb||'漫步'):'飞行'
      const e=await develop(c,f.where,tag)
+     e.weather=shot?.weather||''
+     e.outfit=shot?.outfit||this.env.sky.wardrobe.id
+     e.site=f.base.walk?this.field?.w.nearby(4)?.id||'':''
      const ok=await this.photos.add(e)
      const receipt=ok&&shot?await this.field.save(shot,e.id):''
      const size=e.w+' × '+e.h

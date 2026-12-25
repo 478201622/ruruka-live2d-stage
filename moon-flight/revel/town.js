@@ -9,6 +9,7 @@ import {Concert,shows,stageAt,ambientClock,response} from './program.js'
 import {Processions} from './processions.js'
 import {FestivalWalk} from './walk-events.js'
 import {setOutStalls} from './lanes.js'
+import {tideScene} from './tide-scene.js'
 import {canJoin,clearSight,hitPose,stageTap} from './sight.js'
 import {heardTeam} from './procession-view.js'
 import {hitProcession,passingTeam} from './procession-scene.js'
@@ -71,6 +72,11 @@ function previewStage(street,reel){
  }}
 }
 
+import {reserveSetpieceSeats} from '../scene/setpiece-clearance.js'
+import {setpieceSights} from '../scene/setpieces.js'
+import {vignetteSites} from './vignette-sites.js'
+import {reserveFriendTable} from './friend-marks-paths.js'
+
 export function townShows(bay,city,sound){
  const hall=venues(bay,city,draw,figureSheet)
  const street=new FestivalWalk(city),bands=street.parades,music=createMusic(sound)
@@ -82,7 +88,10 @@ export function townShows(bay,city,sound){
  const range=rangeScene(city,street)
  const market=marketScene(city,street)
  setOutStalls(paths,street.spots,pond.sites,range.site,market.sites)
+ const tide=tideScene(paths,bay)
  const nature=sightScene(paths)
+ const encounters=vignetteSites(paths)
+ let vignettes=[]
  const reel=new Concert(shows[0])
  street.time=reel.time=opening
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -157,6 +166,7 @@ export function townShows(bay,city,sound){
    const dt=f.photo?0:queued
    queued=0
    if(!(f.walk||f.free)||f.walk?.audition){
+     reserveSetpieceSeats(bay.life,null)
      frame=near=null
      hush()
      return
@@ -164,6 +174,7 @@ export function townShows(bay,city,sound){
    maxHeight=f.free?flightReach:undefined
    const w={...f.walk,p:f.walk?.p||add(f.route?.after?.p||f.hero.p,up,-groundPivot),
      ...f.walk?.gait,viewYaw:f.cam.yaw,yaw:f.hero.yaw,phase:f.walk?.gait?.phase,actor:f.walk?null:airborne}
+   reserveFriendTable(paths,f.friendMarks,f.walk?.p)
    if(dt){
      reel.tick(dt)
      street.tick(dt,tone,w)
@@ -181,10 +192,16 @@ export function townShows(bay,city,sound){
      near=closest(w)
      select(near?.act?near:stageAt(w.p,20.9))
    }
-   frame={maxHeight,reachable,cam:f.cam,hero:f.hero,walk:w,street:streetView,pond:pond.sample(streetView.time),watch:null,inTown:true,hideVisitor:!f.walk,
-     range:range.sample(streetView.time),market:market.sample(streetView.time),
+   frame={maxHeight,reachable,vignettes,friendMarks:f.friendMarks,friendGL:bay.g,wallDish:f.wallDish,wallSand:f.wallSand,cam:f.cam,hero:f.hero,walk:w,street:streetView,pond:pond.sample(streetView.time),watch:null,inTown:true,hideVisitor:!f.walk,
+     range:range.sample(streetView.time),market:market.sample(streetView.time),tide:tide.sample(streetView.time,dt,w,calm),
      sights:nature.sample(streetView.time,dt,w,calm),
      clean:!!f.photo,photo:f.photo,stage:reel.stage,clock:score(preview?.reel,streetView.time),light,calm}
+   reserveSetpieceSeats(bay.life,f.adventure)
+   if(f.adventure){
+     frame.adventure=f.adventure
+     const extra=frame.rare=setpieceSights(f.adventure)||[]
+     if(extra.length)frame.sights=frame.sights.filter(s=>!extra.some(a=>a.id===s.id))
+   }
    if(f.walk)frame.guide=procession.trail.pose(procession.teams,streetView.time,calm)
    hall.update(frame,streetView.time)
    if(dt&&sound.enabled&&!f.photo){
@@ -312,12 +329,16 @@ export function townShows(bay,city,sound){
    hush()
    hall.dispose();music.dispose()
  }
- return {prepare,paint,paths,street,reel,join,tap,instrument,playStroke,hush,prefer,dispose,
+ return {prepare,paint,paths,street,reel,tide,join,tap,instrument,playStroke,hush,prefer,dispose,
+   vignetteSites:encounters,setVignette(list){vignettes=list||[]},
    setPond:pond.setPond,onPondCall:pond.onPondCall,
    setRange:range.setRange,rangePulse:range.rangePulse,
    setMarket:market.setMarket,marketPulse:market.marketPulse,
-   setSights:nature.setSights,sightings:nature.sightings,sightPulse:nature.sightPulse,
-   pondPulse:(kind,fish)=>pond.pulse(kind,frame,fish),
+   setSights:nature.setSights,sightings(){
+     const list=nature.sightings(),extra=frame?.rare
+     return extra?.length?list.filter(s=>!extra.some(a=>a.id===s.id)).concat(extra):list
+   },sightPulse:nature.sightPulse,
+   pondPulse:(kind,fish,bubbles)=>pond.pulse(kind,frame,fish,null,bubbles),
    get pondFeeding(){return !!frame?.pond?.feed},
    advance(dt){queued=dt},
    get current(){return near},get attention(){return preferred},get active(){return !!frame&&!frame.photo}}

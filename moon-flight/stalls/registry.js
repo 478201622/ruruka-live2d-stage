@@ -4,9 +4,9 @@ import {angle,clamp,coords,rad,tilt} from '../sim.js'
 
 const counters=[
  // key, sign, centre, heading into the cabinet, half-width, height, aim
- ['fortune','御神签',-17.57,55.82,90,1.29,2.79,1.45],
- ['capsule','星轨扭蛋',-17.57,52.76,90,1.02,2.81,1.38],
- ['snack','祭典小吃',-26.32,43.45,270,1.51,2.81,1.21]
+ ['fortune','おみくじ処',-17.57,55.82,90,1.29,2.79,1.45],
+ ['capsule','星軌ガチャ',-17.57,52.76,90,1.02,2.81,1.38],
+ ['snack','甘味屋台・月見亭',-26.32,43.45,270,1.51,2.81,1.21]
 ]
 export function marketSites(city){
  const sites={}

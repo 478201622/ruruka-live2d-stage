@@ -1,3 +1,4 @@
+import {friendButton} from './scene/invitations.js'
 import {heading} from './nightui.js'
 import {project} from './sky.js'
 import {clamp,flat} from './sim.js'
@@ -7,6 +8,7 @@ import {btn} from './scene-editor.js'
 import {activityLink} from './scene-visits.js'
 import {owned,receipt,choiceLabel} from './satchel.js'
 import {GuestVisit} from './guest-visit.js'
+import {CompanionMenu} from './social/companion-menu.js'
 
 const el=id=>document.getElementById(id)
 const count=mark=>!mark?0:mark.seen===3?2:1
@@ -14,6 +16,7 @@ export class Friends{
  constructor(tea){
    this.tea=tea
    this.stay=new GuestVisit(tea)
+   this.companion=new CompanionMenu(tea)
    const label=this.label=document.createElement('button')
    label.id='friendName';label.hidden=true
    el('walkHud').append(label)
@@ -22,12 +25,12 @@ export class Friends{
  get total(){return Object.values(this.memories).reduce((n,m)=>n+count(m),0)}
  get resident(){
    const {w,decor}=this.tea
-   return decor.residents.find(i=>decor.ready(i)&&nearby(w,i,2.52))
+   return decor.residents.find(i=>!i.companion&&decor.ready(i)&&nearby(w,i,2.52))
  }
  get nearest(){
    const {w,decor}=this.tea
    const local=this.resident,guest=decor.invitee
-   if(!nearby(w,guest,2.52))return local
+   if(!nearby(w,guest,2.52))return local||(nearby(w,decor.companion.actor,3.22)?decor.companion.actor:null)
    return local&&flat(w.p,pos(local))<=flat(w.p,pos(guest))?local:guest
  }
  directory(){
@@ -42,8 +45,8 @@ export class Friends{
      </button>`
    }).join('')
    env.page('friends',heading('八景旅伴','close','已收集 '+this.total+' / 16 段回忆')+
-     this.stay.card()+'<div class="friendsGrid">'+cards+'</div><p class="castNote">点一处景色去赴约。每处都有两种玩法，再来时她会记得你的选择。</p>'+
-     '<div class="fuRow">'+btn('findHost','去风月间见店主','smallGold')+btn('parade','移动试演')+
+     this.companion.panel()+this.stay.card()+'<div class="friendsGrid">'+cards+'</div><p class="castNote">前往景点或风月间，交谈时邀请「一起逛一会儿」。按 P 双人合拍，按 C 可以告别。</p>'+
+     '<div class="fuRow">'+btn('findHost','去风月间见店主','smallGold')+btn('adventure','旅伴邀约')+btn('parade','移动试演')+
      (this.stay.record.current?btn('stay/preview','3D 旅客'):'')+btn('art','布置自己的旅人')+
      btn('home','风月间')+'</div><p class="fuError" role="status"></p>')
  }
@@ -74,6 +77,7 @@ export class Friends{
  }
  talk(i){
    const {tea}=this,{w}=tea,id=i.site,story=stories[id]
+   if(i.companion&&(!story||!nearby(w,i,3.25)))return this.companion.talk()
    if(!nearby(w,i,3.25)){
      const site=w.list.find(s=>s.id===id)
      return tea.go({...site,id:'npc.'+i.id,name:i.name,verb:'交谈'})
@@ -87,7 +91,7 @@ export class Friends{
    const lead=tea.homeward.invitation(id)
    const storyText=tea.homeward.greeting(id,text)
    tea.speak(storyText,lead+choices.map(([label],n)=>btn('choose/'+n,choiceLabel(id,n,label,mark?.seen&1<<n),
-     'giftChoice '+(!mark&&n===0||mark&&n!==mark.last?'smallGold':'smallBtn'))).join('')+btn('friends','换景')+activityLink(id,btn),mark?'return':'hello',i)
+     'giftChoice '+(!mark&&n===0||mark&&n!==mark.last?'smallGold':'smallBtn'))).join('')+friendButton(i.model)+this.companion.invite(i)+btn('friends','换景')+activityLink(id,btn),mark?'return':'hello',i)
    if(!mark)tea.words.querySelector('.fuRow').before(Object.assign(document.createElement('small'),{
      className:'giftHelp',textContent:'选一个动作，收下信物。以后可在物品栏里再用。'
    }))
@@ -126,7 +130,7 @@ export class Friends{
    if(blossom&&tea.open)answer='你送的那一枝还在窗边。这回给你自己留一朵吧。'
    if(tea.world.warning)env.say(tea.world.warning)
    tea.speak(answer,extra+btn('use/'+site.id+n,'在这里使用',extra?'smallBtn':'smallGold')+
-      btn('chatAgain','再聊聊')+(fresh?'':btn('bag','物品栏'))+btn('friends','八景旅伴')+activityLink(site.id,btn),n?'return':'gift',i)
+      this.companion.invite(i)+btn('chatAgain','再聊聊')+(fresh?'':btn('bag','物品栏'))+btn('friends','八景旅伴')+activityLink(site.id,btn),n?'return':'gift',i)
    if(fresh)receipt(tea,site.id,n)
  }
  sound(){
@@ -140,6 +144,7 @@ export class Friends{
  }
  update(){
    const {tea,label}=this,{w,decor,env}=tea
+   this.companion.notice()
    const hide=()=>{if(!label.hidden)label.hidden=true}
    if(env.sky.water?.active||!tea.words.hidden||tea.editing||w.destination||w.event?.age<2.5)return hide()
    const guest=decor.invitee
@@ -152,8 +157,8 @@ export class Friends{
    const x=clamp(q.x,69,innerWidth-69)
    const y=tea.out.labelY(x,q.y)
    if(y===null)return hide()
-   const key=i.body3D?'stay/call':'call/'+i.site
-   const tag=i.body3D?'赴约':tea.homeward.active&&tea.homeward.destination===i.site?'归灯':'交谈'
+   const key=i.companion?'companion/chat':i.body3D?'stay/call':'call/'+i.site
+   const tag=i.companion?'同行':i.body3D?'赴约':tea.homeward.active&&tea.homeward.destination===i.site?'归灯':'交谈'
    if(label.dataset.fu!==key||label.dataset.tag!==tag||label.textContent!==i.name+'  ·  '+tag){
      label.dataset.fu=key;label.dataset.tag=tag;label.textContent=i.name+'  ·  '+tag
    }

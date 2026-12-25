@@ -3,6 +3,7 @@ import {pilotDraw,readPilot} from './pilot.js'
 import {dressDraw} from './daily.js'
 import {flightPose,grips} from './flight.js'
 import {wear,look} from './fair/pass.js'
+import {handOrder} from './town/track-hand.js'
 
 const holdKey='moon.fair.grip.v1'
 const names={white:'白色礼装',shadow:'黑色礼装',daily:'日常装'}
@@ -68,7 +69,7 @@ function preferredProp(){
 }
 export function wardrobe(g,data,forms,small=false){
  let grip=savedGrip(),id=document.body.dataset.outfit||'white',prop='auto',request=null
- let preferredGrip=grip
+ let preferredGrip=grip,shownHand=''
  const rigs=new Map()
  function build(rig){
    const draw=pilotDraw(g,rig)
@@ -131,8 +132,16 @@ export function wardrobe(g,data,forms,small=false){
      if(id!==other)o.handheld=rigs.get(other).handheld
      rigs.get(id).paint(s,m,o)
    },
+   // A one-off photo choice. Explicitly taking a prop, fish or snack cancels
+   // it. Never write the temporary grip to the player's saved preference.
+   showing(key){return !!key&&key===shownHand&&grip==='free'},
+   showHand(key){
+     api.hold('free',true)
+     shownHand=key||''
+   },
    hold(key,quiet=false){
      if(!valid(key))return false
+     shownHand=''
      grip=key
      if(!quiet)preferredGrip=key
      let saved=true
@@ -159,7 +168,7 @@ export function outfitControls(stage,api,{panelKey='j',toggleKey='t',bars=defaul
    '<div class="outfits">'+Object.entries(names).map(([id,label])=>'<button data-change="'+id+'"><img alt="" src="fair/views/closet-'+id+'.jpg"><span>'+label+'</span></button>').join('')+'</div>'+
    '<h3></h3><div class="holds props">'+Object.entries(props).map(([id,label])=>'<button data-prop="'+id+'">'+label+'</button>').join('')+'</div>'+
    '<div class="holds">'+[['free','空手'],['carry','单手'],['staff','双手']].map(([key,label])=>'<button data-hold="'+key+'">'+label+'</button>').join('')+
-   '</div><p role="status"></p>'
+   '</div><p role="status"></p>'+(bars===defaultBars?'<small class="gripOrder">展示顺序　'+handOrder+'<br>按 I 打开配饰图鉴，可直接收起遮挡物。</small>':'')
  stage.append(panel)
  const toggles=[]
  for(const bar of stage.querySelectorAll(bars)){
@@ -189,7 +198,7 @@ export function outfitControls(stage,api,{panelKey='j',toggleKey='t',bars=defaul
      const free=api.grip==='free'
      quick.dataset.prop=api.accessory
      quick.querySelector('span').textContent=(free?'取':'收')+(prop==='折伞'?'伞':'杖')
-     quick.title=(free?'取出':'收起')+prop+' ['+toggleKey.toUpperCase()+']'
+     quick.title=(free?'取出':'收起')+prop+' ['+toggleKey.toUpperCase()+']\n展示顺序　'+handOrder
      quick.setAttribute('aria-label',quick.title)
    }
    for(const b of toggles){

@@ -236,7 +236,9 @@ export function bindMesh(meshes,inst,frame,native={},map){
    // knee never flips when the character passes through a frontal view.
    const bend=Math.min(h*.055,.34*Math.sqrt(Math.max(0,length*length-reach*reach)))
    const axisX=mix(hx+hip,ax+dx-toe,.51)+p.facing*profile*.011*h
-   const kd=mix(dx*.51,axisX-kx,profile)+bend*p.facing*smooth(f.lift/.024),ku=dy*.51
+   // A seated thigh is seen end-on. Keep the hanging shin close to full
+   // length while leaving every ordinary stride on its original weighting.
+   const kd=mix(dx*.51,axisX-kx,profile)+bend*p.facing*smooth(f.lift/.024),ku=dy*(p.seated?.87:.51)
    const thigh=bone(hx,hy,kx,ky,hip,0,kd,ku),shin=bone(kx,ky,ax,ay,kd,ku,dx-toe,dy)
    const angle=-f.roll*.26,cos=Math.cos(angle),sin=Math.sin(angle)
    for(const g of side.leg){
@@ -259,8 +261,11 @@ export function bindMesh(meshes,inst,frame,native={},map){
    const ex=mid(sx,mid(limb.l,limb.r)+sign*h*.045),ey=mix(sy,low,.49)
    const profile=p.chest*p.energy
    const close=sign*clamp(.075+(limb.r-limb.l)/h*1.52,.13,.43)*Math.abs(profile)
-   const angle=raised?.10*f.arm:.207*f.arm-close+sign*(f.forward*.015-p.energy*.018)+p.turn*.061
-   const twist=angle+.079*f.arm+p.weight*.038+(raised?0:.164*profile)
+   // A posed companion can turn the forearm around the elbow instead of
+   // extending the small pendulum used for an ordinary walking cycle.
+   const duet=p.duet?.[k]
+   const angle=duet?duet[0]:raised?.10*f.arm:.207*f.arm-close+sign*(f.forward*.015-p.energy*.018)+p.turn*.061
+   const twist=duet?duet[1]:angle+.079*f.arm+p.weight*.038+(raised?0:.164*profile)
    const shoulder=outfit.length?(center-sx)*Math.abs(profile)*.24:0
    const foreshorten=(1-Math.abs(p.chest))*Math.abs(f.forward)*height*.069
    const c=Math.cos(angle),s=Math.sin(angle),a=Math.cos(twist),b=Math.sin(twist)
@@ -285,7 +290,8 @@ export function bindMesh(meshes,inst,frame,native={},map){
      overlap([stacks[far],stacks[1-far]])
    }
    const yaw=p.chest*p.energy
-   if(turnArms&&Math.abs(yaw)>.27){
+   if(turnArms&&p.handsFront)overlap([clothes,...hands])
+   else if(turnArms&&Math.abs(yaw)>.27){
      const far=yaw>0?0:1
      overlap([hands[far],clothes,hands[1-far]])
    }

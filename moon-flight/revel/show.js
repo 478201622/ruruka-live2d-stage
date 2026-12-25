@@ -20,8 +20,15 @@ import {drawDragon} from './dragon.js'
 import {drawCaravan} from './caravan.js'
 import {drawVisitors} from './koi-visit.js'
 import {drawPond} from './pond-draw.js'
+import {drawTide} from './tide-draw.js'
 import {drawRange} from './range-draw.js'
 import {drawMarket} from './market-draw.js'
+import {drawSetpieces} from '../scene/setpieces.js'
+import {drawVignettes} from './vignette-draw.js'
+import {drawFriendMarks} from './friend-marks.js'
+import {giftStories} from '../stalls/snack-stories.js'
+import {drawFrames} from '../fugetsu/wall-wood.js'
+import {drawRiverBoats} from '../social/boats-draw.js'
 import {drawSights} from './sight-draw.js'
 import {drawFountain,jetPositions} from './fountain.js'
 import {drawSkywrite} from './skywrite.js'
@@ -133,10 +140,16 @@ export function street(g,frame,t){
   drawTrail(g,frame)
   drawTideplay(g,frame,t)
   drawVisitors(g,frame)
+  if(frame.tide)drawTide(g,frame)
   if(frame.pond)drawPond(g,frame,t)
   if(frame.range)drawRange(g,frame,t)
   if(frame.market)drawMarket(g,frame,t)
   if(frame.sights)drawSights(g,frame)
+  drawRiverBoats(g,frame,t)
+  drawFrames(g,frame,t)
+  if(frame.friendMarks)drawFriendMarks(g,frame,t,giftStories)
+  if(frame.adventure)drawSetpieces(g,frame,t)
+  if(frame.vignettes?.length)drawVignettes(g,frame,t)
 }
 export function scoreFrame(s,c,interactive=false){
   if(s.id==='koto')c.strokes=strokes

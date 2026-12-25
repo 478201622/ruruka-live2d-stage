@@ -30,7 +30,7 @@ export function spellControls(env,dock,button,visible,fire){
    if(hold&&performance.now()-hold.start>=210)hold.aim=true
    const locked=!hold&&active?.target&&active.time<(active.id==='rain'?2.16:2.42)
    if(!hold?.aim&&!locked){sight.hidden=true;return}
-   const hit=sky.spellTarget(cursor,locked?active.target:null)
+   const hit=sky.spellTarget(cursor,locked?active.target:env.aimTrip?.(null,cursor))
    if(!hit){sight.hidden=true;return}
    const {x,y,range}=hit
    sight.hidden=false
@@ -62,7 +62,7 @@ export function spellControls(env,dock,button,visible,fire){
    if(!valid())return reset()
    const aim=hold.aim||performance.now()-hold.start>=210
    if(e&&aim&&(hold.node===canvas||!button.contains(document.elementFromPoint(e.clientX,e.clientY))))cursor=pointer(e)
-   const hit=aim&&sky.spellTarget(cursor)
+   const hit=aim&&sky.spellTarget(cursor,env.aimTrip?.(null,cursor))
    reset()
    if(!aim||hit)fire(hit?.p)
    update()

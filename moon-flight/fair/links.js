@@ -24,10 +24,6 @@ export function button(mode,site,mini=false){
  return item
 }
 export function connect(modes){
- const style=document.createElement('link')
- style.rel='stylesheet'
- style.href=new URL('./links.css',import.meta.url).href
- document.head.append(style)
  const ribbon=document.createElement('div')
  ribbon.id='fairRibbon'
  ribbon.setAttribute('role','status')

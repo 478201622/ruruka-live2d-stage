@@ -5,9 +5,21 @@ import {stepBook} from '../photo/book.js'
 import {bySeason,seasons} from '../atmosphere/seasons.js'
 import {bySky,skies,fee,weatherAt,nextWeather} from '../atmosphere/weather.js'
 import {angle,flat} from '../sim.js'
+import {TrackBar,viewpoint,gestureFor} from './track.js'
 
 const item=(k,label,main=false,off=false)=>`<button class="lotBtn${main?' lotPrimary':''}" type="button" data-wild="${k}"${off?' disabled':''}>${label}</button>`
 const clock=ms=>new Date(ms).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})
+const giftPortrait=f=>f?.base.walk?.encounter||f?.base.walk?.companionPortrait&&!f.base.walk.casualPair
+
+// Use the viewfinder's own graded projection. A sighting behind the camera
+// should prompt alignment rather than inviting a guaranteed missed shot.
+class TrackedGuide extends FieldGuide{
+ observe(finder){
+   const view=super.observe(finder)
+   this.inFrame=view.entries
+   return view
+ }
+}
 export class PhotoWalk{
  constructor(out,camera){
    this.out=out
@@ -17,8 +29,9 @@ export class PhotoWalk{
    this.w=out.trip
    this.camera=camera
    this.post=new PostcardWalk(this)
+   this.bar=new TrackBar(this)
    this.sky=out.env.sky
-   this.guide=new FieldGuide({
+   this.guide=new TrackedGuide({
      sky:this.sky,photos:camera.photos,getPurse:()=>this.data,
      weather:()=>this.market.weather,lucky:()=>this.market.sign==='lucky_photo',
      onAim:()=>camera.update()
@@ -32,6 +45,18 @@ export class PhotoWalk{
    })
  }
  get data(){return this.tea.world.data.purse}
+ get tracking(){return this.request||this.post.current?.id||null}
+ track(p,air){
+   if(this.tracking)this.bar.update(p,air,null)
+   else this.bar.hide()
+ }
+ untrack(){
+   this.request=this.post.selected=null
+   this.guide.pin(null)
+   this.bar.hide()
+   this.post.update(null)
+   this.guide.update(this.camera.view)
+ }
  get nearBell(){
    const p=this.tea.points.gate.p
    return !this.env.inAir()&&flat(this.w.p,p)<2.7&&Math.abs(this.w.p[2]-p[2])<1.2
@@ -56,13 +81,15 @@ export class PhotoWalk{
      <small>${held?'锁定至':'自然轮换于'} ${clock(nextWeather(weather,now))}　·　${coins} 星币</small></div>${decor}${action}${held?item('weather:release','解除锁定'):''}</div>
      <div class="seasonRow"><div><b>祭典日历　·　${season.name}</b><small>${season.note}</small></div>
         <div>${pages||'<small>到风月间免费换季</small>'}</div></div>
-      <ul>${rows}</ul><p>每 25 分钟轮换一次。逛摊消费、求签或拍照会记下天象。到风月间北门，可花 30 星币锁定一种见过的天象 30 分钟。</p></section>`
+      <ul>${rows}</ul><p><button class="lotBtn" type="button" data-fu="bag/streets">东岸唤潮与拾星砂</button>　每 25 分钟轮换一次。逛摊消费、求签或拍照会记下天象。到风月间北门，可花 30 星币锁定一种见过的天象 30 分钟。</p></section>`
  }
- bag(section){
+ bag(section,embedded=false){
+   const body=section==='sky'?this.weatherPage():section==='cards'?this.post.bag():this.guide.bag()
+   if(embedded)return body
    const w=this.market.weather
    return `<nav class="wildTabs">${item('wild','风物志',section==='wild')}${item('cards','明信片寻景',section==='cards')}${item('sky','祈愿铃 · '+bySky[w].name,section==='sky')}
      ${item('trail','太鼓桥风铃道')}<span>${this.market.sign==='lucky_photo'?'绝佳快门 · 得分 +10%':this.market.sign==='great'?'大吉 · 稀有动作频率 +25%':this.data.coins+' 星币'}</span></nav>`+
-     (section==='sky'?this.weatherPage():section==='cards'?this.post.bag():this.guide.bag())
+     body
  }
  show(section){
    if(section==='wild')this.guide.covers()
@@ -110,23 +137,20 @@ export class PhotoWalk{
  visit(id){
    const subject=sights.find(s=>s.id===id)
    if(!subject)return
-   if(id==='rare_guest_nap'&&!this.tea.open)return this.tea.run('home')
-   const point=id==='rare_guest_nap'?this.tea.points.room:this.w.list.find(s=>s.id===subject.spot)
+   const point=viewpoint(this,id)
    if(!point)return
    this.post.selected=null
    this.guide.pin(id)
    this.request=id
-   if(id==='aurora_whale'||id==='bridge_chord_bells'){
-     const whale=id==='aurora_whale'
-     this.env.launch(whale?[0,-76,14.58]:[46.3,29.82,12.2],whale?118:-90,whale?-12:8)
+   if(id==='rare_guest_nap'&&!this.tea.open)return this.tea.run('home')
+   if(point.air){
+     this.env.launch(point.p,point.yaw,point.pitch)
      return
    }
+   const gesture=gestureFor(id)
+   if(gesture>=0)this.out.next=gesture
    this.go(point)
    this.face(id)
-   if(['wish_peace_imp','river_heart_whales','stage_firework_fox'].includes(id))this.out.next=0
-   const need=id==='sakura_tea_thief'&&!this.data.food.held?'带一份手持小吃，再来树下停三秒。':
-     id==='shadow_star_butterflies'&&this.sky.wardrobe.id!=='shadow'?'按 Y 换成黑色礼装，靠近樱树再按 P。':subject.hint+'　按 P 取景'
-   this.env.say(need,4500)
  }
  face(id){
    const entry=this.sky.town.sightings().find(e=>e.id===id)
@@ -138,25 +162,35 @@ export class PhotoWalk{
    this.out.show()
  }
  open(finder){
-   if(finder.base.walk?.companionPortrait)return
+   if(giftPortrait(finder))return
    if(this.post.current)return this.post.compose(finder)
    if(!this.request)return
+   this.guide.pin(this.request)
    const e=this.sky.town.sightings().find(e=>e.id===this.request)
-   if(e&&aimSubject(finder,e)){
-     this.request=null
-     this.camera.update()
-   }
+   if(e&&aimSubject(finder,e))this.camera.update()
  }
  update(finder){
-   if(finder?.base.walk?.companionPortrait)finder=null
+   if(giftPortrait(finder))finder=null
    const composing=this.post.update(finder)
    this.guide.update(composing?null:finder)
+   if(!finder||!this.tracking||composing)this.bar.hide()
+   else this.bar.update(finder.base.hero.p,!!finder.base.free,finder)
+   if(!finder)this.aligned=null
+   else if(composing&&this.aligned!==finder&&this.post.rim?.classList.contains('postalMatch')){
+     this.aligned=finder
+     this.env.night?.('nightPhoto02')
+   }
  }
  capture(finder){
    // Keep a gift portrait framed on the companion even if a rare subject
    // appears in the background or the player was following a postcard.
-   if(finder.base.walk?.companionPortrait)return {weather:this.market.weather,outfit:this.sky.wardrobe.id,entries:[]}
-   return {...this.guide.capture(finder),post:this.post.capture(finder)}
+   if(giftPortrait(finder))return {weather:this.market.weather,outfit:this.sky.wardrobe.id,entries:[]}
+   const shot={...this.guide.capture(finder),post:this.post.capture(finder)}
+   // A re-take of an already stamped card still completes a deliberate
+   // assignment. It must not ask the ledger for a second stamp.
+   if(!shot.post&&this.post.current&&this.post.cards.stamps[this.post.selected]&&this.post.frame(finder)?.match)
+     this.retake={shot,id:this.post.selected}
+   return shot
  }
  async save(shot,id){
    if(!shot)return ''
@@ -172,9 +206,16 @@ export class PhotoWalk{
      finally{this.tea.busy=false}
    }
    const post=this.post.receipt(shot.post,before,this.data)
-   if(!post)return this.guide.receipt(shot,before,this.data)
+   const matched=this.request&&shot.entries.some(e=>e.id===this.request)
+   if(matched||this.retake?.shot===shot&&this.retake.id===this.post.selected)this.untrack()
+   this.retake=null
+   if(!this.tracking)this.bar.hide()
+   if(shot.entries.some(e=>this.data.book?.best[e.id]?.photoId===id&&before.book?.best[e.id]?.photoId!==id))
+     this.env.night?.('nightPhoto01')
+   const scene=this.camera.view?.base?.adventure
+   if(!post)return this.guide.receipt(shot,before,this.data,scene)
    const album=stepBook(before,event)
-   const detail=this.guide.receipt(shot,before,album)
+   const detail=this.guide.receipt(shot,before,album,scene)
    return [post,detail].filter(Boolean).join('　/　')
  }
 }

@@ -2,8 +2,18 @@ import {charm} from '../trinkets/art.js'
 import {bySeason} from '../atmosphere/seasons.js'
 import {catalog,byId,slots,canUse,outfitHint,machine,remaining,dyes} from '../trinkets/catalog.js'
 import {dailySign,missingVeil,signCost,CAPSULE_COST,bonus,signs} from '../stalls/omikuji.js'
+import {handOrder,obscuringHand} from './track-hand.js'
 
-const labels={fortune:'御神签',capsule:'星轨扭蛋',snack:'祭典小吃'}
+const labels={fortune:'おみくじ処',capsule:'星軌ガチャ',snack:'甘味屋台・月見亭'}
+const rank=s=>s.id==='gentle'?'ゆる吉':s.rank
+const effects={
+ great:'落樱 · 稀有动作频率 +25%',
+ lucky_fair:'摊位与放生谢礼 +20%',
+ lucky_photo:'风物志抓拍分数 +10%',
+ medium:'滑翔更轻 · 铃圈 +20%',
+ small:'免费小吃券 ×1',
+ gentle:'喂鱼或小憩 +15 星币'
+}
 const stamp=(id)=>`<i class="lotSymbol" aria-hidden="true">${charm(id)}</i>`
 export const lotButton=(key,label,kind='',off=false)=>`<button type="button" class="lotBtn ${kind}" data-lot="${key}"${off?' disabled':''}>${label}</button>`
 const tag=(id,label,heading)=>`<span class="lotStat">${stamp(id)}<span>${label}</span><b>${heading}</b></span>`
@@ -31,13 +41,13 @@ export function mapLinks(p){
 export function ticketRow(p,air=false){
  const s=dailySign(p),spin=p.capsule?'兑扭蛋 ×'+p.capsule:'去扭蛋',eat=p.snack?'兑小吃 ×'+p.snack:'买小吃'
  const route=air?'go:':'walk:'
- return `<div class="lotTickets">${lotButton(route+'fortune',s?s.rank+' · '+s.title:'今日免费签','lotTrip')}
+ return `<div class="lotTickets">${lotButton(route+'fortune',s?rank(s)+' · '+s.title:'今日免费签','lotTrip')}
     ${lotButton(route+'capsule',spin,'lotTrip')}${lotButton(route+'snack',eat,'lotTrip')}
     ${book('配饰图鉴 '+catalog.filter(t=>p.owned.includes(t.id)).length+'/18')}${lotButton('trail','风铃道','lotTrip')}</div>`
 }
 function slip(s,p){
  return `<div class="lotPaper">
-   <div class="lotRank"><span>${s.rank}</span><b>${s.title}</b></div>
+   <div class="lotRank"><span lang="ja">${rank(s)}</span><b>${s.title}</b></div>
    <p>「${s.line}」</p><small>${status(s,p)}</small>
    <i>${p.lot.day.replaceAll('-',' · ')}　夜签</i>
  </div>`
@@ -47,7 +57,7 @@ function signPage(p,won){
  const welcome=`<div class="lotFigure">${stamp('fortune')}</div>
    <h3>今夜，抽支什么签？</h3>
    <p>点一下眼前的签筒，或按 <kbd>E</kbd> 摇签。</p>
-   <div class="lotOdds">${signs.map(t=>`<span>${t.rank} · ${t.title} <b>${t.weight}%</b></span>`).join('')}</div>`
+   <div class="lotOdds">${signs.map(t=>`<span><b>${t.weight}%</b>${rank(t)} · ${t.title}<small>${effects[t.id]}</small></span>`).join('')}</div>`
  const note=s?'每天首签免费，重抽会替换今天的运势。':'六种好签，运势持续到本地午夜。'
  const side=s?.id==='medium'?lotButton('trail','去飞风铃道'):s?.id==='lucky_photo'?lotButton('wild','打开风物志'):
    s?.id==='lucky_fair'?lotButton('range','去射靶赚星币'):s?.id==='small'?lotButton('walk:snack','步行去兑小吃'):s?.id==='gentle'&&!p.lot.tipped?lotButton('tank','去风月间'):s?.id==='great'?book('查看落樱脚印'):lotButton('walk:capsule','去扭蛋机')
@@ -92,11 +102,23 @@ function spinPage(p,won,form){
 export function lotPanel(k,p,phase,form,warning){
  const waiting=phase==='opening',won=phase==='won'
  const words=k==='fortune'?['摇签中','请等签枝落下。']:['扭蛋出仓','星星滚下来了，看看里面是什么。']
- return `<header><span>渡船夜市</span><h2>${labels[k]}</h2>${lotButton('leave','离开 <kbd>Esc</kbd>','lotPlain')}</header>
+ return `<header><span>星願夜市 · ${k==='fortune'?'今日运势签':'配饰扭蛋机'}</span><h2 lang="ja">${labels[k]}</h2>${lotButton('leave','离开 <kbd>Esc</kbd>','lotPlain')}</header>
    <div class="lotBalance">${tag('coins','星币',p.coins)}${k==='capsule'?tag('capsule','扭蛋券',p.capsule):tag('fortune','今日求签',dailySign(p)?p.lot.today:0)}</div>
    ${waiting?`<div class="lotBody lotWaiting"><div class="lotOrbit"></div><h3>${words[0]}</h3><p>${words[1]}</p></div>`:
      k==='fortune'?signPage(p,won):spinPage(p,won,form)}
    <small class="lotNote" role="status">${warning?'进度仅本页保留，请记得导出。':''}</small>`
+}
+export function revealHand(m,id){
+ const {tea,sky,env,data:p}=m,{wardrobe,water}=sky,t=byId[id]
+ if(t?.slot!=='hand'||id!==p.hand||!p.owned.includes(id)||id==='mint_cone'||!canUse(t,wardrobe.id))return
+ if(tea.busy||wardrobe.pending||sky.rod?.active||sky.snacking||m.out?.range?.active)
+   return m.tell('等手上的动作完成，再展示配饰。')
+ water.stow()
+ wardrobe.showHand(id)
+ m.leave()
+ env.close()
+ const land=env.inAir()&&id!=='glow_pinwheel'
+ env.say(land?'已选中'+t.name+'，按 B 落地展示。':'已展示'+t.name+' · 按 P 取景。',3100)
 }
 export function collectionPage(tea,current='head'){
  const p=tea.world.data.purse,form=tea.env.sky.wardrobe.id
@@ -107,8 +129,11 @@ export function collectionPage(tea,current='head'){
  const cards=part.map(t=>{
   const {id,name,slot}=t,got=p.owned.includes(id),worn=p[slot]===id,cone=id==='mint_cone'
   const from=[t.capsule?'扭蛋':'',t.from].filter(Boolean).join(' · ')
-  const hint=worn?(!canUse(t,form)?'换回对应造型可见':slot==='hand'&&(p.food.held||tea.world.data.pond.bag||tea.env.sky.water.active||tea.env.sky.wardrobe.grip!=='free')?'空手时自动展示':'已装备'):got?outfitHint(t):from
-  const control=cone?lotButton('go:snack','买一份'):got?lotButton('wear:'+id,worn?'收起':canUse(t,form)?'装备':'换装并戴上',worn?'':'lotPrimary'):
+  const blocked=worn&&slot==='hand'&&obscuringHand(tea)
+  const land=slot==='hand'&&id!=='glow_pinwheel'&&tea.env.inAir?.()
+  const hint=worn?(!canUse(t,form)?'换回对应造型可见':blocked?'暂被「'+blocked+'」遮挡':land?'已装备 · 按 B 落地展示':'已装备'):got?outfitHint(t):from
+  const control=cone?lotButton('go:snack','买一份'):blocked?
+   lotButton('reveal:'+id,land?'收起后落地看':'收起并展示','lotPrimary'):got?lotButton('wear:'+id,worn?'收起':canUse(t,form)?'装备':'换装并戴上',worn?'':'lotPrimary'):
    t.capsule?lotButton('go:capsule','去抽取','lotPlain'):id==='gold_bell_note'?lotButton('trail','去穿铃','lotPlain'):
      id==='instant_cam'?lotButton('cards','去寻景','lotPlain'):id==='sparkler_stick'?lotButton('go:snack','送小吃','lotPlain'):
      id==='sakura_step'?lotButton('go:fortune','去求签','lotPlain'):t.slot==='aura'?lotButton('wild','看风物','lotPlain'):''
@@ -118,6 +143,7 @@ export function collectionPage(tea,current='head'){
  const palette=p.lot.dyes.map(id=>lotButton('dye:'+id,(p.lot.dye===id?'✓ ':'')+dyes[id])).join('')
  return `<section class="lotCollection">
   <nav>${tabs}<b>${counts} / ${part.length}</b></nav>
+  ${group==='hand'||group==='pool'?`<div class="handOrder">展示顺序　${handOrder}　<span>暂时收起会保留小吃和鱼袋。</span></div>`:''}
   <ul data-tab="${group}">${cards}</ul>
   <footer>${palette?`<span>染色贴纸</span>${lotButton('dye:','原色')}${palette}`:`<span>${milestones(p)} · 集齐扭蛋池后可抽染色贴纸</span>`}
    ${lotButton('go:capsule','去扭蛋机','lotPrimary')}</footer></section>`

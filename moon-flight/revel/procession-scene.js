@@ -7,6 +7,7 @@ import {drawDuet,duetSprites} from './procession-duet.js'
 import {drawLamps,lampTargets} from './procession-lamps.js'
 import {drawFloat} from './procession-float.js'
 import {drawStreetLion,streetLionPose} from './procession-lion.js'
+import {crossesPortrait} from './vignette-sites.js'
 import {drawMarcher} from './procession-band.js'
 
 const {abs,max,hypot,sqrt}=Math
@@ -52,6 +53,7 @@ export function drawProcessions(g,frame){
       if(range>far||!inView(view,a.p,a.role==='float'?3.25:1.92,a.height*.5))continue
       if(range>16&&!clearSight(city,eye,add(a.p,z,1.32))&&!clearSight(city,eye,add(a.p,z,a.height-.21)))continue
       if(range<3.5&&!mirror&&withinBody(a,eye))continue
+      if(crossesPortrait(a,eye,frame.walk))continue
       const tier=quality(range,light,mirror)
       const actor=player(base,a,tier)
       if(a.role==='float')drawFloat(g,actor)

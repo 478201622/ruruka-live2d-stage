@@ -287,6 +287,7 @@ export function groundPose({time=0,phase=0,amount=0,run=0,ground=null,action=nul
  const body=put('Body',pitch,twist,lean)
  if(posture){
    body.x+=posture.lean;body.y+=posture.twist
+   body.z=posture.balanceRoll??body.z
    sink+=posture.dip/S
  }
  const root=axes(body.x,body.y,body.z)

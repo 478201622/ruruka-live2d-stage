@@ -64,7 +64,7 @@ export function chimes(enabled,speech=true){
    src.connect(master)
    voice=src;ambience()
    src.onended=()=>{if(id===ticket){src.disconnect();voice=null;silence()}}
-   if(key.startsWith('talk'))mouth=envelope(sample)
+   if(key.startsWith('talk')||key.startsWith('night'))mouth=envelope(sample)
    else caption(key)
    startAt=ctx.currentTime
    src.start()
@@ -149,21 +149,23 @@ export function chimes(enabled,speech=true){
    return currentTune=tune
  }
 
+ const quietHooks=new Set()
  function quiet(){
+   for(const fn of quietHooks)fn()
    currentTune?.cancel()
    silence();music.pause();started=false
    if(ctx?.state==='running')ctx.suspend().catch(()=>{})
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else if(ctx)unlock()})
  addEventListener('pagehide',quiet)
- return {unlock,play,speak,silence,melody,
+ return {unlock,play,speak,silence,melody,onQuiet(fn){quietHooks.add(fn);return ()=>quietHooks.delete(fn)},
    recordBus(){
      if(!enabled||!master||!ctx?.createMediaStreamDestination)return null
      const output=ctx.createMediaStreamDestination()
      master.connect(output)
      return {track:output.stream.getAudioTracks()[0],disconnect:()=>master.disconnect(output)}
    },
-   get context(){return ctx},get clip(){return clip},
+   get context(){return ctx},get output(){return master},get clip(){return clip},
    stage(n){if(n!==stageLevel){stageLevel=n;ambience()}},
    get speaking(){return !!voice},
    get talking(){return !!(mouth&&mouth[Math.floor((ctx.currentTime-startAt)*fps)])},

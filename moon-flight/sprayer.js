@@ -96,9 +96,12 @@ function impact(city,p,from){
  return {...point(from),material:'stone',nx:n[0],ny:n[1],nz:n[2]}
 }
 // Sample at least twice in each 12.5 cm voxel, including steep downward shots.
-export function advanceJet(city,p,dt,targets=[],gear=null,rack=null){
+export function advanceJet(city,p,dt,targets=[],gear=null,rack=null,encounter=null){
  const k=kits[p.kit],delta=min(k.speed*dt,p.range-p.travel)
  const steps=max(1,ceil(delta*(1+abs(p.rise)+.36)/.055))
+ // The chase validates the entire ray from the nozzle, not the last
+ // integration slice (often less than 4 cm at high frame rates).
+ const origin=encounter&&!p.gallery?xyz(p.start):null
  let last=xyz(p)
  for(let i=1;i<=steps;i++){
    const q=xyz(trajectory(p,p.travel+delta*i/steps))
@@ -111,6 +114,7 @@ export function advanceJet(city,p,dt,targets=[],gear=null,rack=null){
      const hit=rack.cross(last,q)
      if(hit)return hit
    }
+   if(origin&&encounter(origin,q))return {...point(q),material:'bubble'}
    for(const t of targets)if(dist(q,t.p)<k.r+t.r)return {...point(q),material:'bubble',actor:t.actor}
    last=q
  }
@@ -134,7 +138,7 @@ export function sprayer(g,city,sound,town){
  let active=false,held=false,tap=false,uv=[.5,.5],raise=0,ready=0,delay=0,kick=0,hand=1
  let useQueued=false,bearing=null,time=0,pending=0,aim=null,rig=null,shots=[],splashes=[],echo=null
  const actor={id:0,team:0,kit:0,shotCount:0}
- let rack=null,onSplash=null,stance=null,request=null
+ let encounter=null,guide=null,auto=false,rack=null,onSplash=null,stance=null,request=null
  const hitAt=new Map(),gear=playTools(city,town,play)
  function play(kind,item){
    if(!sound.enabled||!sound.context||document.hidden)return
@@ -161,7 +165,7 @@ export function sprayer(g,city,sound,town){
    if(!active)return
    sound.unlock()
    held=tap=true
-   uv=point||[.5,.5]
+   auto=!point;uv=point||[.5,.5]
  }
  function burst(hit,kit){
    const {actor:s,...splash}=hit
@@ -186,7 +190,7 @@ export function sprayer(g,city,sound,town){
    const audience=targets(town,f.hero)
    const board=rack?.near(f.hero.p)?rack:null
    shots=shots.filter(p=>{
-     const hit=advanceJet(city,p,dt,audience,gear,board)
+     const hit=advanceJet(city,p,dt,audience,gear,board,encounter)
      if(!hit)return true
      if(p.resolve)p.resolve(hit.rack||null)
      else if(hit.rack&&!p.gallery)onSplash?.(hit.rack)
@@ -245,7 +249,7 @@ export function sprayer(g,city,sound,town){
    if(active&&!f.photo?.landscape&&!h.gait?.action?.weight&&(h.gait||!h.recital)){
      const k=actor.kit,draw=gear.dip
      const facing=f.photo?.facing
-     if(!f.photo||!aim)aim=request?.target||stance||aimPoint(city,f.cam,h,uv,kits[k].range,innerWidth/innerHeight,raise?targets(town,h):[],rack?.near(h.p)?rack:null)
+     if(!f.photo||!aim)aim=request?.target||stance||((held||tap)&&guide?.(auto?null:uv))||aimPoint(city,f.cam,h,uv,kits[k].range,innerWidth/innerHeight,raise?targets(town,h):[],rack?.near(h.p)?rack:null)
      const level=facing?0:smooth(raise)
      const desired=level?angle(h.p,aim):h.yaw
      if(bearing==null)bearing=h.yaw
@@ -275,6 +279,7 @@ export function sprayer(g,city,sound,town){
    if(scenery)foam.draw(s,time,true)
  }
  return {equip,stow,release,trigger,prepare,draw,gear,
+   travelHit(callback,aimAt=null){encounter=callback;guide=aimAt},
    rangeBoard(plane,onHit){rack=plane;onSplash=onHit},
    rangeAim(target){stance=target;if(!target)request=null},
    rangeShot(target,resolve){

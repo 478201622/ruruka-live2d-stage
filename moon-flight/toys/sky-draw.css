@@ -1,0 +1,58 @@
+/* A transparent writing surface for the active canvas only. Nothing here
+   is sampled by the gallery, video or the bay's reflection pass. */
+#stage[data-sky-draw] #world{cursor:crosshair;touch-action:none}
+#stage[data-sky-draw] :is(#walkHud,#cityDock,#wildHud){visibility:hidden!important}
+#stage[data-sky-draw][data-moon=walk] #roamCaption{bottom:clamp(96px,13vh,119px)}
+#stage[data-sky-draw] #skyDraw:not([hidden]){
+ position:fixed;z-index:16;pointer-events:none;overflow:hidden;
+ color:#fff2d4;--sky-ink:#ffdba0;--sky-gold:#e6be84
+}
+#stage #skyDraw>svg{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ stroke-linecap:round;stroke-linejoin:round;fill:none;
+ filter:drop-shadow(0 0 5px var(--sky-ink))
+}
+#stage #skyDraw .skyGlow{stroke:var(--sky-ink);stroke-width:7;opacity:.22}
+#stage #skyDraw .skyThread{stroke:#fff7da;stroke-width:1.6}
+#stage #skyDraw .skyBeads,#stage #skyDraw .skyPen{fill:#fff3d2}
+#stage #skyDraw circle{stroke:var(--sky-ink);stroke-width:2;fill:#22142e}
+#stage #skyDraw .skyStrip{
+ display:flex;align-items:center;gap:11px;position:absolute;
+ width:max-content;max-width:calc(100% - 22px);bottom:clamp(11px,3.2%,25px);
+ left:50%;transform:translateX(-50%);padding:10px 13px 10px 17px;
+ border:1px solid #ebc88a8c;border-radius:7px;overflow:hidden;
+ background:linear-gradient(108deg,#281933df,#1d1832cc 67%,#391e35d9);
+ box-shadow:0 4px 24px #0e0b2444,inset 0 0 0 3px #1c153640,inset 0 0 0 4px #ffe2b216;
+ transition:opacity .18s;line-height:1.35;text-shadow:0 1px 4px #170e1a
+}
+#stage #skyDraw .skyStrip::before{
+ content:"";width:28px;height:30px;background:var(--sky-ink);
+ clip-path:polygon(50% 0,58% 34%,84% 18%,65% 43%,100% 50%,65% 57%,84% 82%,58% 66%,50% 100%,42% 66%,16% 82%,35% 57%,0 50%,35% 43%,16% 18%,42% 34%);
+ filter:drop-shadow(0 0 5px #fff3b080)
+}
+#stage #skyDraw .skyStrip i{
+ display:block;position:absolute;bottom:0;left:0;right:0;height:2px;
+ background:linear-gradient(90deg,#b7875d,var(--sky-ink));transform-origin:left
+}
+#stage #skyDraw .skyWords{display:grid;gap:2px;margin-right:7px}
+#stage #skyDraw .skyWords b{font:400 18px/1.2 var(--brush,serif);letter-spacing:.06em;color:var(--sky-ink)}
+#stage #skyDraw .skyWords small{font-size:12px;color:#fff2dc}
+#stage #skyDraw button{
+ flex:none;pointer-events:auto;min-width:0;height:32px;padding:0 10px;
+ font:500 13px/1.3 var(--sans,sans-serif);color:#fff1d6;
+ border:1px solid #efc58b7d;border-radius:4px;box-shadow:none;
+ background:#21183066;cursor:pointer;text-shadow:none
+}
+#stage #skyDraw button kbd{font:400 11px/1.25 Georgia,serif;color:#edc489;margin-left:3px}
+#stage #skyDraw button:is(:hover,:focus-visible){border-color:#ffde94;background:#85443769}
+#stage[data-sky-draw=drawing] #skyDraw .skyStrip{opacity:.39}
+#stage #skyDraw.narrow .skyStrip{
+ gap:7px;padding:8px 11px 10px;bottom:8px;flex-wrap:wrap;justify-content:center;text-align:center
+}
+#stage #skyDraw.narrow .skyWords{width:100%;margin:0}
+#stage #skyDraw.narrow .skyStrip::before{display:none}
+#stage #skyDraw.narrow .skyWords b{font-size:16px}
+#stage #skyDraw.narrow button{font-size:12px;height:28px}
+@media(prefers-reduced-motion:reduce){
+ #stage #skyDraw .skyStrip{transition:none}
+}

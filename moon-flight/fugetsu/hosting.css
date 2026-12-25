@@ -1,0 +1,18 @@
+.teaGuests{color:#f6e7d1;display:grid;gap:10px}
+.teaGuests :is(h3,p){margin:0}
+.teaGuests h3{font:600 21px var(--serif);letter-spacing:.04em;color:#f8d396}
+.teaGuests p{font-size:14px;line-height:1.6}
+.teaGuests summary{cursor:pointer;padding:8px 0;color:#ffe1aa;font:600 17px var(--serif)}
+.teaGuests .guestNow,.teaGuests .guestRule{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.teaGuests .guestNow{background:linear-gradient(115deg,#532e4f7d,#29224498);border-block:1px solid #d6b47887;padding:15px 17px}
+.teaGuests .guestNow h3{margin-bottom:6px}
+.teaGuests .guestRule{grid-template-columns:102px 1fr auto;border-top:1px solid #efd6b230;padding:7px 0}
+.teaGuests .guestRule b{color:#ffdbad}
+.teaGuests .guestDishes{display:flex;gap:7px;flex-wrap:wrap}
+#stage .guestDishes button{display:grid;gap:4px;align-content:center;justify-items:center;color:#fceacf;background:#1618319e;
+ border:1px solid #efca8359;min-width:102px;border-radius:6px;padding:8px 9px;font-size:12px;cursor:pointer}
+#stage .guestDishes button:is(:hover,[aria-pressed=true]){background:#583643b8;border-color:#ffdc91}
+#stage .guestDishes button[aria-pressed=true] small,.teaGuests .teaTip,.guestGift{color:#fedb93}
+.guestDishes .snackArt{width:54px;height:52px}
+.guestGift{display:block;flex:1 0 100%;line-height:1.55}
+@media(max-width:700px){.teaGuests .guestRule{grid-template-columns:80px 1fr}.teaGuests .guestRule button{grid-column:2}}

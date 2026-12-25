@@ -23,12 +23,7 @@ void main(){
   ray=F+R*xy.x+U*xy.y;
   gl_Position=vec4(p,1.,1.);
 }`
-const skyFragment=`
-in vec3 ray;
-uniform float time;
-uniform int mode;
-layout(location=0)out vec4 color;
-${noise}
+const curtain=`
 vec3 aurora(float a,float z,float layer){
   float t=time*.17+layer*3.1;
   float drift=a+.032*t;
@@ -52,7 +47,14 @@ vec3 aurora(float a,float z,float layer){
   float intensity=(.51*centre+.12*fog)*striation*haze;
   intensity*=.55+.45*sin(a*2.+.36*t+layer*1.3);
   return tone*intensity;
-}
+}`
+const skyFragment=`
+in vec3 ray;
+uniform float time;
+uniform int mode;
+layout(location=0)out vec4 color;
+${noise}
+${curtain}
 void main(){
   vec3 d=normalize(ray);
   float z=clamp(d.z,0.,1.);
@@ -143,16 +145,56 @@ void main(){
   float fade=(1.-smoothstep(49.,86.,distanceToEye))*(1.-smoothstep(.21,.72,bank.r));
   color=vec4((tint*life+vec3(.0,.023,.081))*fade,0.);
 }`
-export function blueTears(g,shore){
- const {p,u}=shader(g,waterVertex,waterFragment)
+// Use the same two folds as the dome, sampled along reflected view rays.
+// A long swell and shorter capillary waves break the colours into strands.
+// The existing mirrored sky supplies the smooth, low-frequency reflection.
+const auroraFragment=`
+in vec3 pos;
+uniform float time;
+uniform sampler2D shore;
+uniform vec3 eye;
+layout(location=0)out vec4 color;
+${noise}
+${curtain}
+void main(){
+  vec2 p=pos.xy;
+  vec3 ray=pos-eye;
+  float d=length(ray);
+  if(d>124.)discard;
+  vec3 bank=texture(shore,(p+vec2(192.,152.))/vec2(384.,432.)).rgb;
+  if(bank.r>.7)discard;
+  float t=.39*time;
+  float n=field(.43*p+vec2(t,-.48*t));
+  float grain=field(p*vec2(2.15,6.6)-vec2(t*1.47,t*.81));
+  float swell=sin(p.x*1.32+p.y*3.52+3.1*n-1.51*t);
+  float micro=sin(p.y*13.27-p.x*6.61+6.3*grain+3.1*t);
+  float crest=.53*swell+.47*micro;
+  vec3 r=ray/max(d,.0001);
+  float z=clamp(-r.z+.051*crest+.136*(n-.5),.016,.98);
+  float a=atan(r.y,r.x)+.029*(grain-.5);
+  vec3 tint=aurora(a,z,0.)+.96*aurora(a,z,1.);
+  float lateral=sin(a*4.+z*13.+1.9*n-.46*t);
+  vec3 haze=mix(vec3(.022,.48,.39),vec3(.35,.119,.68),.5+.5*lateral);
+  float broad=smoothstep(-.47,.89,sin(z*24.+sin(a*8.)*1.94+1.4*n+.68*t));
+  float broken=.22+.74*pow(max(.0,.5+.5*crest),2.1)+.61*grain;
+  float edge=(1.-smoothstep(.17,.69,bank.r))*(1.-smoothstep(73.,124.,d));
+  float fade=edge*smoothstep(.008,.06,-r.z)*(1.-smoothstep(.74,.98,z));
+  color=vec4((tint*.67+haze*(.031+.096*broad))*broken*fade,0.);
+}`
+
+function harbourFilm(g,shore,fragment){
+ const {p,u}=shader(g,waterVertex,fragment)
  return (s,time,hero)=>{
    g.useProgram(p)
    g.uniformMatrix4fv(u.vp,false,s.VP)
    g.uniform1f(u.time,time)
-   g.uniform3fv(u.eye,s.eye);g.uniform3fv(u.hero,hero)
+   g.uniform3fv(u.eye,s.eye)
+   if(u.hero)g.uniform3fv(u.hero,hero)
    g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,shore)
    g.uniform1i(u.shore,3)
    g.drawArrays(g.TRIANGLES,0,3)
    g.activeTexture(g.TEXTURE0)
  }
 }
+export const blueTears=(g,shore)=>harbourFilm(g,shore,waterFragment)
+export const auroraWater=(g,shore)=>harbourFilm(g,shore,auroraFragment)

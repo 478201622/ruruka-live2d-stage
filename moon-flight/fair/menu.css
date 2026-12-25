@@ -123,6 +123,17 @@ p.storage{margin:16px 0 0;color:#cdbfc3;text-align:center;font-size:13px}
  --icon:3;--binding:#362343;--cloth:#15142a;
  width:min(94vw,142vh,1420px);padding:clamp(18px,min(2.4vw,3.1vh),38px)
 }
+#streetGo{
+ display:inline-flex;align-items:center;gap:.7em;margin-left:auto;white-space:nowrap;
+ background:linear-gradient(115deg,#2b3a53,#472e45);color:#ffe0a4;
+ border:1px solid #dfb77391;box-shadow:inset 0 0 0 3px #1918308a,inset 0 0 0 4px #ffe2a629;
+ border-radius:4px;font:600 16px/1.5 var(--serif);letter-spacing:.05em;padding:7px 13px
+}
+#streetGo small{font:12px/1.5 "Microsoft YaHei",sans-serif;color:#f0e2da;letter-spacing:.04em}
+#streetGo:hover{border-color:#ffe4ae;background:#543348}
+#streetGo i{font-size:15px}
+@media(max-width:980px){#streetGo small{display:none}}
+@media(max-width:550px){#streetGo{font-size:13px;padding:5px 8px}#streetGo i{display:none}}
 #nightBalance{margin-left:auto;margin-right:1.7em;color:var(--gold);font:14px/1.5 var(--serif)}
 #gamesList{display:grid;gap:clamp(10px,2.6vh,25px) 1.6vw;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(12px,2.8vh,30px)}
 #gamesList a{min-width:0;position:relative;display:flex;align-items:center;flex-direction:column;gap:clamp(5px,1.1vh,13px)}

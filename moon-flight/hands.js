@@ -61,6 +61,9 @@ const vert=[
  'uniform float reach;',
  'uniform ivec3 armParts;',
  'uniform vec3 skirt;',
+ 'uniform float seated;',
+ 'uniform vec4 bench;',
+ 'uniform vec2 seatForward;',
  'uniform ivec3 faceParts;',
  'uniform vec4 drape;',
  'uniform vec3 trail;',
@@ -88,6 +91,26 @@ const vert=[
  '  if(cloth)weight=skirt.z;',
  '  vec4 local=vec4(coord+closed*weight,1.);',
  '  vec3 normal=cloth?norm+reachNormal*weight:norm+reachNormal*reach;',
+ // The skirt, petals and train share a waist origin. Rest the front folds
+ // across the thighs and let the long train fall behind the seat edge.
+ '  if(cloth&&seated>0.){',
+ '    vec3 p=local.xyz/.00192;',
+ '    float down=max(0.,-p.y);',
+ '    float front=smoothstep(-48.,86.,p.z);',
+ '    float sweep=smoothstep(17.,146.,down);',
+ '    float rear=(1.-front)*smoothstep(22.,146.,down);',
+ '    p.z+=front*.56*max(0.,down-14.)-rear*max(0.,p.z+186.)*.94;',
+ '    p.z-=max(0.,p.z-224.)*.83;',
+ '    float lap=smoothstep(-24.,127.,p.z);',
+ '    float edge=smoothstep(191.,241.,p.z);',
+ '    float support=(1.-smoothstep(126.,181.,-p.z))*(1.-.54*edge);',
+ '    float floorY=mix(-111.,-40.,lap)-.18*max(0.,abs(p.x)-45.);',
+ '    p.y+=support*max(0.,floorY-p.y)*.95;',
+ '    local.xyz=mix(local.xyz,p*.00192,seated);',
+ '    float angle=seated*sweep*(.65*rear-.81*front)*(1.-edge);',
+ '    float a=cos(angle),b=sin(angle);',
+ '    normal.yz=mat2(a,b,-b,a)*normal.yz;',
+ '  }',
  '  if(j==faceParts.z&&smile>0.){',
  '    float edge=smoothstep(.001,.011,abs(local.x));',
  '    local.y+=.0022*smile*edge;local.x*=1.+.145*smile;',
@@ -107,6 +130,22 @@ const vert=[
   '  }',
  '  vec4 w=g*local;',
  '  N=normalize(mat3(g)*normal);',
+ // Below the shoulder line let the loose curls flow over the back edge.
+ // During the approach the moving fabric can also rest on the cushion.
+ '  if(bench.w>0. && (cloth||j==int(drape.x))){',
+ '    vec2 across=vec2(seatForward.y,-seatForward.x);',
+ '    vec2 delta=w.xy-bench.xy;',
+ '    float x=dot(delta,across),z=dot(delta,seatForward);',
+ '    float drop=bench.z+.014-w.z;',
+ '    if(j==int(drape.x)){',
+ '      float pull=smoothstep(-.314,-.018,drop)*smoothstep(.06,.77,seated);',
+ '      z=mix(z,z*.52-.302,pull);',
+ '      w.xy=bench.xy+x*across+z*seatForward;',
+ '    }',
+ '    float support=smoothstep(-.064,.005,min(bench.w-abs(x),.215-abs(z)));',
+ '    w.z+=support*.5*(drop+sqrt(drop*drop+.00029));',
+ '    N=normalize(mix(N,vec3(0.,0.,1.),.42*support*smoothstep(-.01,.045,drop)));',
+ '  }',
  '  kind=style.x;base=paint.rgb;fiber=paint.a;',
  // Work in the original drawing units after blinking and lip motion. Match
  // the painted surfaces, ear and stud exactly. Leave hair and neck at rest.
@@ -488,6 +527,12 @@ function pilotDraw(g,data){
    const {pose:channels,reach}=live||o.flightTake||flightPose(o)
    g.uniform1f(u.reach,reach)
    g.uniform3f(u.skirt,skirt,skirtEnd,live?.hem||0)
+    g.uniform1f(u.seated,live?.seated||0)
+    const bench=live?.bench
+    if(bench){
+      g.uniform4f(u.bench,...bench.top,bench.width)
+      g.uniform2f(u.seatForward,Math.sin(bench.yaw*rad),Math.cos(bench.yaw*rad))
+    }else g.uniform4f(u.bench,0,0,0,0)
    g.uniform3i(u.armParts,indices.get('06a_arm_L'),indices.get('06b_arm_R'),indices.get('05_upper_bodice'))
    const blink=clamp(Math.max(o.blink||0,live?live.blink:still||o.flightLoop?0:1.23-Math.abs((time+1.3)%4.15-2.12)*10.4),0,1)
    g.uniform1f(u.blink,blink)

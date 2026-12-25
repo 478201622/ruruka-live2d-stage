@@ -9,9 +9,15 @@ import {freshWeather,checkWeather,observeWeather,wishWeather} from '../atmospher
 import {checkBook,emptyBook,stepBook,validShot} from '../photo/book.js'
 import {prizeSlots,collect,slots} from '../trinkets/catalog.js'
 
+import {checkParlor,emptyParlor} from '../fugetsu/hosting.js'
+import {emptyVignettes,checkVignettes,claimVignette} from '../social/vignettes.js'
+import {emptySetpieces,checkSetpieces,settleSetpiece} from '../play/chase-book.js'
+import {emptyBoats,checkBoats,stepBoats} from '../social/boats.js'
+import {freshOutdoors,checkOutdoors,stepOutdoors} from '../toys/outdoors.js'
+
 export {prizeSlots}
 export const riverThanks={gold:18,sakura:28,ink:34,koi:55,moon:85,star:130,mirror:130}
-export const emptyPurse=()=>({v:1,coins:120,snack:1,capsule:0,owned:[],head:'',hand:'',aura:'',lot:emptyLot(),food:emptyFood(),book:emptyBook(),weather:freshWeather(),season:defaultSeason,cards:freshCards(),rounds:0,ticket:null})
+export const emptyPurse=()=>({v:1,coins:120,snack:1,capsule:0,owned:[],head:'',hand:'',aura:'',lot:emptyLot(),food:emptyFood(),book:emptyBook(),weather:freshWeather(),season:defaultSeason,cards:freshCards(),outdoor:freshOutdoors(),boats:emptyBoats(),parlor:emptyParlor(),setpieces:emptySetpieces(),vignettes:emptyVignettes(),rounds:0,ticket:null})
 const fail=()=>{throw Error('夜市星币或射靶记录有误，已保留当前世界')}
 const whole=n=>Number.isSafeInteger(n)&&n>=0
 function ids(list){
@@ -37,7 +43,8 @@ export function checkPurse(raw){
    if(id!==''&&(!owned.includes(id)||prizeSlots[id]!==slot))fail()
  if(hand==='mint_cone')fail()
  const lot=checkLot(raw.lot,owned),food=checkFood(raw.food)
- const p={v:1,coins,snack,capsule,owned,head,hand,aura,lot,food,book:checkBook(raw.book),weather:checkWeather(raw.weather),season:checkSeason(raw.season),cards:checkCards(raw.cards),rounds,ticket:null}
+ const setpieces=checkSetpieces(raw.setpieces)
+ const p={v:1,coins,snack,capsule,owned,head,hand,aura,lot,food,book:checkBook(raw.book),weather:checkWeather(raw.weather),season:checkSeason(raw.season),cards:checkCards(raw.cards),outdoor:checkOutdoors(raw.outdoor),boats:checkBoats(raw.boats),setpieces,parlor:checkParlor(raw.parlor,food,!!setpieces.done.whale),vignettes:checkVignettes(raw.vignettes),rounds,ticket:null}
  if(ticket!==null){
    if(!Array.isArray(ticket?.log)||!ticket.log.length||ticket.log.length>=RANGE_SHOTS)fail()
    const before=ids(ticket.before)
@@ -57,6 +64,16 @@ export function stepPurse(p,ev){
  return next!==p&&ev.sky?observeWeather(next,ev.sky):next
 }
 function apply(p,ev){
+ if(ev.op==='setpiece')return settleSetpiece(p,ev)
+ if(ev.op==='vignette'){
+   const win=claimVignette(p.vignettes,ev)
+   if(!win)return p
+   const {vignettes,reward:{coins,snack,feed,ripple}}=win
+   const next={...p,vignettes,coins:p.coins+coins,snack:p.snack+snack,parlor:{...p.parlor,feed:p.parlor.feed+feed}}
+   if(![next.coins,next.snack,next.parlor.feed].every(whole))return p
+   return ripple?collect(next,'tear_ripple'):next
+ }
+ if(ev.op==='boats')return stepBoats(p,ev)
  if(ev.op==='season')return setSeason(p,ev.id)
  if(ev.op==='weather')return wishWeather(p,ev)
  if(ev.op==='swap')return swapCard(p,ev)
@@ -64,10 +81,7 @@ function apply(p,ev){
    const book=stepBook(p,ev)
    return ev.post?stampCard(book,ev.post,ev.shot?.photoId):book
  }
- if(ev.op==='trail'){
-   if(ev.passed!==8||p.owned.includes('gold_bell_note'))return p
-   return {...collect(p,'gold_bell_note'),coins:p.coins+32}
- }
+ if(['trail','tide','sand'].includes(ev.op))return stepOutdoors(p,ev)
  if(ev.op==='sign')return drawSign(p,ev)
  if(ev.op==='spin')return spin(p,ev)
  if(ev.op==='dye'){

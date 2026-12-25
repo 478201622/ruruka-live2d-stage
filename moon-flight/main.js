@@ -51,6 +51,7 @@ export async function start(stage,progress){
  const ui=airControls({stage,canvas,pilot,sound,active:()=>free&&!trip.active&&!modal.open,
    dispatch:(name,x,y)=>{
      if(name==='tap'){
+       if(trip.adventures.active)return
        if(trip.tools.tap(x,y))return
        if(touchesPilot(sky.view,f?.hero,x,y))command('greet')
      }else command(name)
@@ -80,7 +81,9 @@ export async function start(stage,progress){
  }
  function fly(dt){
    const updraft=trip.market.sign==='medium'
-   pilot.tick(dt,{...ui.input(),boost:sky.water.gear.boost,daily:sky.wardrobe.id==='daily',updraft})
+   const stick={...trip.trail.input(ui.input()),boost:sky.water.gear.boost,daily:sky.wardrobe.id==='daily',updraft}
+   pilot.tick(dt,trip.adventures.input(dt,stick))
+   trip.adventures.tick(dt,true)
    trip.trail.advance(dt,updraft)
    if(pilot.arrived){
      const landing=pilot.arrived
@@ -99,10 +102,12 @@ export async function start(stage,progress){
    }
    f=pilot.frame(grip,innerWidth/innerHeight,sky.water.active)
    react(pilot.time,!!pilot.action||pilot.speed>1.5)
+   trip.adventures.decorate(f,pilot.time)
    cam=f.cam
    trip.market.environment(pilot.p,true)
    sky.render(f,pilot.time)
    ui.update(sky.locationTitle(pilot.p))
+   trip.adventures.render()
    const wind=Math.round(Math.min(.76,pilot.speed/21)*16)/16
    if(wind!==lastWind){sound.air(wind);lastWind=wind}
  }
@@ -233,6 +238,7 @@ export async function start(stage,progress){
        return trip.panel(key,ui.action)
      }
      if(key==='walk'){
+       if(trip.adventures.active)return trip.adventures.dock()
        if(new URLSearchParams(location.search).get('walk')==='1'&&trip.direct){
          trip.enter(0);return
        }

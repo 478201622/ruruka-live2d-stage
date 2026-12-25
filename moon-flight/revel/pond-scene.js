@@ -17,12 +17,12 @@ export function pondScene(city,street){
       if(!fish.some(f=>f.id===q.fish.id))delete effects[key]
     }
   }
-  function pulse(kind,frame,fish,path){
+  function pulse(kind,frame,fish,path,bubbles=''){
     if(!Object.hasOwn(seconds,kind)||frame?.photo)return null
     const group=kind==='release'||kind==='call'?snapshot.river:snapshot.tank
     const target=kind==='call'&&!fish?group.findLast(f=>!f.called)||group.at(-1):last(group,fish)
     if(!target)return null
-    const q={fish:target,start:street.time}
+    const q={fish:target,start:street.time,bubbles}
     if(kind==='call'){
       // Anchor the encounter in the world on arrival. The player can orbit
       // the pair, including from the other side, without moving the lantern.

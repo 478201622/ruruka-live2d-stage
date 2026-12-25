@@ -1,0 +1,117 @@
+/* A folded letter at street level. The scene stays clear during a run. */
+#nightPage[data-tab=adventures]{
+ width:min(1084px,95vw);max-height:94dvh;
+ background:radial-gradient(ellipse at 10% -14%,#3342628f,transparent 53%),linear-gradient(146deg,#1e243df9,#10172cfb 75%);
+ border:1px solid #c39d69;box-shadow:0 18px 100px #0205159e,inset 0 0 0 4px #151a2e,inset 0 0 0 5px #d7b27354;
+}
+#nightPage[data-tab=adventures]::backdrop{background:#070d20a6}
+.letters{color:#fff0d7}
+.letters .meetNote{font-size:14px;line-height:1.65;letter-spacing:.02em;margin:0 0 14px;color:#d7d8eb}
+.letterGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.routeLetter{
+ position:relative;display:flex;flex-direction:column;gap:9px;overflow:hidden;
+ border-radius:6px;border:1px solid #cca5628f;box-shadow:inset 0 0 0 3px #17213b,inset 0 0 0 4px #dbc19030;
+ padding:15px 17px;background:radial-gradient(ellipse at 12% 18%,#55435a61,transparent 75%),linear-gradient(145deg,#29335180,#131d36);
+}
+.routeSeal{position:absolute;right:9px;top:42px;width:69px;color:#ffd998;opacity:.22;pointer-events:none;transform:rotate(-9deg)}
+.routeLetter[data-cleared] .routeSeal{opacity:.58}
+.routeLetter:hover .routeSeal{opacity:.68}
+.routeLetter[data-letter=crane] .routeSeal{width:53px;top:46px}
+.routeLetter[data-letter=crane] h3{font-size:clamp(17px,1.36vw,19.5px)}
+@media(max-width:1079px){.routeLetter[data-letter=crane] .routeSeal{opacity:.13}}
+@media(max-width:1100px){.routeSeal{width:55px;opacity:.12}.routeLetter[data-cleared] .routeSeal{opacity:.32}}
+@media(max-height:775px){.routeSeal{width:52px;top:42px}}
+.routeLetter:is(:hover,:focus-within){border-color:#f0cc85;background-color:#4956804a}
+.routeLetter header,.inviter,.routeLetter footer,.journeyLink{position:relative;display:flex;align-items:center;gap:8px;text-align:left}
+.routeLetter header{inset:auto;padding:0;font-size:12px;line-height:1.5;color:#dfcee0}
+.routeLetter header i{color:#efd196;font:italic 18px Georgia,serif}
+.routeLetter header small{font:inherit}
+.routeLetter header em{font:inherit;color:#f2d59d;margin-left:auto;white-space:nowrap}
+.routeLetter[data-cleared] header i{border-bottom:1px solid #ffd892}
+.inviter{gap:14px;margin-top:3px}
+.inviter figure,.actNote figure{
+ padding:0;margin:0;position:relative;flex:none;width:61px;aspect-ratio:1;background:radial-gradient(#75667c,#3a3856);
+ border:1px solid #f6c579be;box-shadow:0 0 0 3px #bb947525,0 0 0 4px #ffdc9219;border-radius:50%;overflow:hidden;
+}
+.inviter figure img,.actNote figure img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;transform:scale(1.48);transform-origin:50% 7%}
+.inviter h3{font:600 clamp(17px,1.45vw,21px)/1.38 "Noto Serif SC","Songti SC",SimSun,serif;letter-spacing:.035em;color:#ffe8b0;margin:3px 0 0}
+.inviter small{color:#d7cbde;font-size:13px}
+.routeLetter p{margin:1px 0 0;font:14px/1.55 "Microsoft YaHei",sans-serif;text-wrap:balance}
+.routeLetter .returnGift{margin-top:auto;font-size:13px;line-height:1.6;color:#e1c29b}
+.routeLetter footer{position:static;inset:auto;gap:6px;flex-wrap:wrap;border-top:1px solid #eab6742d;padding-top:10px}
+#nightPage .routeLetter button,#invitation button,.streetsPage .journeyLink{
+ min-height:34px;border-radius:4px;border:1px solid #d4b28675;color:#ffeac5;
+ font:500 14px/1.35 "Microsoft YaHei",sans-serif;letter-spacing:.035em;
+ padding:7px 12px;cursor:pointer;background:linear-gradient(#3b4261af,#1a2642ad);
+ transition:border-color .15s,background-color .15s;touch-action:manipulation
+}
+#nightPage .routeLetter button{font-size:13px;padding:6px 10px}
+#nightPage .routeLetter button.isMain,#invitation button.isMain{
+ background:linear-gradient(115deg,#ffebbc,#ebc281);border-color:#ffdf9c;
+ box-shadow:inset 0 0 0 2px #fff1d14a,inset 0 0 0 3px #78532b40;
+ color:#39253a;font-weight:700;
+}
+#nightPage .routeLetter button:hover,#invitation button:enabled:hover,.streetsPage .journeyLink:hover{border-color:#ffe2a3;filter:brightness(1.1)}
+.streetsPage .journeyLink{width:100%;justify-content:space-between;margin:0 0 10px;min-height:44px;padding-inline:16px;gap:6px}
+.streetsPage .journeyLink span{font-size:13px;color:#d3daeb}
+#invitation{position:fixed;inset:0;z-index:9;pointer-events:none;user-select:none;color:#fff4dc;--rim:#eec685}
+#invitation[hidden],#invitation [hidden],#stage:is([data-moon=photo],:has(#nightPage[open])) #invitation{display:none}
+#stage[data-invitation] :is(#walkHud>:not(.moonBar),.moonBar .nearLeft,.nearRight>[data-night]:not([data-night=photo],[data-night=sound]),.nearRight [data-fu],#cityJoin,[data-city=programme],[data-city=extras],#airDeck,.airJumps,.airTitle,#airActions,#airNav,#airTools [data-air=guide],#airTools [data-air=bag],#walkShortcuts,#pondGuide,#strollGuide){display:none!important}
+#stage[data-invitation] :is(.airBar,.moonBar){justify-content:flex-end}
+#stage[data-invitation] #cityDock{pointer-events:none}
+#stage[data-invitation] #cityDock button{pointer-events:auto}
+#stage[data-invitation] #nightLine{bottom:calc(112px + env(safe-area-inset-bottom));max-width:min(680px,70vw);border-radius:5px}
+#stage[data-invitation]:has(.actBar[hidden]) #nightLine{bottom:auto;top:65px}
+@media(min-width:901px){
+ #stage[data-invitation=tea]:has(#invitation[data-phase=done]) #nightLine{
+   top:clamp(14px,2.4vh,30px);left:clamp(14px,1.75vw,40px);max-width:39vw;
+   transform:none;text-align:left
+ }
+}
+#invitation button{pointer-events:auto;touch-action:none;white-space:nowrap;font-size:14px}
+#invitation button:disabled{cursor:default;opacity:.65}
+#invitation button:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}
+#invitation kbd{font-size:12px;border-radius:3px;border:1px solid #4f384b61;padding:1px 4px;margin-right:6px}
+#invitation.following button[data-trip=follow]{background:linear-gradient(115deg,#e9f6ee,#82d4bb);border-color:#b2f5de}
+.actBar,.actNote{
+ position:absolute;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:19px;max-width:93vw;width:max-content;
+ border-radius:5px;border:1px solid #ebc58eaa;padding:12px 19px;
+ background:linear-gradient(108deg,#202239f5,#142139ed 68%,#1a1932f4);
+ box-shadow:0 4px 24px #0710244d,inset 0 0 0 3px #10152d,inset 0 0 0 4px #e7bd7e3a;
+}
+.actBar::after,.actBar::before,.actNote::after,.actNote::before{
+ content:'';position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);
+ background:#e6c589;box-shadow:0 0 0 2px #2c2843,0 0 0 3px #e3c48888;left:0
+}
+.actBar::after,.actNote::after{left:100%}
+.actHead,.actText,.actNote>div{display:grid;gap:4px}
+.actHead{padding-right:16px;border-right:1px solid #c8a46c54;color:#efcd91;white-space:nowrap}
+.actHead span,.actNote b{font:600 16px/1.45 "Noto Serif SC",SimSun,serif;letter-spacing:.06em}
+.actHead em{font:italic 14px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+.actText strong{font-size:16px;font-weight:600}
+#invitation small{font-size:13px;color:#dfdce8;line-height:1.5}
+#invitation nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+#invitation .actNote{width:min(680px,89vw);padding:19px 25px;align-items:flex-start;gap:20px}
+.actNote figure{width:68px;margin-top:5px}
+@media(prefers-reduced-motion:no-preference){
+ #invitation[data-phase=done] .actNote{animation:presentLetter .4s ease-out both}
+ #invitation:is([data-route=hat],[data-route=crane])[data-phase=done] .actNote{animation-delay:.38s}
+ @keyframes presentLetter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+}
+.actNote>div{flex:1}
+.actNote p{margin:3px 0;font-size:16px;line-height:1.58;text-wrap:pretty}
+.actNote b,.actNote b+small{color:#f1ca8b}
+#invitation .actNote nav{justify-content:flex-start;margin-top:8px}
+.actMark{position:absolute;left:0;top:0;filter:drop-shadow(0 1px 3px #351111);color:#ffedb9}
+.actMark svg{position:absolute;width:48px;height:48px;left:-24px;top:-24px;filter:drop-shadow(0 0 5px #ffd388)}
+.actMark.aim{color:#fff7de}
+.actMark.aim svg{width:64px;height:64px;left:-32px;top:-32px}
+.actMark.aim svg path:last-child,.actMark.offscreen svg{display:none}
+.actMark.aim svg path:nth-child(2){opacity:.74}
+.actMark.offscreen::before{content:'';position:absolute;left:-11px;top:-11px;width:22px;height:22px;transform:rotate(var(--way));background:#ffe9a9;clip-path:polygon(0 0,100% 50%,0 100%,31% 50%)}
+.actMark small{position:absolute;top:29px;left:0;transform:translateX(-50%);border-radius:9px;background:#141f38bd;color:#fff!important;padding:0 8px;white-space:nowrap}
+.actFeedback{position:absolute;left:50%;top:15%;transform:translateX(-50%);padding:8px 20px;color:#ffdaa0;letter-spacing:.08em;font-size:16px;border-block:1px solid #ffdb9e66;background:linear-gradient(90deg,transparent,#162040df 18%,#162040df 82%,transparent)}
+@media(max-height:775px){.routeLetter{padding:12px 15px;gap:6px}.inviter figure{width:50px}.letters .meetNote{margin-bottom:9px}.letterGrid{gap:9px}}
+@media(max-width:1010px){.letterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.actHead{display:none}.actBar{gap:10px}}
+@media(max-width:725px){.letterGrid{grid-template-columns:1fr}.actBar{width:88vw;flex-wrap:wrap;justify-content:center}.actNote figure{display:none}#invitation nav{gap:5px}#stage[data-invitation] #nightLine{bottom:153px}.actBar,.actNote{bottom:12px}}

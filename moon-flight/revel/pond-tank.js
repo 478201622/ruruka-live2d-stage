@@ -161,7 +161,10 @@ export function drawTank(g,state,t,low,tempo,bell=false){
   }
   g.flush(0)
   glass(g,at,t,low)
-  for(const [i,q] of swimmers.entries())wake(g,q,t+i*.389,q.size,sites.tank.aim[2]+water)
+  for(const [i,q] of swimmers.entries()){
+    const extra=feed?.bubbles==='all'||feed?.bubbles===pond.tank[i].species
+    wake(g,q,t+i*.389,q.size,sites.tank.aim[2]+water,undefined,extra)
+  }
   g.flush(2)
   if(feed||home){
     const a=(feed||home).age

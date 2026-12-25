@@ -6,6 +6,12 @@ import {attitude,gait} from './routines.js'
 import {walkPose} from './stride.js'
 import {residentsAt} from './residents.js'
 import {guestDisplay} from './guest-display.js'
+import {CompanionWalk} from './social/companion-walk.js'
+import {pairPortrait,bySeat} from './social/companion-photo.js'
+import {companionPose,companionArt} from './social/companion-pose.js'
+import {TeaAttractor} from './fugetsu/attractor.js'
+import {visitorCue} from './fugetsu/attractor-poses.js'
+import {createAdventureCast,adventurePose} from './motion/climb-guests.js'
 import {clamp,dist,flat,rad} from './sim.js'
 
 const vert=`
@@ -83,9 +89,9 @@ export function scenery(g,world,city){
    const item=cache.get(key)
    if(item){item.actor.dispose();g.deleteTexture(item.texture);cache.delete(key)}
  }
- function upload(m){
+ function upload(m,sheet=m.actor.canvas){
    g.bindTexture(g.TEXTURE_2D,m.texture)
-   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,m.actor.canvas)
+   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,sheet)
  }
  async function prepare(i){
    const cur=cache.get(i.id)
@@ -112,7 +118,7 @@ export function scenery(g,world,city){
  }
  const cast=key=>builtin(key,city)
  const arrivals=new Map()
- let walkers=[],locals=[],lastPlace=null,preview=null
+ let walkers=[],locals=[],lastPlace=null,lastGuest=null,preview=null
  function stopPreview(){
    preview?.dispose?.()
    preview=null
@@ -130,8 +136,26 @@ export function scenery(g,world,city){
    preview.start(at,stride,route,reset)
    return preview.actor
  }
- const company=()=>[...roster,...locals.map(m=>m.actor)]
+ const companion=new CompanionWalk()
+ companion.compose=f=>{
+   if(f.base?.adventure?.site||f.base?.climb)return
+   return attractor.request?attractor.compose(f):pairPortrait(companion,f)
+ }
+ function company(walking=true){
+   const rest=[...roster,...locals.map(m=>m.actor)]
+   if(walking&&attractor.actor)rest.push(attractor.actor)
+   return walking&&companion.actor?[...rest.filter(i=>!companion.matches(i)),companion.actor]:rest
+ }
+ function follow(w,i){
+   const old=companion.actor
+   if(i&&!companion.join(w,i,roster.find(a=>a.role==='keeper')?.model))return false
+   if(!i)companion.leave()
+   locate(w,true)
+   if(old&&!company().some(a=>a.id===old.id))release(old.id)
+   return true
+ }
  const ready=i=>!!cache.get(i.id)&&!cache.get(i.id).failed
+ const adventure=createAdventureCast({load:prepare,ready,release})
  function welcome(i){
    if(ready(i))return Promise.resolve(true)
    if(!arrivals.has(i.id)){
@@ -140,28 +164,35 @@ export function scenery(g,world,city){
        return false
      }).finally(()=>{
        arrivals.delete(i.id)
-       if(!locals.some(m=>m.actor.id===i.id)&&!roster.some(a=>a.id===i.id)&&draft?.id!==i.id)release(i.id)
+       if(!company().some(a=>a.id===i.id)&&draft?.id!==i.id)release(i.id)
      })
      arrivals.set(i.id,loading)
    }
    return arrivals.get(i.id)
  }
+ const attractor=new TeaAttractor(world,{ready,welcome,release,company:()=>[
+   ...roster,...(companion.actor?[companion.actor]:[]),...(stay.actor?[stay.actor]:[])
+ ]})
  // The player sees only one incarnation of each resident. The two meeting
  // points for a travelling resident are farther apart than the loading rings.
  function locate(w,reset=false){
    if(draft)return
    stay.locate(w,reset)
-   if(!reset&&lastPlace&&flat(lastPlace,w.p)<2)return
+   if(companion.actor)companion.locate(w,company().filter(a=>!a.companion))
+   // Entering the room can replace a nearby patrol without a two-metre step.
+   if(!reset&&lastPlace&&lastGuest===attractor.actor&&flat(lastPlace,w.p)<2)return
+   lastGuest=attractor.actor
    lastPlace=w.p.slice()
    const host=roster.find(i=>i.role==='keeper'),keeper=host.model
    if(keeper&&flat(w.p,pos(host))<32&&!ready(host))welcome(host)
    const next=[]
    for(const i of residentsAt(w.city||city,w.list,w.p,keeper,world.data.journey)){
+     if(companion.matches(i)||attractor.actor?.model===i.model)continue
      const prior=locals.find(m=>m.actor.id===i.id&&m.actor.site===i.site)
      if(flat(w.p,pos(i))>(prior?23.5:19.5))continue
      next.push(prior&&!reset?prior:activity(w.city||city,i))
    }
-   for(const m of locals)if(!next.some(n=>n.actor.id===m.actor.id))release(m.actor.id)
+   for(const m of locals)if(!companion.matches(m.actor)&&!next.some(n=>n.actor.id===m.actor.id))release(m.actor.id)
    locals=next
    for(const m of locals)if(!ready(m.actor))welcome(m.actor)
  }
@@ -177,7 +208,7 @@ export function scenery(g,world,city){
      all.push(stay.actor)
    }
    for(const m of [...walkers,...locals]){
-     if(flat(w.p,m.home)>26)continue
+     if(companion.matches(m.actor)||flat(w.p,m.home)>26)continue
      const i=m.actor
      // Arrival takes precedence over wandering while a model is still loading.
      if(i.model&&!ready(i))continue
@@ -185,6 +216,7 @@ export function scenery(g,world,city){
      const hold=cue?.id===i.id||target?.id==='npc.'+i.id||target?.invitation&&target.id===i.site
      m.step(dt,w.p,hold,all)
    }
+   if(companion.actor)companion.step(w,dt,cue?.id===companion.actor.id,all.filter(a=>!a.companion))
  }
  async function sync(force=false,invite=false){
    if(invite&&preview?.actor.body3D){
@@ -194,7 +226,10 @@ export function scenery(g,world,city){
      stay.clear()
      stopPreview()
    }
-   draft=null;warn='';cue=null;lastPlace=null
+   draft=null;warn='';cue=null;lastPlace=null;lastGuest=null
+   companion.leave()
+   attractor.clear()
+   adventure.clear()
    const items=world.data.items.filter(i=>i.role!=='reserve')
    if(!items.some(i=>i.role==='keeper'))items.unshift(cast(world.data.keeper))
    walkers=[];locals=[]
@@ -213,10 +248,10 @@ export function scenery(g,world,city){
  function speak(i,type,portrait){
    cue={id:i.id,type,began:performance.now(),portrait}
    if(i.body3D)stay.react(type)
-   else cache.get(i.id)?.actor.motion?.(type)
+   else if(!i.rareGuest)cache.get(i.id)?.actor.motion?.(type)
  }
- function visible(){
-   if(!draft)return company()
+ function visible(walking=true){
+   if(!draft)return company(walking)
    if(draft.model)return [preview?.actor||draft]
    return [...company().filter(i=>i.id!==draft.id&&(draft.role!=='keeper'||i.role!=='keeper')),preview?.actor||draft]
  }
@@ -229,13 +264,23 @@ export function scenery(g,world,city){
  }
  function draw(s,f,t){
    if(draft&&preview?.draw)return preview.draw(s,f)
-   if(!draft&&f.walk)stay.draw(s,f)
+   if(!draft&&f.walk&&!f.climb&&!f.adventure?.site)stay.draw(s,f)
+   const figures=draft?visible(!!f.walk):adventure.visible(visible(!!f.walk),f)
    if(!cache.size)return
    g.useProgram(p);g.uniformMatrix4fv(u.vp,false,s.VP)
    g.activeTexture(g.TEXTURE0);g.uniform1i(u.artwork,0)
    g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
    g.depthMask(true);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE)
-   for(const i of visible()){
+   for(let i of figures){
+     const duet=f.photo&&f.walk?.duet?.id===i.id&&f.walk.duet
+     if(duet)i=duet
+     if(!duet&&f.photo&&f.walk?.duet&&(i.rareGuest||i.companion))continue
+     if(i.rareGuest&&(f.photo?.landscape||f.watchTank||f.walk?.audition))continue
+     if(i.companion){
+       if(f.photo?.landscape||f.watchTank||f.walk?.audition)continue
+       if(!duet&&f.seat)i=bySeat(companion,f.seat.seat,f.walk.figures)
+       if(!i)continue
+     }
      const m=cache.get(i.id),foot=pos(i)
      if(!m||dist(f.cam.p,foot)>50+i.size||m.failed||i.site&&!f.walk)continue
      const fx=passage(i)
@@ -244,17 +289,23 @@ export function scenery(g,world,city){
      const a=(i.yaw??f.cam.yaw)*rad,width=i.size*ratio
      const walk=i.glide?null:walkPose(i,f.cam)
      const interval=walk&&dist(f.cam.p,foot)<10?Number.EPSILON:1/25
-     if(actor.draw&&!f.photo&&(m.last===null||Math.abs(t-m.last)>=interval)){
+     const update=i.adventure?(m.scenePhase!==i.scenePhase||!!m.still!==!!f.photo||!f.photo&&Math.abs(t-m.last)>=interval):
+       duet?m.portrait!==duet:!f.photo&&(m.portrait||m.last===null||Math.abs(t-m.last)>=interval)
+     if(actor.draw&&update){
        try{
          const look=i.glide?0:attitude(i,f.walk?.p,i.yaw??f.cam.yaw)
          const speaking=cue?.id===i.id&&f.walk
          const now=t+(i.rhythm?.offset||0)
          const face=gait(speaking?expression(now,cue.type,(performance.now()-cue.began)/1000,look):expression(now,'idle',0,look),i.rhythm,walk)
-         if(actor.draw(t,face,walk)!==false){
-           upload(m)
+         const cuePose=i.adventure?adventurePose(i,face,t,!!f.photo):i.rareGuest?visitorCue(i,face,duet,t,speaking):
+           (i.companion||duet)&&companionPose(i,face,walk,duet,companion.reaction,speaking)
+         if(duet)actor.settlePortrait?.()
+         if(actor.draw(t,face,cuePose?.walk||walk)!==false){
+           upload(m,cuePose?.art?companionArt(m,cuePose.art):actor.canvas)
            if(speaking&&cue.portrait?.isConnected)paintPortrait(cue.portrait,actor.canvas,m.rest)
          }
-         m.last=t
+         m.last=t;m.portrait=duet||null
+         if(i.adventure){m.still=!!f.photo;m.scenePhase=i.scenePhase}
        }catch{m.failed=true;warn='素材绘制失败，可在布景中移除';continue}
      }
      g.bindTexture(g.TEXTURE_2D,texture)
@@ -267,7 +318,7 @@ export function scenery(g,world,city){
    }
    g.bindTexture(g.TEXTURE_2D,null);g.disable(g.BLEND)
  }
- return {sync,draw,prepare,cast,hit,speak,step,locate,welcome,ready,silence(){cue=null},
+ return {sync,draw,prepare,cast,hit,speak,step,locate,welcome,ready,companion,attractor,adventure,follow,silence(){cue=null},
    rig(i){return cache.get(i.id)?.rig},
    get keeper(){return roster.find(i=>i.role==='keeper')},
    get figures(){
@@ -283,7 +334,11 @@ export function scenery(g,world,city){
    get invitee(){return stay.actor},
    get guestLoading(){return stay.loading},
    get guests(){return roster.filter(i=>i.role==='guest')},
-   get residents(){return locals.map(m=>m.actor)},
+   get residents(){
+     const items=locals.map(m=>m.actor)
+     if(companion.actor)items.push(companion.actor)
+     return items
+   },
    showVisitor,
    rehearse(i,across=null){
      stopPreview()

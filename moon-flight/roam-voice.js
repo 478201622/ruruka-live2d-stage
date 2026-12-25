@@ -1,5 +1,6 @@
 import {remarks,region,show} from './roam-lines.js'
 import lines from './lines.js'
+import {nightLines} from './town/night-lines.js'
 
 export function roamingSpeech(env,walk){
  const {stage,sound,pilot,sky:{wardrobe,water,town}}=env
@@ -18,6 +19,7 @@ export function roamingSpeech(env,walk){
    const saved=localStorage.getItem(storage)
    if(Object.hasOwn(choices,saved))mode=saved
  }catch{}
+ const night=nightLines(env,walk,lines,()=>mode)
  const dialog=document.getElementById('nightPage'),modal=document.getElementById('modal')
  function refresh(){
    for(const b of buttons){
@@ -28,7 +30,7 @@ export function roamingSpeech(env,walk){
    }
  }
  function cycle(){
-   pause(true);mode=next[mode]
+   night.clear();pause(true);mode=next[mode]
    try{localStorage.setItem(storage,mode)}catch{}
    if(mode==='voice')sound.unlock()
    refresh()
@@ -50,9 +52,9 @@ export function roamingSpeech(env,walk){
    }).observe(deck)
  }
  window.addEventListener('keydown',e=>{
-   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.repeat||modal.open||dialog.open||
+   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.repeat||modal.open||dialog.open&&e.key!=='F2'||
      e.target.closest('input,select,textarea,[contenteditable]')||
-     !(env.inAir()||stage.dataset.moon==='walk'))return
+     !(env.inAir()||stage.dataset.moon==='walk'||stage.dataset.moon==='photo'&&e.key==='F2'))return
    if(e.key==='F2'){e.preventDefault();e.stopImmediatePropagation();cycle()}
    else if(['j','t','y'].includes(e.key.toLowerCase()))sound.unlock()
  },true)
@@ -72,13 +74,14 @@ export function roamingSpeech(env,walk){
    if(sound.clip.startsWith('talk'))sound.silence()
    display('')
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){night.clear();pause(true)}})
  return function update(dt){
    if(!buttons.length)mount()
+   if(night.tick())return pause()
    const foot=stage.dataset.moon==='walk'
    const air=env.inAir()
    if((!foot&&!air)||mode==='off'||!sound.enabled&&mode==='voice')return pause(true)
-   if(dialog.open||modal.open||stage.dataset.chiming||foot&&(walk.range.active||walk.market.active||!walk.tea.words.hidden||walk.tea.editing))return pause()
+   if(dialog.open||modal.open||walk.adventures?.active||stage.dataset.chiming||foot&&(walk.range.active||walk.market.active||!walk.tea.words.hidden||walk.tea.editing))return pause()
    const p=air?pilot.p:walk.trip.p
    const site=air?env.sky.locationTitle(p):walk.tea.here===walk.tea.points.room?'风月间':walk.name
    textLeft=Math.max(0,textLeft-dt)

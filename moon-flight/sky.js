@@ -7,6 +7,8 @@ import {sprayer,aimPoint,targets} from './sprayer.js'
 import {townShows} from './revel/town.js'
 import {scenery} from './scene-display.js'
 import {teaGround} from './teahouse.js'
+import {friendMarks} from './revel/friend-marks.js'
+import {photoDisplay} from './fugetsu/wall-view.js'
 import {openWorld} from './moonworld.js'
 import {City,Pilot,locationTitle,NX,where} from './js/world.js'
 import {Life} from './js/life.js'
@@ -20,6 +22,10 @@ import {carryObject,selection,snackClock} from './trinkets/poses.js'
 import {accessoryDraw} from './trinkets/draw.js'
 import {attachments} from './trinkets/attach.js'
 import {trailView} from './toys/chime-view.js'
+import {createSeating} from './toys/seating.js'
+import {catchPose} from './motion/catch.js'
+import {lanternGaze} from './toys/lantern-gaze.js'
+import {SkyDraw} from './toys/sky-draw.js'
 import {weatherFx} from './atmosphere/fx.js'
 import {seasonFx} from './atmosphere/season-fx.js'
 import {wardrobe} from './wardrobe.js'
@@ -112,7 +118,10 @@ export async function loadSky(canvas,progress,sound){
  const [data]=await Promise.all([readPilot(document.body.dataset.pilot),life,city.ground(),city.air(),...parts.map(([k])=>a.page(k))])
  meter.stop();progress(.96)
  const world=await reading,town=sound&&townShows(a,city,sound)
+ const wall=photoDisplay(g,world)
  const tea=teaGround(city,{where,NX},world,town?.paths)
+ const seating=createSeating(town?.paths||city,g,town?{where,NX}:null)
+ const skyDraw=new SkyDraw()
  const decor=scenery(g,world,city)
  await decor.sync()
  const {forms}=await import('./fair/forms.js')
@@ -132,8 +141,8 @@ export async function loadSky(canvas,progress,sound){
  }
  const rod=rodClock()
  const obj=ornaments(g),effects=pathLights(g),street=festival(g,city)
- const weather=weatherFx(g,city,a.tide.cover)
- const season=seasonFx(g,city)
+ const weather=weatherFx(g,city,a.tide.cover,a),gaze=lanternGaze(city)
+ const season=seasonFx(g,city,a)
  let trail=null,drawTrail
  function setTrail(next){
    trail=next||null
@@ -232,7 +241,9 @@ export async function loadSky(canvas,progress,sound){
      const options={...h.cues,lensEye:frame.cam.p,time:h.poseTime??frame.photo?.poseTime??t,flight:h.flight,drive:h.drive,lean:h.lean,bank:h.bank,turn:h.turn,linear:true,cel:!s.mirror,sky:0,
        outline:overview&&!frame.photo?0:frame.walk||frame.photo?clamp(cameraDist*.00084,.00123,.0032):.00348,sun:[.74,-.29,.64],mouth:h.mouth||(!frame.photo&&(frame.walk||frame.free)&&sound?.talking)}
      const grip=frame.trial?h.grip:water?.active&&(frame.walk||frame.free)?'free':closet.grip
-     if(water?.rig)options.recital=water.rig.recital
+     if(frame.catch){options.recital=frame.catch.recital;options.hidden=frame.catch.hidden}
+     else if(frame.seat){options.recital=frame.seat.recital;options.hidden=frame.seat.hidden}
+     else if(water?.rig)options.recital=water.rig.recital
      else if(ride)options.recital=ridePose(ride,grip,closet.accessory)
      else if(bag||fan){
        const prop=bag||fan
@@ -259,19 +270,23 @@ export async function loadSky(canvas,progress,sound){
        const base=options.recital?.joints?options.recital:airborne({...options,carry:grip==='carry'})
        options.recital=spell=castPose(base,cast,model)
      }
+     gaze.apply(frame,options)
      closet.draw(s,model,options)
      if(drawPrize){
        const {pose}=options.recital||flightPose(options)
        trinkets.paint(s,drawPrize,model,pose,closet.id,prizes,fan)
      }
    }
+   seating.draw(s,frame,body)
    town?.paint(s)
+   wall.draw(s)
    water?.draw(s,body)
    if(body&&bag)drawBag(s,bag)
    if(!s.mirror)g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE])
    weather.draw(s,quality==='light')
    season.draw(s,quality==='light')
    if(trail&&frame.free&&!frame.photo?.landscape)drawTrail(s,h,trail,prizes.aura==='gold_bell_note')
+   skyDraw.paint(s,effects)
    if(body&&trinkets.glowing)effects.cast(s,draw=>trinkets.glow(draw))
    if(spell)effects.cast(s,draw=>castLights(city,h,cast,spell,draw))
    if(!frame.walk&&(frame.free?frame.travel&&!frame.photo?.landscape:!frame.photo||frame.photo.route))effects(s,frame,t)
@@ -280,6 +295,12 @@ export async function loadSky(canvas,progress,sound){
  }
  function expose(f,t){
    tea.apply(a,f)
+   seating.prepare(f,closet.id)
+   skyDraw.prepare(f,delta)
+   f.friendMarks=friendMarks(world.data.purse?.food)
+   f.wallDish=world.data.purse.parlor.dish
+   f.wallSand=world.data.tea.branch==='delivered'?world.data.purse.outdoor.bottles:null
+   if(f.adventure?.phase==='done'&&f.free)catchPose(f,closet.id,f.photo?.poseTime??t,city)
    town?.prepare(f,quality==='light')
    const was=rod.active?.time
    cast=rod.prepare(f,closet,water?.active,delta)
@@ -297,9 +318,11 @@ export async function loadSky(canvas,progress,sound){
    ride=paperRide(f,closet.id,f.photo?.poseTime??t,city)
    water?.prepare(f,ride,closet.id==='daily')
    const savedBag=world.data.pond?.bag
-   const fish=prizes.food||chew.bite?null:savedBag,busy=water?.active||ride||cast
-   fan=drawPrize?carryObject(f,closet,prizes,chew.bite,fish||busy,savedBag):null
+   const showing=closet.showing(prizes.hand)&&!chew.bite
+   const fish=showing||prizes.food||chew.bite?null:savedBag,busy=water?.active||ride||cast||f.seat||f.catch
+   fan=drawPrize?carryObject(f,closet,showing?{...prizes,food:null}:prizes,chew.bite,fish||busy,savedBag):null
    bag=drawBag===false?null:carryFish(f,closet,fish,busy)
+   gaze.prepare(f,step,busy||fan?.eating)
    if(drawPrize)trinkets.prepare(f,closet,prizes,fan,step,t)
    if(bag&&drawBag===null){
      try{drawBag=fishBag(g)}
@@ -352,7 +375,7 @@ export async function loadSky(canvas,progress,sound){
    return screen&&{...screen,p,range:dist(p,h.p)}
  }
  let shotCam=null
- return {city,world,tea,town,water,rod,spellTarget,setPrizes,biteSnack,setTrail,setWeather:weather.select,
+ return {city,world,tea,town,wall,seating,skyDraw,water,rod,spellTarget,setPrizes,biteSnack,setTrail,setWeather(id){weather.select(id);gaze.select(id)},
    setSeason:season.select,get snacking(){return !!chew.bite},
    advance(dt){delta=dt},wardrobe:closet,decor,resize,still,videoSize,walker:()=>new Pilot(town?.paths||city),locationTitle,
    distanceAt:(x,y)=>a.distanceAt(x,y),

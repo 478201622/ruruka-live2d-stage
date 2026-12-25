@@ -5,18 +5,16 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#0a1125">
  <link rel="icon" type="image/svg+xml" href="crest.svg">
- <link rel="stylesheet" href="fair/menu.css">
- <link rel="stylesheet" href="tarot.css">
- <link rel="stylesheet" href="fair/ferry.css">
+ <link rel="stylesheet" href="fair.bundle.css?v=82eae5b51ac1">
  <link rel="preload" as="font" type="font/ttf" crossorigin href="revel/fonts/MaShanZheng-Regular.ttf">
- <title>月读星轨 · 渡船夜市</title>
+ <title>月读星轨 · 渡舟夜店・星願夜市</title>
 </head>
 <body class="tarotHall">
  <img id="scenery" alt="" fetchpriority="high">
  <div class="shade" aria-hidden="true"></div>
  <main>
   <nav class="options" aria-label="造型与收集">
-   <span id="tonight" hidden><i aria-hidden="true"></i><span></span><small></small></span>
+   <button id="tonight" type="button" aria-controls="bulletin" aria-haspopup="dialog" title="今夜播报 · 推荐去处、风物志与游记拼贴" hidden><i aria-hidden="true"></i><b>今夜播报</b><span></span><small></small></button>
    <button id="closet" type="button" aria-label="换装" aria-haspopup="dialog" aria-controls="dressing"><i data-icon="dress"></i><span>换装</span></button>
    <button id="openAlbum" type="button" title="查看照片和录像 [L]" aria-label="相册" aria-haspopup="dialog" aria-controls="hallAlbum"><i data-icon="album"></i><span>相册</span></button>
    <button id="journal" type="button" title="查看五盏灯的点亮条件" aria-haspopup="dialog" aria-controls="book"><i data-icon="lamp"></i><span>灯册</span><b id="count">0 / 5</b></button>
@@ -25,7 +23,7 @@
    <div class="crest" aria-hidden="true"><img alt=""></div>
    <h1 id="name">月读星轨</h1>
    <a id="pondGo" data-id="pond" href="./?walk=1&amp;fair=1&amp;via=pond" title="到萤鳞湾，按 E 捞一尾金鱼">
-    <img alt=""><span><b>渡船夜市</b><small>灯影捞金鱼</small></span><i data-icon="arrow"></i>
+    <img alt=""><span><b lang="ja">星願夜市</b><small>蛍鱗庵 · 捞金鱼</small></span><i data-icon="arrow"></i>
    </a>
    <nav id="depart" aria-label="自由探索">
     <a id="start" data-id="walk" href="./?walk=1&amp;fair=1" aria-describedby="notice"><i data-icon="gate"></i>八景漫步</a>
@@ -48,8 +46,14 @@
    </a>
   </nav>
  </main>
+ <dialog id="bulletin" aria-labelledby="bulletin-title">
+  <div class="heading"><h2 id="bulletin-title">今夜播报</h2><span class="eveningSky"></span><button aria-label="收起今夜播报" data-close><i data-icon="close"></i></button></div>
+  <div class="eveningInfo"><span class="eveningSign"></span><span class="eveningPurse"></span></div>
+  <nav aria-label="今晚推荐" class="eveningRoute"></nav>
+  <nav aria-label="旅行手记" class="eveningPages"></nav>
+ </dialog>
  <dialog id="arcade" aria-labelledby="arcade-title">
-  <div class="heading"><h2 id="arcade-title">互动游戏</h2><span id="nightBalance" hidden></span><button aria-label="收起互动游戏" data-close><i data-icon="close"></i></button></div>
+  <div class="heading"><h2 id="arcade-title">互动游戏</h2><span id="nightBalance" hidden></span><a id="streetGo" data-id="streets" href="./?walk=1&amp;fair=1&amp;via=streets">街头游玩 <small>拾星砂 · 画烟花 · 飞铃道</small><i data-icon="arrow"></i></a><button aria-label="收起互动游戏" data-close><i data-icon="close"></i></button></div>
   <nav id="gamesList" aria-label="选择游戏"></nav>
   <div id="kept" hidden><small id="teaMarks"></small><a data-id="tea">前往风月间<i data-icon="arrow"></i></a></div>
  </dialog>

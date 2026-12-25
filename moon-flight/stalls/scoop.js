@@ -28,7 +28,14 @@ const lanes=[
  // Keep the opening catch and the moving lamp clear.
  ['',235,151,54,17,.55,.88],
  ['',451,258,48,20,.61,.9],
- ['',463,152,40,19,.59,.86]
+ ['',463,152,40,19,.59,.86],
+ // The summer festival adds a second, smaller shoal in the lateral eddies.
+ ['sakura',99,151,44,16,.54,.8],
+ ['moon',599,153,38,18,.48,.86],
+ ['ink',99,257,46,19,.63,.78],
+ ['koi',600,257,42,17,.61,.8],
+ ['sakura',251,265,41,17,.59,.84],
+ ['star',354,337,61,16,.64,.77]
 ]
 function fishAt(index,phase){
  const [species,cx,cy,rx,ry,rate,size]=lanes[index]
@@ -52,7 +59,8 @@ export function createScoop(seed=0,season){
   const count=Math.floor(extra+n/4294967296)
   for(let i=0;i<count;i++){
    n=(Math.imul(n,1664525)+1013904223)>>>0
-   fish.push({...fishAt(i+9,n/4294967296*Math.PI*2),species})
+   const visitor=fishAt(i+9,n/4294967296*Math.PI*2)
+   fish.push({...visitor,species:visitor.species||species})
   }
  }
  const lamp={x:-66,y:205,dir:1}

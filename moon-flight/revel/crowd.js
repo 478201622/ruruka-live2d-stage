@@ -6,7 +6,9 @@ import {ovation} from './procession-chorus.js'
 import {localGuests} from './procession-curb.js'
 import {drawSparks} from './procession-sparks.js'
 import {drawGuest} from './crowd-people.js'
+import {reactSky} from '../toys/sky-draw-fx.js'
 import {streetEvents,streetReaction} from './street-audience.js'
+import {obscuresVignette} from './vignette-sites.js'
 import {drawGreeting} from './crowd-greetings.js'
 
 // Avoid a stand locally, then merge back into the lane. Use the lane's fixed
@@ -104,6 +106,7 @@ export function visibleVisitors(g,frame,t) {
     // shoulders. Only reserve this standing room while framing a souvenir.
     if(friend&&(blocks(p,eye,friend,.58+(shade?.4:0))||
       Math.abs(p[2]-friend[2])<1.32&&flat(p,friend)<(shade?.84:.69)))return
+    if(obscuresVignette(p,eye,frame,shade))return
     if(blocks(p,eye,hero||stage.p,(hero?.61:1.42)+(shade?.4:0)))return
     const rangeToHero=hero&&Math.abs(p[2]-hero[2])<1.32 ? flat(p,hero) : Infinity
     if(rangeToHero<(shade?.7:.52))return
@@ -164,7 +167,7 @@ export function drawCrowd(g,frame,t) {
   if(frame.street&&!g.view.mirror)frame.street.people=frame.walk?people:[]
   if(!people.length)return
   const lights=[]
-  for(const v of people) drawGuest(g,v,t,frame.calm,lights)
+  for(const v of people) drawGuest(g,reactSky(v,frame.street?.skyBloom,frame.calm),t,frame.calm,lights)
   g.flush(0)
   if(frame.street?.parades?.relay?.active.length)drawSparks(g,people,frame,t)
   if(g.view.mirror)return

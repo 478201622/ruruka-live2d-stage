@@ -75,8 +75,8 @@ export function receipt(tea,id,n){
 const line=(id,title,info,buttons)=>'<div class="questRow"><i>'+sign(id)+'</i><div><strong>'+title+'</strong><small>'+info+'</small></div>'+buttons+'</div>'
 function errands(tea){
  const next=tea.homeward.next,atShop=tea.here&&!tea.env.inAir?.()
- const flower=tea.open?['已插在店主窗边','findHost','去茶席']:tea.hasFlower?['交给风月间北门的店主',atShop?'gift':'sendBranch',atShop?'送给店主':'去送花']:
-    tea.available?['挑一枝交给风月间店主','take','收下樱枝']:['与霞樱汀旅伴交谈，选择「摇落夜樱」','find/sakura','去领取']
+ const flower=tea.open?['已插在店主窗边','findHost','去茶席']:tea.hasFlower?['带给茶室北门的店主，开门后可以养鱼、陈列金铃熊、入席品茶',atShop?'gift':'sendBranch',atShop?'送给店主':'去送花']:
+    tea.available?['挑一枝交给风月间店主','take','收下樱枝']:['去霞樱汀摇落夜樱，把花枝送到茶室北门，开启鱼缸与茶席','find/sakura','去领取']
  const reply=next==='finish'||next==='done'
  const stay=tea.friends.stay.record,wind=stay.current&&stay.memories[stay.current.key]?.wheel
  return '<div class="quests">'+line('sakura','夜樱枝',flower[0],btn(flower[1],flower[2]))+
@@ -94,7 +94,7 @@ function collection(tea){
      '<span><strong>'+name+'</strong><small>'+siteNames[id]+' · '+action+'</small></span><em>'+hint+'</em></button>'
  }
  return errands(tea)+'<div class="bagTitle"><b>旅伴信物</b><span>'+found.length+' / 16</span></div>'+
- '<p class="bagHint">'+(found.length?'点「使用」在身边重现景色。信物可反复使用。':'选「去获取」直达旅伴，交谈时选卡片上写的动作。')+'</p>'+
+ '<p class="bagHint">'+(found.length?'点「使用」重现相遇时的灯火与声音，再按 P 合影。信物可以反复使用。':'选「去获取」直达旅伴，交谈时选卡片上写的动作。')+'</p>'+
  '<div class="tokenGrid">'+found.map(tile).join('')+list.filter(it=>!it.got).map(tile).join('')+'</div>'
 }
 const gameLink=(mode,title,via)=>'<a class="smallBtn" href="'+route(mode,look(),via)+'">'+title+'</a>'
@@ -150,18 +150,42 @@ function bindEquipment(root){
 }
 function teaRoom(tea){
  const songsAtTable=songs(),plate=meal()
- return '<p class="bagHint">风月间收着玩过的曲子和上一桌点心。'+(tea.open?'入席后点窗边的风铃或桌上的点心。':'先送一枝夜樱给店主，打开北门。')+'</p><div class="quests">'+
+ return '<p class="bagHint">茶寮・風月間收着玩过的曲子和上一桌点心。'+(tea.open?'入席后点窗边的风铃或桌上的点心。':'先送一枝夜樱给店主，打开北门。')+'</p><div class="quests">'+
    line('chime','窗边风铃 · '+songsAtTable.length+' / 3',songsAtTable.map(s=>s.title).join('、')||'完成一桌「一弹三响」留下曲子',gameLink('chimes','去弹奏','tea'))+
    line('parasol','同席点心 · '+plate.count+' 位',plate.last?'点心已在茶席上':'与客人玩「留一口给你」',gameLink('treats','去分盘','tea'))+
+   (tea.open?line('gate','照片墙与祭典日历',tea.world.data.wallPhotos.filter(Boolean).length+' / 6 个相框 · 挂上照片，看看谁会来串门。','<button class="smallBtn" data-wall="jump">去东墙</button>'):'')+
    line('sakura','风月间',tea.open?'可以入席回味':'先去送花',btn(tea.open?'findHost':'bag',tea.open?'去茶席':'看樱枝'))+'</div>'
 }
+// Each route still names the original leaf. The bookshelf is navigation only.
+const shelves=[
+ ['prizes','逛街随身','bag','查星币与券，带金鱼去放生，或给旅伴挑一份惦记的点心。',[['prizes','夜市奖品'],['pond','鱼袋'],['snacks','祭典小吃']]],
+ ['charms','穿搭图鉴','parasol','三套造型都能搭配。手上只展示一件物品，点被遮挡的配饰就能换上。',[['charms']]],
+ ['wild','风物与天象','gate','拍下 24 种风物，照明信片找机位。到茶室北门可以换季、召回见过的天象。',[['wild','风物志'],['cards','明信片寻景'],['sky','祈愿铃与换季'],['streets','街头游玩']]],
+ ['friends','旅伴与玩法','pals','查看信物与心愿，准备水战装备，或回茶室听铃、分享点心。',[['friends','旅伴信物'],['gear','水战道具'],['tea','茶席收藏']]]
+]
+export function bagRoute(page){
+ if(page==='wallet')page='prizes'
+ const group=shelves.findIndex(g=>g[4].some(t=>t[0]===page))
+ return group<0?{group:3,section:'friends'}:{group,section:page}
+}
+function shelvesView(tea,group,section){
+ const [active,,,intro,tabs]=shelves[group]
+ const book=shelves.map(([id,label,icon],i)=>`<button type="button" data-fu="bag/${id}" aria-pressed="${i===group}">${sign(icon)}<span>${label}</span></button>`).join('')
+ const leaf=tabs.map(([k,name])=>{
+   const wild=['wild','cards','sky'].includes(k),fish=k==='pond'&&tea.world.data.pond.bag
+   const attr=wild?'data-wild="'+k+'"':'data-fu="bag/'+(active===k?k==='prizes'?'wallet':'tokens':k)+'"'
+   return `<button type="button" ${attr} aria-pressed="${section===k}">${name}${fish?' · '+fish.name:''}</button>`
+ }).join('')
+ const trail=group===2?'<button type="button" data-wild="trail" title="从太鼓桥起飞，跟着光环穿铃">風鈴の道 ↗</button>':''
+ return `<nav class="bagTabs" aria-label="物品分组">${book}</nav><p class="shelfTip">${intro}</p>`+
+    (tabs.length>1?`<nav class="shelfPages" aria-label="${shelves[group][1]}">${leaf}${trail}</nav>`:'')
+}
 export function openBag(tea,page=''){
- const section=['gear','tea','pond','prizes','charms','snacks','wild','sky','cards'].includes(page)?page:''
- const tab=(k,text)=>btn(k?'bag/'+k:'bag',text,section===k||(section==='sky'||section==='cards')&&k==='wild'?'smallGold':'smallBtn')
+ const {section,group}=bagRoute(page)
  tea.out.hideTray()
  tea.env.page('bag',heading('物品栏','close',tea.world.warning?'仅本页':'按 I 收起')+
-   '<div class="bagTabs">'+tab('','旅伴信物')+tab('pond',tea.world.data.pond.bag?'鱼袋 · '+tea.world.data.pond.bag.name:'鱼袋')+tab('prizes','夜市奖品')+tab('charms','配饰图鉴')+tab('snacks','祭典小吃')+tab('wild','风物志')+tab('gear','水战道具')+tab('tea','茶席收藏')+'</div>'+
-   (['wild','sky','cards'].includes(section)?tea.out.field.bag(section):section==='charms'?collectionPage(tea,tea.out.market.group):section==='snacks'?tea.out.market.snacks.bag():
+   shelvesView(tea,group,section)+
+   (section==='streets'?tea.out.play.bag():['wild','sky','cards'].includes(section)?tea.out.field.bag(section,true):section==='charms'?collectionPage(tea,tea.out.market.group):section==='snacks'?tea.out.market.snacks.bag():
      section==='pond'?fishBag(tea):section==='prizes'?rangeBag(tea):section==='gear'?freeKits(tea)+equipment():section==='tea'?teaRoom(tea):collection(tea))+'<p class="fuError" role="status"></p>')
  if(['wild','sky','cards'].includes(section))tea.out.field.show(section)
  if(section==='gear')bindEquipment(document.getElementById('nightPage'))
@@ -196,5 +220,7 @@ export function gameMenu(tea){
    return '<a class="gameTile" href="'+url.href+'"><img alt="" src="fair/views/'+['street','sakura','chimes','treats','ride','night'][i]+'.jpg">'+
      stamp(i)+'<div><small>'+where+'　›</small><strong>'+title+'</strong><span>'+info+'</span></div></a>'
  }).join('')
- tea.env.page('games',heading('互动游戏','close','选择一项开始')+'<div class="gameGrid">'+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
+ tea.env.page('games',heading('互动游戏','close','选择一项开始')+
+    '<button class="playFold" type="button" data-fu="bag/streets"><strong>街头游玩</strong> 街头奇遇　·　拾星砂　·　画烟花　·　漂流纸船　·　风铃道 <span>打开手册　›</span></button>'+
+    '<div class="gameGrid">'+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
 }

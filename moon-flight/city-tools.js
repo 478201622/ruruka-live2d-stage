@@ -54,8 +54,10 @@ export function cityTools(env,walk,blocked){
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')
  const dialog=document.getElementById('nightPage')
- const allowed=()=>town.active&&!blocked()&&!walk.range.active&&!walk.market.active&&!walk.tea.editing&&!document.hidden
- const visible=()=>allowed()&&(env.inAir()||walk.tea.words.hidden)
+ const allowed=()=>town.active&&!blocked()&&!walk.range.active&&!walk.market.active&&!walk.tea.editing&&
+   !sky.seating.active&&!sky.skyDraw.active&&!document.hidden
+ const visible=()=>allowed()&&(env.inAir()||walk.tea.words.hidden)&&
+   (!walk.adventures?.active||walk.adventures.mode==='play')
  const spray=sprayControls(env,dock,visible)
  const cast=document.createElement('button')
  cast.type='button';cast.dataset.city='cast';cast.hidden=true
@@ -63,9 +65,12 @@ export function cityTools(env,walk,blocked){
  dock.firstChild.append(cast)
  const sight=spellControls(env,dock,cast,visible,fire)
  function fire(point){
+   if(!point&&walk.adventures?.active)point=walk.adventures.aim()
    if(visible()&&!sky.water.active&&sky.rod.start(sky.wardrobe,point)){
      sound.play('ready');walk.hideTray()
+     return true
    }
+   return false
  }
  function spell(){
    const id=sky.water.active?null:skillFor(sky.wardrobe)
@@ -90,7 +95,7 @@ export function cityTools(env,walk,blocked){
    dock.hidden=!visible()
    if(dock.hidden){spray.reset();sight.reset();resetStroke();return}
    spray.update();spell();sight.update()
-   const s=town.current
+   const s=walk.adventures?.active?null:town.current
    join.hidden=!s
    if(!s)return
    const label=titleOf(s)
@@ -108,6 +113,7 @@ export function cityTools(env,walk,blocked){
  }
  function confirm(s){
    if(!s)return false
+   if(s.kind==='procession'&&s.group==='float')walk.vignettes.action('rally',s)
    if(['drum','screen','hanabi'].includes(s.id))town.sightPulse?.({key:'stage_firework_fox',p:who()})
    feedback=town.street.time+.94
    join.classList.add('answered')
@@ -127,8 +133,10 @@ export function cityTools(env,walk,blocked){
    const {street}=town
    const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots]}
    if(!Object.hasOwn(sections,tab))tab='shows'
+   const encore=!!walk.adventures?.record?.done.koi
    const p=who(),list=sections[tab][1].slice().sort((a,b)=>dist(a.p,p)-dist(b.p,p))
-   const tabs=Object.entries(sections).map(([id,[name,items]])=>'<button data-city="tab/'+id+'" aria-pressed="'+(tab===id)+'">'+name+' '+items.length+'</button>').join('')
+   const tabs=Object.entries(sections).map(([id,[name,items]])=>'<button data-city="tab/'+id+'" aria-pressed="'+(tab===id)+'">'+name+' '+(items.length+Number(!!encore&&id==='shows'))+'</button>').join('')
+   const opener=encore&&tab==='shows'?'<button type="button" data-trip="encore/koi" style="--glow:#a6e3ff"><i>花</i><span><small>海上舞殿 · 邀约返场</small><strong>星糖汽水蓝开场</strong><em>点播烟花 · P 合影</em></span><b>›</b></button>':''
    const rows=list.map(s=>{
      const art=s.act?'<img loading="lazy" src="revel/bill/'+s.id+'.webp" alt="">':'<i>'+(s.route?.glyph||s.name[0])+'</i>'
      return '<button data-city="visit/'+tab+'/'+s.id+'" style="--glow:'+(s.ink||s.tone||'#ffcf90')+'">'+art+
@@ -138,7 +146,7 @@ export function cityTools(env,walk,blocked){
    root.hidden=false
    env.page('programme',heading('月下巡演','close','N 收起')+
      '<div class="pondProgramme"><p class="cityIntro">靠近按 <b>V</b> 或点演员回应。选中节目，直接'+(env.inAir()?'飞到附近悬停':'到附近落脚')+'。</p>'+trailButton(walk.tea.world.data.pond)+rangeLink(walk.tea.world.data.purse)+'</div>'+mapLinks(walk.tea.world.data.purse)+
-     '<nav class="cityTabs">'+tabs+'</nav><div class="cityList">'+rows+'</div>')
+     '<nav class="cityTabs">'+tabs+'</nav><div class="cityList">'+opener+rows+'</div>')
  }
  function visit(list,id){
    const {street}=town
@@ -177,6 +185,7 @@ export function cityTools(env,walk,blocked){
  function run(action){
    const [cmd,arg,id]=action.split('/')
    sound.unlock()
+   if(sky.seating.active&&['kit','water','switch','tool','use','cast'].includes(cmd))return env.say('按 E 起身后再使用道具。')
    if(['kit','water','switch','tool','use'].includes(cmd))spray.run(cmd,arg)
    if(cmd==='cast')fire()
    if(cmd==='extras'){root.hidden=false;walk.tea.run('bag/gear')}
@@ -205,9 +214,11 @@ export function cityTools(env,walk,blocked){
      if(!e.repeat)sight.begin()
      return
    }
-   if(!allowed()||!['n','v'].includes(k))return
+   if(walk.adventures?.active||!allowed()||!['n','v'].includes(k))return
    e.stopImmediatePropagation();e.preventDefault()
    if(!e.repeat)run(k==='n'?'programme':'join')
  },true)
- return {update,arrival,tap,visit}
+ return {update,arrival,tap,visit,fire,rally(){
+   return !!(allowed()&&town.current?.group==='float'&&town.join()&&confirm(town.current))
+ }}
 }

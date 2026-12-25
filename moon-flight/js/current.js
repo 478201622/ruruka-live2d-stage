@@ -97,7 +97,7 @@ export class Current{
   for(let v of this.rings){
    if(t-v[2]<2.732&&t>=v[2])this.waveData.set(v,4*this.waveCount++);
   }
-  let limit=shot?14:q<.59?5:11;
+  let limit=shot?6:q<.59?5:6;
   for(let i=3;i<limit*4;i+=4)lights[i]=1e6;
   let lightCount=0;
   const post=(x,y,r,a,phase,repeat,gift=0,warm=1,sink=0)=>{

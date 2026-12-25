@@ -4,10 +4,10 @@ export const TARGETS=Object.freeze([
  {slot:1,name:'纸鹤小袋',x:-1,z:.74,r:.24,maxHp:1,coins:15},
  {slot:2,name:'糖果签盒',x:0,z:.74,r:.24,maxHp:1,snack:1},
  {slot:3,name:'星币锦囊',x:.95,z:.74,r:.22,maxHp:1,coins:40,bonus:15},
- {slot:4,name:'红白狐狸面具',x:-.70,z:1.36,r:.235,maxHp:2,item:'fox_mask_red',duplicate:55},
+ {slot:4,name:'狐面・紅白',x:-.70,z:1.36,r:.235,maxHp:2,item:'fox_mask_red',duplicate:55},
  {slot:5,name:'彩绘折扇',x:.70,z:1.36,r:.24,maxHp:2,item:'festival_fan',duplicate:60},
  {slot:6,name:'扭蛋代用币',x:-.68,z:1.98,r:.20,maxHp:1,capsule:1},
- {slot:7,name:'蓝狐半面',x:.62,z:1.98,r:.21,maxHp:2,item:'fox_mask_blue',duplicate:85},
+ {slot:7,name:'狐面・蒼',x:.62,z:1.98,r:.21,maxHp:2,item:'fox_mask_blue',duplicate:85},
  {slot:8,name:'祭典金铃熊',x:0,z:2.60,r:.22,maxHp:3,coins:120,item:'bell_charm'}
 ].map(Object.freeze))
 

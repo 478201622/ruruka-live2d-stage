@@ -1,6 +1,7 @@
 import {songs} from './songbook.js'
 import {meal} from './tray.js'
 import {restore,highTides,photoMarks,look,wear,route,lampNames,modeNames,persistent,summaries} from './pass.js'
+import {recommendations,renderBulletin} from './bulletin.js'
 import {titleRecord} from '../town/events.js'
 import {bySky,weatherAt} from '../atmosphere/weather.js'
 import {bySeason,defaultSeason} from '../atmosphere/seasons.js'
@@ -51,11 +52,10 @@ function tonight(){
  line.querySelector('span').textContent=season.name+'　·　'+bySky[sky].name
  line.querySelector('small').textContent=sign?sign.rank+' · '+sign.title:'今日首签免费'
  line.hidden=false
- const first=sign?(n.tickets?'兑扭蛋':n.snack?'兑小吃':'捞金鱼'):'求一签'
- const next=n?.tickets&&!sign?'兑扭蛋':'射靶赢券'
- const last=first==='兑扭蛋'||next==='兑扭蛋'?'逛小吃摊':'转扭蛋'
- suggested=[first,next,last].join('　›　')
+ const picks=recommendations(n,sky,season.id)
+ suggested=picks.map(p=>p.action).join('　›　')
  hint()
+ return {n,sky:bySky[sky],season,sign,picks}
 }
 function hint(){
  const flying=plane.matches(':hover')||plane.matches(':focus-visible')&&!$('start').matches(':hover')
@@ -78,7 +78,7 @@ function destination(id){
  if(id==='challenge')return route('flight',skin)+'&mode=challenge'
  if(id==='crane')return route('walk',skin)+'&parade=crane'
  if(id==='tea')return route('walk',skin,'tea')
- if(['pond','range','fortune','capsule','snack'].includes(id))return route('walk',skin,id)
+ if(['pond','range','fortune','capsule','snack','streets'].includes(id))return route('walk',skin,id)
  return route(id,skin)
 }
 function updateLook(){
@@ -87,11 +87,11 @@ function updateLook(){
 }
 
 const games=[
- ['fortune','fortune','御神签','渡船夜市','每日首签免费','抽签改变今日运势'],
- ['range','range','水枪射靶','渡船夜市','瞄准架上奖品','赢扭蛋券和小吃券'],
- ['capsule','capsule','星轨扭蛋','渡船夜市','投入扭蛋券或星币','收集十二件配饰'],
- ['snack','snack','祭典小吃','渡船夜市','带一份边走边吃','给旅伴送一份伴手礼'],
- ['pond','pond','灯影捞金鱼','渡船夜市','按住下网再松开','提回家或放生'],
+ ['fortune','fortune','おみくじ処','御神签','每日首签免费','抽签改变今日运势'],
+ ['range','range','星的堂','水枪射靶','瞄准架上奖品','赢扭蛋券和小吃券'],
+ ['capsule','capsule','星軌ガチャ','配饰扭蛋','投入扭蛋券或星币','收集十二件配饰'],
+ ['snack','snack','月見亭','祭典小吃','带一份边走边吃','给旅伴送一份伴手礼'],
+ ['pond','pond','蛍鱗庵','捞金鱼','网圈变金再松手','提回家或放生'],
  ['challenge','ride','航线挑战','卡牌规划','组合飞行牌','依次穿过三道月门'],
  ['splash','street','花灯街','俯视水战','沿街取水迎战','护送锦鲤穿过灯街'],
  ['water3d','sakura','霞樱汀','第三人称水战','走近伙伴发出邀请','躲开水柱守住花灯'],
@@ -232,6 +232,12 @@ hall.addEventListener('close',()=>{
  hall.replaceChildren()
 })
 window.addEventListener('pagehide',()=>{if(hall.open)hall.close()})
+$('tonight').onclick=()=>{
+ const {n,sky,season,sign,picks}=tonight()
+ const panel=$('bulletin')
+ renderBulletin(panel,n,sky,season,sign,picks,id=>route('walk',skin,id))
+ openPanel('bulletin',panel.querySelector('a'))
+}
 $('closet').onclick=dressing
 $('journal').onclick=journal
 $('games').onclick=arcade
@@ -246,7 +252,7 @@ for(const el of document.querySelectorAll('dialog')){
 }
 
 const doors=[...document.querySelectorAll('#depart a,#activities>*'),$('pondGo')]
-const landing=from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
+const landing=from==='streets'?$('games'):from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
  games.some(([id])=>id===from)?$('games'):$('start')
 // Arrow keys move real focus. Enter follows the focused link natively,
 // including the return path from a dismissed dialog.

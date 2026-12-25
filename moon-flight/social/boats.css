@@ -1,0 +1,76 @@
+/* Keep the left bank visible while reading the slip on the right. */
+#stage #nightPage[data-tab=boats]{
+ --binding:#2c2c45;--cloth:#121a2c;--line:#ddb67b65;--icon:8;
+ position:fixed;inset:0 clamp(20px,4.6vw,88px) 0 auto;
+ width:clamp(356px,31vw,436px);max-width:94vw;
+ max-height:92dvh;margin:auto 0;padding:0 23px 22px;
+ background:radial-gradient(ellipse at 20% 0,#35415cf7,transparent 72%),#14192af7
+}
+#stage #nightPage[data-tab=boats]::backdrop{
+ background:linear-gradient(90deg,#080d210d,#0f142021 59%,#0d122c41);backdrop-filter:none
+}
+#stage[data-boats] :is(#walkHud,#cityDock,#moonToast){visibility:hidden}
+#stage #nightPage[data-tab=boats] .moonHead{margin-bottom:0}
+#stage #nightPage[data-tab=boats] .moonHead h2{font-size:21px}
+#stage #nightPage[data-tab=boats] .moonHead h2:before{background:none;content:"✧";width:auto;height:auto;color:#efce91}
+#stage .riverDesk{display:grid;gap:15px;color:#f6ecd8;font-size:14px}
+#stage .riverDesk :is(p,article,section,footer){margin:0}
+#stage .riverDesk :is(button,textarea){font:inherit}
+#stage .riverDesk button{
+ min-height:39px;padding:7px 12px;color:#f1dec2;letter-spacing:.025em;
+ border:1px solid #ecd9b147;background:#12162470;border-radius:3px;cursor:pointer
+}
+#stage .riverDesk .riverGold{
+ font-weight:700;color:#342032;
+ background:linear-gradient(140deg,#fff2c9,#eabd79);
+ box-shadow:inset 0 0 0 2px #ffeeb85c,inset 0 0 0 3px #8e4d2733
+}
+#stage .riverDesk button:where(:hover,:focus-visible){border-color:#ffe0a3;filter:brightness(1.08)}
+#stage .riverDesk button:disabled{cursor:default;opacity:.42}
+#stage .riverDesk .riverPaper{
+ position:relative;isolation:isolate;padding:21px 24px 18px;
+ color:#523231;font:17px/1.85 var(--serif);
+ background:radial-gradient(ellipse at 0 0,#fff8dc,transparent 65%),linear-gradient(130deg,#f5e7c9,#f3dcac);
+ box-shadow:inset 0 0 0 5px #fffbeb4a,inset 0 0 0 6px #af77564d,0 4px 12px #07081266;
+ clip-path:polygon(0 0,calc(100% - 23px) 0,100% 23px,100% 100%,0 100%)
+}
+#stage .riverDesk .riverPaper:after{
+ position:absolute;top:0;right:0;width:23px;height:23px;content:"";
+ box-shadow:-1px 2px 6px #7536153b;background:linear-gradient(45deg,#fff1cc,#e9c387)
+}
+#stage .riverPaper small{color:#93603c;letter-spacing:.24em;font-size:12px}
+#stage .riverPaper small:after{content:"  ✧";font-size:14px}
+#stage .riverDesk .riverPaper p{margin:10px 0 12px;letter-spacing:.035em}
+#stage .riverPaper footer{color:#825237;font-size:14px;text-align:right}
+#stage .riverPaper footer:before{content:"— ";color:#b68a54}
+#stage .riverPrompt,#stage .riverMine,#stage .riverAttach,#stage .riverActions,#stage .riverPresets{display:flex;align-items:center;gap:10px}
+#stage .riverPrompt{font-size:14px;line-height:1.7;color:#ffe2ae}
+#stage .riverPrompt svg{color:#e1be81;margin-right:4px;flex:none;width:61px}
+#stage .riverActions{justify-content:space-between}
+#stage .riverActions .riverGold{min-width:43%}
+#stage .riverMine{justify-content:space-between;border-block:1px solid var(--line);padding:13px 0;line-height:1.6;overflow-wrap:anywhere}
+#stage .riverMine small{display:block;color:#ddba81;margin-bottom:5px}
+#stage .riverDesk .riverPrint{display:flex;aspect-ratio:4/3;width:88px;padding:4px;color:#694029;background:#f2dfbb;flex:none;align-items:center;justify-content:center;font-size:12px}
+#stage .riverPrint img{width:100%;height:100%;object-fit:contain}
+#stage .riverAttach{justify-content:flex-end}
+#stage .riverAttach .riverPrint{margin-right:auto}
+#stage .riverGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage .riverGrid button{aspect-ratio:4/3;padding:3px}
+#stage .riverGrid img{display:block;width:100%;height:100%;object-fit:contain}
+#stage .riverPresets{gap:6px}
+#stage .riverPresets button{flex:1;padding-inline:4px;font-size:13px;min-height:32px}
+#stage .riverNote{color:#f5d7a9;display:grid;gap:7px;grid-template-columns:1fr auto;align-items:baseline}
+#stage .riverNote small{grid-area:1/2;font-variant-numeric:tabular-nums;color:#dec9b0}
+#stage .riverNote small.over,#stage .riverDesk .riverError{color:#ffbba5}
+#stage .riverNote textarea{
+ grid-column:1/-1;width:100%;resize:vertical;min-height:105px;max-height:21vh;
+ padding:13px;background:#f7e8cb;color:#49302f;border:1px solid #ffe8b2;line-height:1.7;border-radius:3px
+}
+#stage .riverNote textarea::placeholder{color:#886144}
+#stage .riverNote textarea:focus-visible{outline:1px solid #ffdfa0;outline-offset:3px}
+#stage .riverDesk .riverHelp,#stage .riverDesk .riverError{font-size:13px;line-height:1.65}
+#stage .riverDesk .riverHelp{color:#dccfbf}
+#stage .riverDesk .riverError:empty{display:none}
+@media (max-width:670px){
+ #stage #nightPage[data-tab=boats]{inset:0;margin:auto;padding-inline:18px}
+}

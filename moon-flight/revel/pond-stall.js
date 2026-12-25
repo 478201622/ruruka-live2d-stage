@@ -17,23 +17,21 @@ export function slab(g,at,w,d,z,h,color,crown=color){
   g.quad(A,B,C,E,crown);g.quad(a,b,c,e,times(color,.47))
 }
 
-// Centre-line brush strokes on three embroidered curtain leaves. The bottom
-// corners are separated and their depth changes with the harbour breeze.
+// Five stitched leaves share the same beam and keep their wind response.
 const strokes=[
-  // 捞
-  [[[0,3],[3,3]],[[1.6,0],[1.6,9],[.5,8]],[[0,6],[3,4.7]],[[3.5,1.4],[9.7,1.4]],
-   [[5,0],[5,2.4]],[[8,0],[8,2.4]],[[3.7,4.4],[3.7,3.3],[9.8,3.3],[9.4,4.5]],
-   [[4.2,5.7],[9,5.7],[8.5,9],[7.1,8.4]],[[6.4,4.3],[6.2,6],[5.5,7.7],[3.6,9]]],
   // 金
   [[[.1,3.7],[2.8,2.2],[5,.04],[7.9,2.52],[9.95,3.5]],[[2.4,3.5],[7.5,3.5]],[[1.4,5.35],[8.62,5.35]],
    [[5,3.61],[5,8.9]],[[2,6.36],[3.27,7.91]],[[8,6.19],[6.81,7.98]],[[.56,8.99],[9.57,8.99]]],
-  // 鱼
+  // 魚
   [[[3.74,0],[2.35,1.79],[.28,3.54]],[[2.9,1.04],[7.26,1.04],[5.32,3.25]],[[1.97,7.38],[1.97,3.28],[8.18,3.28],[8.18,7.42]],
-   [[2.05,5.25],[8,5.25]],[[2.04,7.14],[8,7.14]],[[5,3.43],[5,7.06]],[[.35,9.13],[9.75,9.13]]]
+   [[2.05,5.25],[8,5.25]],[[2.04,7.14],[8,7.14]],[[5,3.43],[5,7.06]],[[1.76,8.18],[.52,9.79]],[[3.92,8.26],[4.27,9.93]],[[6.3,8.2],[6.95,9.92]],[[8.5,8.1],[9.84,9.88]]],
+  [[[.15,3.15],[9.83,2.3]],[[5.92,.13],[6.19,5.56],[5.8,6.58],[4.5,6.93],[3.4,6.05],[3.62,4.92],[4.52,4.53],[5.52,4.82],[6.1,5.8],[5.5,7.86],[3.15,9.94]]],
+  [[[7.65,.53],[3.95,3.67],[2.74,4.95],[3.86,5.99],[6.73,8.2],[7.62,9.73]]],
+  [[[1,1.35],[.91,4.77],[1.43,6.94],[2.93,8.73],[4.35,6.66]],[[6.9,2.15],[8.71,4.49],[9.4,7.16]]]
 ]
 function curtain(g,at,index,t,low){
-  const x=(index-1)*.427,d=.041*sin(t*1.88+index),hue=index===1?red:indigo
-  const pt=(r,h,offset=0)=>at(x+r,.143-d*(2.41-h)*2+offset,h+.036*r*sin(t+index))
+  const x=(index-2)*.259,d=.041*sin(t*1.88+index),hue=index%2?indigo:red
+  const pt=(r,h,offset=0)=>at(x+r*.604,.143-d*(2.41-h)*2+offset,h+.036*r*sin(t+index))
   g.quad(pt(-.207,2.42),pt(.207,2.42),pt(.204,1.922),pt(-.204,1.922),hue)
   for(const h of [1.939,2.392])g.line(pt(-.2,h,-.004),pt(.2,h,-.004),.004,gold)
   for(const s of sides)g.line(pt(.196*s,1.971,-.004),pt(.196*s,2.366,-.004),.0037,copper)
@@ -45,9 +43,9 @@ function curtain(g,at,index,t,low){
         pt(c+.039*cos(v),1.946+.041*sin(v),-.006),.0033,paper)
     }
   }
-  const letter=([u,v])=>pt((u-5)*.0316,2.327-v*.0336,-.01)
+  const letter=([u,v])=>pt((u-5)*.0197,2.294-v*.0243,-.01)
   for(const path of strokes[index]){
-    for(let j=1;j<path.length;j++)g.line(letter(path[j-1]),letter(path[j]),.0124,milk)
+    for(let j=1;j<path.length;j++)g.line(letter(path[j-1]),letter(path[j]),.0092,milk)
   }
 }
 
@@ -111,7 +109,7 @@ export function drawScoopStall(g,p,t,low){
   beam([-1.056,.164,2.433],[1.056,.164,2.433],.052,wood)
   slab(g,at,1.111,.345,2.45,.05,ink,indigo)
   slab(g,at,1.104,.341,2.494,.018,copper)
-  for(let j=0;j<3;j++)curtain(g,at,j,t,low)
+  for(let j=0;j<5;j++)curtain(g,at,j,t,low)
   if(!low)for(const e of sides){
     for(let i=0;i<7;i++){
       const x=e*(.048+i*.156)

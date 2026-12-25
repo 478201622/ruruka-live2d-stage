@@ -213,6 +213,11 @@ export function actors(){
      }
      return {legs:skin?.legs?(skin.partial?'lower':'mesh'):native.legs?'native':null,
        arms:native.arms?'native':skin?.arms?'mesh':null,stance:skin?.stance}
+   },settlePortrait(){
+     // Do this once, before freezing a joint portrait. The previous scripted
+     // wave must release the sleeve to the posed arm. Idle motion and the
+     // next dialogue continue to use the normal drawing path.
+     model.stopMotions()
    },motion(type){
      // Imported folders may include sound references. Only play the local
      // movement. The scene owns audio and still drives the face if a cue fails.

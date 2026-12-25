@@ -197,3 +197,52 @@
 @media(max-height:500px){
  .town-scoop.scoop-water canvas{width:min(85vw,141dvh)}
 }
+
+/* In-water cues match the dotted and gilded net drawn by paint.js. */
+.town-scoop:is([data-net=learn],[data-net=gold]) .scoop-copy strong::before,
+.town-scoop:is([data-net=learn],[data-net=deep]) .scoop-copy span::before{
+ content:"";display:inline-block;box-sizing:border-box;vertical-align:-.08em;
+ width:1em;height:1em;margin-right:.48em;border-radius:50%;
+ border:2px solid #ffda73;box-shadow:0 0 7px #f3b45275,inset 0 0 6px #f3b45290
+}
+.town-scoop:is([data-net=learn],[data-net=deep]) .scoop-copy span::before{
+ border:1.5px dashed #95ddff;box-shadow:none
+}
+.town-scoop[data-net=gold] .scoop-copy strong{color:#ffdd72}
+.town-scoop[data-net=deep] .scoop-copy span{color:#abe7ff}
+.town-scoop .scoop-keys kbd{min-width:6.6em}
+.town-scoop.scoop-water[data-phase=caught] .scoop-copy{min-width:0}
+.town-scoop[data-phase=caught] :is(.scoop-copy,button){flex-shrink:0;white-space:nowrap}
+.town-scoop [data-scoop=routes]{flex:1;max-width:486px}
+.pondRoutes{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px;
+ text-align:left;font:13px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ color:#f1ecdf;letter-spacing:.018em
+}
+.pondRoutes>span{border-left:1px solid #d2ad6c73;padding-left:13px}
+.pondRoutes>span+span{border-color:#96dcf585}
+.pondRoutes b{display:block;font-size:14px;margin-bottom:3px}
+.pondRoutes b,.pondRoutes strong{color:#ffdf99}
+.pondRoutes>span+span b{color:#b4eaff}
+.pondRoutes em{
+ display:inline-block;vertical-align:.12em;border:1px solid #e1b8698c;
+ font:11px/1.38 "Microsoft YaHei UI",sans-serif;letter-spacing:.035em;
+ padding:0 .38em;border-radius:3px;background:#dd955426
+}
+.pondBag .pondRoutes{margin:10px 0}
+.pondBag .pondRoutes>span{background:#1419375c;border-radius:4px;padding:8px 11px}
+@media(max-width:876px){
+ .town-scoop .scoop-name strong{font-size:clamp(18px,3.2vw,27px)}
+ .town-scoop[data-phase=caught] .scoop-foot{
+  display:grid;grid-template-columns:auto 1fr;gap:6px 13px;width:min(94%,522px)
+ }
+ .town-scoop[data-phase=caught] .scoop-copy{text-align:left}
+ .town-scoop [data-scoop=routes]{grid-row:2;grid-column:1/-1}
+ .town-scoop [data-scoop=bag]{justify-self:end}
+ .town-scoop .pondRoutes{font-size:12px;line-height:1.4}
+}
+@media(max-width:610px){
+ .town-scoop.scoop-water .scoop-name strong{font-size:clamp(14px,3.5vw,20px)}
+ .town-scoop.scoop-water .scoop-name span{display:none}
+ .pondBag .pondRoutes{grid-template-columns:1fr;gap:6px}
+}

@@ -1,0 +1,85 @@
+/* A small note beside the real prop. It never consumes the walk interaction
+   key, paper overlays, the projection canvas, or the camera's saved frame. */
+#stage #vigCard,#stage #vigAim{position:absolute;z-index:5}
+#stage #vigCard:not([hidden]){
+ display:grid;gap:10px;pointer-events:auto;left:var(--edge,28px);top:36%;
+ width:clamp(276px,22vw,324px);padding:12px 17px 16px;box-sizing:border-box;
+ color:#fff2db;border:1px solid #e5be85ad;border-radius:5px;
+ background:radial-gradient(ellipse at 5% 0%,#9b4c5740,transparent 75%),linear-gradient(145deg,#291d36ed,#151829eb);
+ box-shadow:inset 0 0 0 3px #180d1e80,inset 0 0 0 4px #f0c48a35,0 7px 20px #0c071a5e
+}
+#stage #vigCard[data-folded]:not([hidden]){width:auto;padding:4px}
+#stage #vigCard header{position:static;display:flex;align-items:center;justify-content:space-between}
+#stage #vigCard header small{font-size:12px;letter-spacing:.12em;color:#f0cf9e}
+#stage #vigCard .vigFold{
+ width:27px;height:24px;min-width:0;min-height:0;padding:0;border:1px solid #c7a28169;
+ border-radius:2px;background:transparent;font:17px/1 Georgia;color:#e6c99b;cursor:pointer
+}
+#stage #vigCard .vigFold:hover{border-color:#ffdea5}
+#stage #vigCard h3{font:600 18px/1.3 var(--serif,serif);margin:-5px 0 0;color:#ffe4b5}
+#stage #vigCard .vigSpeaker{display:flex;align-items:flex-start;gap:8px}
+#stage #vigCard img,#stage .vigPage img{
+ width:44px;height:53px;flex:none;object-fit:cover;
+ background:#26182978;border:1px solid #f4c39472;border-radius:3px
+}
+#stage #vigCard img+img,#stage .vigPage img+img{margin-left:-25px;margin-top:12px}
+#stage #vigCard .vigSpeaker b{font-size:12px;color:#f6d6a9}
+#stage #vigCard .vigSpeaker p{margin:2px 0 0;color:#fcebdc;font-size:13px;line-height:1.62}
+#stage #vigCard .vigHint{
+ font-size:13px;color:#ffdfa5;line-height:1.55;border-top:1px solid #dabb8644;
+ margin:0;padding-top:9px
+}
+#stage #vigCard .vigChoices,#stage #nightPage .vigPage nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#stage #vigCard em{color:#fbefd5;font-size:14px;font-style:normal}
+#stage #vigCard .vigMeter{position:relative;height:5px;background:#eed19d30;width:100%;overflow:hidden}
+#stage #vigCard .vigMeter i{display:block;background:#ffda97;width:100%;height:100%;transform-origin:left}
+#stage :is(#vigCard,.vigPage) :is(.vigGold,.vigPlain){
+ font:500 13px/1.35 var(--sans,sans-serif);padding:6px 12px;cursor:pointer;
+ min-height:33px;border:1px solid #ecc89c74;white-space:nowrap;border-radius:3px;
+ background:#f9daa009;color:#f9e4ca;letter-spacing:.035em
+}
+#stage :is(#vigCard,.vigPage) .vigGold{
+ color:#352339;background:linear-gradient(125deg,#ffefc8,#f6c984);
+ border-color:#f8cc82;box-shadow:inset 0 0 0 2px #fff2c26b,inset 0 0 0 3px #81512d54
+}
+#stage #vigCard .vigChoices button{flex:1}
+#stage :is(#vigCard,.vigPage) button:hover{filter:brightness(1.13);border-color:#fcd594}
+#stage #vigAim{
+ left:0;top:0;width:15px;height:15px;box-sizing:border-box;pointer-events:none;
+ border:1px solid #ffe39d;background:#352233bc;box-shadow:0 0 9px #ffc2648c
+}
+#stage #vigAim::before{content:"";display:block;margin:4px;width:5px;height:5px;background:#ffe9bd}
+#stage:is([data-range],[data-market],[data-sky-draw],[data-moon=photo],:not([data-flight=free],[data-moon=walk])) :is(#vigAim,#vigCard),
+#stage:has(#teaWords:not([hidden]),#nightPage[open],#modal[open],#outfitPanel:not([hidden]),#gestures:not([hidden])) :is(#vigAim,#vigCard){display:none!important}
+#stage #nightPage[data-tab=vignettes]{width:min(586px,94vw);--binding:#412937;--cloth:#19172b;--icon:6}
+#stage #nightPage .vigPage{display:grid;gap:14px;color:#faebd7}
+#stage .vigPage p{margin:0;font-size:14px;line-height:1.6}
+#stage .vigPage h3{margin:5px 0 0;font:500 16px/1.35 var(--serif,serif);color:#e7c796}
+#stage .vigPage ul{display:grid;gap:9px;list-style:none;padding:0;margin:0}
+#stage .vigPage li{
+ display:flex;align-items:center;gap:10px;padding:12px 14px;
+ background:linear-gradient(115deg,#cd996211,#44293f14);border:1px solid #ddb46960;border-radius:4px
+}
+#stage .vigPage li div{flex:1;min-width:0;display:grid;gap:3px}
+#stage .vigPage li b{font:600 17px/1.35 var(--serif,serif);color:#ffeac2}
+#stage .vigPage li small{font-size:12px;color:#edc99a}
+#stage .vigPage li p{font-size:13px;color:#ecdecc}
+#stage .vigPage .vigMemory{
+ padding:20px 22px;background:linear-gradient(145deg,#fff2cf,#f5e2c4);display:grid;
+ gap:12px;color:#563840;box-shadow:inset 0 0 0 4px #fff2ca,inset 0 0 0 5px #79544440
+}
+#stage .vigPage .vigMemory p{color:#503743;font-size:15px;line-height:1.75}
+#stage .vigPage .vigMemory :is(small,footer){color:#8a5746;font-size:13px}
+#stage .vigPage .vigMemory footer{position:static;text-align:right}
+#stage :is(#vigCard,.vigPage) .vigSketch{
+ display:flex;align-items:center;gap:8px;padding:8px;
+ color:#71474c;background:#fff0ca;font:500 14px/1.5 var(--serif,serif);border-radius:3px
+}
+#stage #vigCard .vigSpeaker:has(.vigSketch) img{display:none}
+#stage #vigCard .vigSpeaker:has(.vigSketch)>div{width:100%}
+#stage #vigCard .vigSpeaker:has(.vigSketch) b{display:none}
+#stage :is(#vigCard,.vigPage) .vigSketch small{display:block;color:#815747;font-size:11px;text-align:right}
+@media(max-height:760px){
+ #stage #vigCard:not([hidden]){gap:7px;padding:9px 13px 12px;width:275px}
+ #stage #vigCard h3{font-size:16px}
+}

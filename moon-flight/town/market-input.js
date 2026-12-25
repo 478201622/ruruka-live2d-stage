@@ -57,7 +57,7 @@ export function bindMarket(m){
  }
  addEventListener('keydown',e=>{
    const k=e.key.toLowerCase()
-   if(!m.active||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||k==='r'&&e.shiftKey||k==='tab')return
+   if(!m.active||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||k==='r'&&e.shiftKey||k==='tab'||k==='f2')return
    if(e.target.closest('button')&&[' ','enter'].includes(k)&&!e.repeat)return
    e.preventDefault();e.stopImmediatePropagation()
    if(e.repeat)return

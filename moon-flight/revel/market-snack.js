@@ -37,7 +37,7 @@ function awning(s){
    s.line(x(0,.193,2.792),x(0,-.628,2.514),.007,brass)
  }
  box(s,0,-.541,2.447,1.492,.086,.044,brass)
- for(const [i,ch] of [...'祭典小吃'].entries()){
+ for(const [i,ch] of [...'甘味屋台'].entries()){
    const x=(i-1.5)*.473,h=2.089+.011*sin(s.t*1.732+i)
    const q=(u,v,d=0)=>[x+u,-.669+.006*v-d,h+v*.408]
    s.quad(q(-.229,0),q(.229,0),q(.229,1),q(-.229,1),i%2?wine:[.404,.024,.072])
@@ -168,6 +168,11 @@ function shaved(s,x,y,z){
 }
 
 const food={mint_cone:cone,sakura_taiyaki:fish,candied_apple:apple,seasalt_dango:dango,osmanthus_jelly:jelly,star_shaved_ice:shaved}
+export function serveDish(s,id){
+ if(!Object.hasOwn(food,id))return
+ lathe(s,0,0,[[.112,0,night],[.158,.018,brass],[.168,.031]],16,cream)
+ food[id](s,0,0,.032)
+}
 export function serveMotion(age=4){
  return smooth(age/.501)*(1-smooth((age-1.271)/.47))
 }

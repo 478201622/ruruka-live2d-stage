@@ -1,5 +1,6 @@
 import {shader} from '../pilot.js'
 import {sheltered} from './fx.js'
+import {harvestMoon,harvestScale} from './harvest-moon.js'
 
 const ids=['sakura','goldfish','tanabata','autumn']
 const counts=[292,216,336,224]
@@ -38,10 +39,10 @@ export function seasonClock(city){
    started=true
  }
  return {
-   weights,select,visible:false,time:0,
+   weights,select,visible:false,sky:false,time:0,
    prepare(f,dt){
      const {hero,walk,free,cam,photo}=f
-     this.visible=false
+     this.visible=this.sky=false
      if(!started||!(walk||free)||f.trial||walk?.audition||f.watchTank)return
      if(!photo&&Number.isFinite(dt)&&dt>0){
        elapsed+=dt
@@ -53,6 +54,7 @@ export function seasonClock(city){
      this.time=elapsed+drift
      mix(age+drift)
      this.hero=hero.p
+     this.sky=weights[3]>.001
      this.visible=(target>=0||age<dissolve)&&!covered(hero.p)&&!inside(cam?.p)
    }
  }
@@ -181,10 +183,20 @@ void main(){
   }
 }`
 
-export function seasonFx(g,city){
+export function seasonFx(g,city,bay){
  const clock=seasonClock(city)
- let program
+ let program,moon
  function draw(s,light){
+   if(clock.sky&&bay?.skymap){
+     const scale=harvestScale(clock.weights[3],g.skyBlend)
+     if(scale>1.0001){
+       moon??=harvestMoon(g)
+       g.bindVertexArray(null);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL)
+       g.disable(g.CULL_FACE);g.depthMask(false);g.enable(g.BLEND)
+       moon(s,bay.skymap,scale)
+       g.depthMask(true);g.disable(g.BLEND)
+     }
+   }
    if(!clock.visible||s.mirror)return
    program??=shader(g,vertex,fragment)
    const {p,u}=program

@@ -2,7 +2,7 @@ const places=new Map()
 for(const [group,labels] of Object.entries({
  Glow:'表参道',Gate:'海上鸟居',Fireworks:'海上舞殿',Parasol:'和伞参道',Wish:'花灯街',
  Chime:'太鼓桥',Sakura:'霞樱汀',River:'月读川床 花汀 两人席',Tea:'风月间',Sky:'月读上空',
- Sea:'万灯之海 北湾 流灯浅湖',Market:'东市 西市 锦灯市 渡船夜市 灯市北街',
+ Sea:'万灯之海 北湾 流灯浅湖',Market:'东市 西市 锦灯市 渡船夜市 灯市北街 おみくじ処 星軌ガチャ 祭典小吃 甘味屋台・月見亭 射的屋・星的堂 金魚すくい・蛍鱗庵 灯籠流し桟橋',
  Steps:'登云南阶 登云北阶 樱渡南阶 樱渡北阶 东岸石阶',Night:'不夜京 不夜京南门'
 }))for(const label of labels.split(' '))places.set(label,'At'+group)
 export const region=label=>places.get(label)

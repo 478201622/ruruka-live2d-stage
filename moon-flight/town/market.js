@@ -5,7 +5,7 @@ import {meal} from '../fair/tray.js'
 import {weatherAt} from '../atmosphere/weather.js'
 import {byId,canUse,dyes} from '../trinkets/catalog.js'
 import {SnackCounter} from './snack-counter.js'
-import {lotPanel} from './lot-view.js'
+import {lotPanel,revealHand} from './lot-view.js'
 import {rememberNight} from './events.js'
 import {bindMarket,locateSamples} from './market-input.js'
 
@@ -54,11 +54,12 @@ export class StreetMarket{
    else if(weather==='fox_rain'&&this.applied?.hand&&!p.hand||
            weather==='tears'&&this.applied?.aura&&!p.aura)this.weatherHidden=true
    this.weather=weather
-   this.hasGuest=this.tea.world.data.pond.tank.some(f=>f.species==='star')&&!!meal().last
+   this.hasGuest=this.tea.world.data.pond.tank.some(f=>f.species==='star')&&!!(p.parlor.dish||meal().last)
    this.dress()
    this.sign=dailySign(p,this.day)?.id||''
    this.item=this.snacks.id
    this.sky.town.setMarket({active:this.key,item:this.item,fortune:this.sign,count:this.sign?p.lot.today:0})
+   this.out.play?.sync()
  }
  // Climate accessories are on loan for one weather spell. Never issue an item,
  // alter the player's grip or displace food, a fish bag or an equipped charm.
@@ -78,6 +79,7 @@ export class StreetMarket{
      if(this.lastJet!=null&&shot>this.lastJet)town.sightPulse?.({key:'rainbow_sprayer',p})
      if(spell?.id==='shine'&&!spell.gallery&&spell.time>=2.26&&spell!==this.lastShine){
        this.lastShine=spell
+       if(spell.target)this.out.vignettes.action('shine',spell.target)
        town.sightPulse?.({key:'gate_owl',p})
      }
    }
@@ -87,8 +89,13 @@ export class StreetMarket{
    this.dress()
    this.sky.setWeather?.(this.weather)
    this.sky.setSeason?.(this.data.season)
-   town.setSights({form:wardrobe.id,held:!water.active&&wardrobe.grip==='free'?this.data.food.held?.id||'':'',
+   town.setSights({form:wardrobe.id,held:!water.active&&wardrobe.grip==='free'&&!wardrobe.showing(this.data.hand)?this.data.food.held?.id||'':'',
      fortune:this.sign,weather:this.weather||'clear',season:this.data.season,hasGuest:this.hasGuest,p,air})
+   this.out.field?.track(p,air)
+   const blocked=this.out.adventures?.active||this.sky.seating.active||this.sky.skyDraw.active||!!this.out.trail.run||
+     !!document.querySelector('#modal[open],#outfitPanel:not([hidden])')
+   this.out.vignettes.tick(this.interval||0,p,air,blocked)
+   this.interval=0
  }
  focus(){
    const w=this.w
@@ -147,7 +154,14 @@ export class StreetMarket{
    this.env.stage.dataset.market=this.key
    this.allowAt=performance.now()+280
    this.phase='ready'
-   if(this.key==='snack')this.snacks.open()
+   if(this.key==='snack'){
+     this.snacks.open()
+     if(this.reserve){
+       this.snacks.command('pick:'+this.reserve.id)
+       this.snacks.command('slot:'+this.reserve.slot)
+       this.reserve=null
+     }
+   }else if(this.key==='fortune'&&!this.sign)this.env.night?.('nightOmikuji02')
    this.sync()
    this.paint()
    this.out.show()
@@ -179,6 +193,7 @@ export class StreetMarket{
    this.out.show()
  }
  advance(dt){
+   this.interval=dt
    this.time+=dt
    if(this.slide&&(this.slide.age+=dt)>.32)this.slide=null
    if(this.leaving&&!this.tea.busy){this.leaving=false;this.leave()}
@@ -202,6 +217,8 @@ export class StreetMarket{
    }
    if(this.active&&this.phase==='opening'&&this.time>=this.reveal){
      this.phase='won'
+     if(this.key==='fortune')this.env.night?.('nightOmikuji01')
+     else if(this.newTrinket)this.env.night?.('nightGacha02')
      this.paint()
    }
  }
@@ -245,6 +262,8 @@ export class StreetMarket{
        return this.tell('记录已变，请重新选择。')
      }
      this.phase='opening'
+     this.newTrinket=!sign&&!p.owned.includes(this.data.lot.last)
+     if(!sign)this.env.night?.('nightGacha01')
      this.sync()
      this.sky.town.marketPulse({key:this.key,fortune:this.sign,item:sign?this.sign:this.data.lot.last})
      this.reveal=this.time+(sign?1.12:1.35)
@@ -276,6 +295,7 @@ export class StreetMarket{
    if(action==='leave')return this.leave()
    if(this.tea.busy)return
    if(action==='sign'||action==='spin')return this.buy(action,arg)
+   if(action==='reveal')return revealHand(this,arg)
    if(action==='wear'||action==='dye')return this.wear(action,arg)
    if(action==='again'){
      this.phase='ready';this.allowAt=performance.now()+300

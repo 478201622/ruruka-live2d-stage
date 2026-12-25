@@ -99,13 +99,18 @@ export function guideCover(book,id,items){
  const mark=book.best[id]
  return mark?items.find(e=>e.id===mark.photoId&&!e.video&&!e.temporary)?.thumb||null:null
 }
-export function photoReceipt(shot,before,after){
+// A single field-guide entry can have a different snack at the festival.
+function subjectAt(s,scene){
+ return scene?.phase==='done'&&scene.site?.id==='crane'&&s.id==='sakura_tea_thief'?
+   {...s,name:'偷吃鲷鱼烧的纸鹤',action:'停在掌心'}:s
+}
+export function photoReceipt(shot,before,after,scene){
  const old=before.book||emptyBook(),next=after.book||old
  const changed=shot.entries.filter(e=>next.best[e.id]?.photoId===shot.photoId&&old.best[e.id]?.photoId!==shot.photoId)
  const top=changed[0]||shot.entries[0]
  const parts=[]
  if(top){
-   const s=catalog.get(top.id)
+   const s=subjectAt(catalog.get(top.id),scene)
    const label=!changed.length?'保留最佳':old.best[top.id]?'升星':'首录'
    parts.push(s.name+' · '+stars(photoStars(top.total))+' '+label)
    if(changed.length>1)parts.push('共更新 '+changed.length+' 种')
@@ -183,7 +188,7 @@ export class FieldGuide{
    const {weather,outfit,entries}=this.observe(finder)
    return {weather,outfit,entries:entries.map(({id,total})=>({id,total}))}
  }
- receipt(shot,before,after){return photoReceipt(shot,before,after)}
+ receipt(shot,before,after,scene){return photoReceipt(shot,before,after,scene)}
  mount(){
    el('viewBox').insertAdjacentHTML('beforeend',`<div id="wildHud" hidden>
      <div class="fgTools">${button('toggle',photoIcon,'fgFold')}
@@ -237,7 +242,7 @@ export class FieldGuide{
    const choice=near.find(s=>s.id===this.pinned)||near.find(s=>s.id===entries[0]?.id)||near[0]
    this.target=choice
    if(!choice){this.node.hidden=true;return}
-   const subject=catalog.get(choice.id),item=entries.find(e=>e.id===choice.id)
+   const subject=subjectAt(catalog.get(choice.id),finder.base?.adventure),item=entries.find(e=>e.id===choice.id)
    this.node.hidden=false
    this.node.classList.toggle('folded',this.collapsed)
    this.toggle.title=this.collapsed?'展开风物志':'收起风物志'

@@ -7,6 +7,9 @@ const {sin,cos}=Math
 const amber=[3.42,1.74,.38],ivory=[2.6,2.36,1.51],aqua=[.18,1.91,2.64],pink=[2.66,.4,.6]
 const palette=[[.064,.73,.85],[1,.16,.34],[.14,.41,1],[1,.48,.07],
  [.48,.18,1],[.07,.74,.45],[1,.19,.20],[.98,.54,.13]]
+const tints={harbour:palette,
+ blossom:[[1,.32,.46],[1,.64,.32],[1,.23,.49],[1,.72,.6]],
+ lantern:[[.17,.48,1],[.66,.37,1],[.12,.75,.84],[1,.6,.18]]}
 
 const adjust=(m,p,x,y,z)=>transform(m,rigid(p,x,y,z))
 function gate(p,yaw,r=1){
@@ -21,7 +24,7 @@ export function trailParts(track,eye,hero,notes){
  for(let i=Math.max(0,index-2);i<Math.min(index+3,bells.length);i++){
    const b=bells[i],near=dist(eye,b),age=i<index?t-hits[i]:-1
    if(near>67||age>1.23)continue
-   const ink=palette[i],front=i===index
+   const inks=tints[track.route?.id]||palette,ink=inks[i%inks.length],front=i===index
    const level=front?1.12:i<index?.82-.43*smooth(age):.43-.18*(i-index-1)
    if(i>=index)parts.push(['hoop',gate(b,yaw,r/1.5),ink,level])
    const pivot=gate(b,yaw)
@@ -46,7 +49,7 @@ export function trailLights(track,eye,hero,{ribbon,spark,star}){
  const {bells,index,time:t,target,radius:r,medium,yaw,hits}=track
  if(target){
    const distance=dist(hero.p,target)
-   const tint=medium?aqua:amber
+   const tint=medium?aqua:track.route?.id==='blossom'?pink:track.route?.id==='lantern'?[.38,1.32,3.13]:amber
    const rim=(a,u=r,z=0)=>coords(target,yaw,z,u*cos(a),u*sin(a))
    ribbon(TAU,80,a=>rim(a),.089,tint,.52+.08*sin(4*t))
    ribbon(TAU,80,a=>rim(a,r+.071),.035,ivory,.87)

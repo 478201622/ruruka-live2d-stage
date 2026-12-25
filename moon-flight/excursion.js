@@ -2,16 +2,20 @@ import {roamingSpeech} from './roam-voice.js'
 import {cityTools} from './city-tools.js'
 import {el} from './hud.js'
 import {mount,heading} from './nightui.js'
+import {Vignettes} from './social/vignettes-ui.js'
+import {encounterActions} from './social/encounter-actions.js'
+import {WallMenu} from './fugetsu/wall-ui.js'
 import {PhotoWalk} from './town/photo-walk.js'
 import {ChimeRun} from './town/chime-run.js'
 import {Camera} from './camera.js'
+import {Adventures} from './scene/adventures.js'
 import {Outing} from './outing.js'
 import {clamp} from './sim.js'
 import {folioContent,bindFolio} from './tarot.js'
 
 const moves=['w','s','a','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Shift']
-const walkKeys={Escape:'back',b:'back',p:'photo',f:'face',e:'act',c:'talk',i:'bag',m:'book',g:'greet',h:'help',l:'album'}
-const photoKeys={Escape:'back',p:'back',d:'scene',r:'record',o:'spin',h:'minimal',g:'grid',l:'album',' ':'shoot','+':'in','=':'in','-':'out'}
+const walkKeys={Escape:'back',x:'skyDraw',b:'back',p:'photo',f:'face',e:'act',c:'talk',i:'bag',m:'book',g:'greet',h:'help',l:'album'}
+const photoKeys={Escape:'back',x:'skyDraw',p:'back',d:'scene',r:'record',o:'spin',h:'minimal',g:'grid',l:'album',' ':'shoot','+':'in','=':'in','-':'out'}
 const code=e=>e.key.length===1?e.key.toLowerCase():e.key
 export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir}){
  const root=mount(stage),dialog=el('nightPage'),toast=el('moonToast')
@@ -24,7 +28,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  const trail=new ChimeRun(walk)
  walk.trail=trail
  camera.field=walk.field=new PhotoWalk(walk,camera)
+ walk.wall=new WallMenu(walk,camera.photos)
+ env.shoot=()=>photo(walk.frame,walk.trip.time)
  env.launch=(p,yaw,pitch=5)=>{
+   sky.seating.cancel();sky.skyDraw.clear()
    close();walk.tea.dismiss();walk.hideTray()
    walk.trip.stop()
    walking=false;mode('')
@@ -34,6 +41,17 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  }
  const tools=cityTools(env,walk,()=>dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
  env.tools=tools
+ walk.vignettes=new Vignettes(walk,sky.town.vignetteSites,encounterActions(walk,camera,back))
+ env.returnToFoot=(p,yaw)=>{
+   sky.water.release();sound.air(0);pilot.stop();pilot.arrived=null
+   close();resume()
+   walking=true;direct=false;mode('walk')
+   walk.trip.place(p,yaw);walk.hideTray()
+ }
+ env.takePhoto=photo
+ const adventures=walk.adventures=new Adventures(walk,camera)
+ sky.skyDraw.mount({env,walk,camera,photo:()=>photo(walk.frame,walk.trip.time)})
+ env.draw=()=>command('skyDraw')
  const remarks=roamingSpeech(env,walk)
  const wheel=el('touchWheel')
  const active=()=>walking||!!camera.view||dialog.open
@@ -54,13 +72,18 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    walk.pond.disposePanel()
    folioKey=null
    camera.clear();clear()
+   if(walk.boats.active)walk.boats.release()
+   if(walk.wall.active)walk.wall.release()
    if(dialog.open)dialog.close()
    dialog.replaceChildren()
    if(!walking&&!camera.view)root.hidden=true
  }
  function page(name,content){
+   sky.skyDraw.close()
    walk.pond.disposePanel()
    camera.clear();clear();say();sky.town.hush();sky.water.release()
+   if(walk.boats.active&&name!=='boats')walk.boats.release()
+   if(walk.wall.active&&name!=='wall')walk.wall.release()
    dialog.dataset.tab=name
    dialog.innerHTML=content
    if(!dialog.open)dialog.showModal()
@@ -86,9 +109,11 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    walking=true;mode('walk');walk.start(course,landing)
  }
  function photo(frame,t){
-   if(!frame||camera.busy)return
+   if(!frame||camera.busy||sky.skyDraw.drawing)return
    if(camera.recording)return camera.stopRecording()
    sky.water.release()
+   if(adventures.active)frame=adventures.snapshot(frame)
+   walk.vignettes.hide()
    mode('photo',walking)
    walk.hideTray()
    el('walkHud').hidden=true
@@ -98,6 +123,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    camera.draw()
  }
  function back(){
+   if(sky.skyDraw.close())return
    if(dialog.open){close();return}
    if(walk.tea.editing){walk.tea.run('discard');return}
    if(walking&&!camera.view&&!walk.tea.words.hidden){walk.tea.dismiss();return}
@@ -110,10 +136,11 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      if(flyFrom&&!flyFrom(walk.trip)){say('上方空间不足，走到稍开阔的地方再起飞');return}
      walk.trip.stop()
    }
+   sky.skyDraw.clear();sky.seating.cancel()
    walking=false;mode('');resume()
  }
  function playRecord(){
-   if(camera.busy)return
+   if(camera.busy||sky.skyDraw.drawing)return
    if(camera.recording)return camera.stopRecording()
    if(!walking&&!free?.())return
    const where=walking?walk.name:sky.locationTitle(pilot.p)
@@ -123,6 +150,13 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  function command(name){
    if(!active()||camera.busy)return
    const [key,arg]=name.split('/')
+   if(key==='skyDraw'){
+     if(sky.skyDraw.drawing)return
+     clear();walk.tea.dismiss()
+     if(!sky.skyDraw.toggle())say('等手中的动作结束，再按 X 画烟花。')
+     return
+   }
+   if(sky.skyDraw.drawing&&!['back','close'].includes(key))return
    if(key==='playRecord')return playRecord()
    if(key==='back'||key==='close')return back()
    if(key==='album'&&camera.recording)return say('先停止录像，再打开相册。')
@@ -153,6 +187,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      if(!e.repeat)playRecord()
      return
    }
+   if(adventures.key(e,k)){e.preventDefault();e.stopImmediatePropagation();return}
    if(!active())return
    if(k==='Escape'&&document.querySelector('#outfitPanel:not([hidden])'))return
    if(dialog.open){
@@ -179,6 +214,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    e.preventDefault();e.stopImmediatePropagation()
    if(e.repeat||camera.busy)return
    sound.unlock()
+   if(sky.skyDraw.active&&!camera.view&&!['skyDraw','back','photo'].includes(action)){
+     if(action||sky.skyDraw.drawing)return
+     sky.skyDraw.close()
+   }
    if(action)command(action)
    else{keys.add(k);walk.hideTray()}
  }
@@ -208,6 +247,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  const blocked=()=>!active()||dialog.open||camera.busy
  function zoom(k){
    if(camera.view){camera.view.dolly(k);camera.update()}
+   else if(adventures.active)adventures.orbitBy(0,0,k)
    else walk.zoom(k)
  }
  canvas.addEventListener('wheel',e=>{
@@ -235,6 +275,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }else{
      const speed=clamp(208/canvas.clientWidth,.135,.39)
      if(camera.view){camera.view.orbit(dx*speed,dy*speed*.72);camera.update()}
+     else if(adventures.active)adventures.orbitBy(dx*speed,dy*speed*.72)
      else walk.trip.turnView(dx*speed,dy*speed*.72)
    }
    q.x=e.clientX;q.y=e.clientY
@@ -244,7 +285,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(blocked()||!q||q.moved)return
    const b=canvas.getBoundingClientRect()
    if(camera.view)camera.focus((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)
-   else walk.hit(e.clientX,e.clientY)
+   else if(!adventures.active)walk.hit(e.clientX,e.clientY)
  })
  for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>points.delete(e.pointerId))
  function tick(dt){
@@ -278,5 +319,5 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }else walk.tea.run(name)
  }
  function capture(){if(!camera.view&&camera.recording)camera.sampleRecording()}
- return {enter,photo,tick,panel,tools,remarks,capture,trail,market:walk.market,range:walk.range,get direct(){return direct},get active(){return active()}}
+ return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,market:walk.market,range:walk.range,get direct(){return direct},get active(){return active()}}
 }

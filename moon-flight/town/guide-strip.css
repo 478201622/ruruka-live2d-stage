@@ -1,0 +1,121 @@
+/* All four shelves keep the same baseline and the same key routes. */
+#stage #nightPage[data-tab=bag] .bagTabs{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0;padding:0;border:0
+}
+#stage #nightPage[data-tab=bag] .bagTabs button{
+ display:flex;align-items:center;justify-content:center;gap:.52em;padding:0 5px;height:45px;
+ border:1px solid #e8bb7745;background:#100e2180;color:#efdcc0;
+ font:600 16px var(--serif);border-radius:3px;letter-spacing:.06em;cursor:pointer
+}
+#stage #nightPage[data-tab=bag] .bagTabs button[aria-pressed=true]{
+ color:#3e2130;background:linear-gradient(115deg,#eac389,#fff2ca 58%,#dfab6c);
+ box-shadow:inset 0 0 0 3px #efc889,inset 0 0 0 4px #8459299e
+}
+#stage #nightPage[data-tab=bag] :is(.bagTabs,.shelfPages) button:hover{border-color:#ffdc93}
+#nightPage .shelfTip{margin:9px 0 12px;color:#d7ccd1;font:14px/1.6 "Microsoft YaHei",sans-serif}
+#nightPage .shelfPages{
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px 19px;
+ border-bottom:1px solid #eaca9340;margin-bottom:15px
+}
+#stage #nightPage .shelfPages button{
+ cursor:pointer;background:none;border:0;box-shadow:none;border-bottom:2px solid transparent;
+ font:15px/1.5 "Microsoft YaHei",sans-serif;color:#dfd8e1;padding:3px 5px 7px
+}
+#stage #nightPage .shelfPages button[aria-pressed=true]{color:#ffdc99;border-color:currentColor;font-weight:600}
+#stage #nightPage .shelfPages [data-wild=trail]{margin-left:auto;color:#ffdc99}
+@media(max-width:760px){
+ #stage #nightPage[data-tab=bag] .bagTabs button{font-size:14px;gap:0}
+ #nightPage .bagTabs svg{display:none}
+ #nightPage .shelfPages{gap:4px}
+}
+/* The rack and the moving coin must stay clear of the legend. */
+#stage[data-range=done] .rangeRules{display:none}
+#rangeHud .rangeRules{
+ position:absolute;right:var(--edge);top:calc(var(--edge) + 53px);
+ width:clamp(225px,20vw,315px);display:grid;justify-items:end
+}
+#rangeHud .rangeRules button{
+ color:#ffe0a8;font:600 15px/1.4 var(--serif);padding:6px 13px;min-height:32px;
+ border:1px solid #deb77d88;border-radius:4px;background:#1a182ef2;cursor:pointer
+}
+#rangeHud .rangeRules button[aria-expanded=true]{width:100%;display:flex;align-items:center;justify-content:space-between}
+#rangeHud .rangeRules button span{margin-left:14px;color:#ebd6c0;font:12px sans-serif}
+#rangeHud .rangeRules dl{
+ margin:4px 0 0;background:linear-gradient(115deg,#131c38ed,#211a32e8);
+ border:1px solid #ccae784c;border-radius:4px;color:#f8f1e6;padding:0 13px
+}
+#rangeHud .rangeRules dl>div{display:grid;gap:2px;padding:10px 1px;font-size:clamp(13px,.94vw,16px)}
+#rangeHud .rangeRules dl>div+div{border-top:1px solid #e1bd7740}
+#rangeHud .rangeRules dt{font-weight:600;color:#f8d394;letter-spacing:.06em}
+#rangeHud .rangeRules dt:before{content:'✧';margin-right:.45em}
+#rangeHud .rangeRules dd{margin:0;line-height:1.5}
+@media (max-height:790px){#rangeHud .rangeRules dl>div{padding:6px 1px}}
+@media (max-width:780px){#rangeHud .rangeRules{top:calc(var(--edge) + 107px);max-width:42vw}}
+/* The location and tea-room link share the first row. Only one outing
+   belongs on the second row. The tiny star remembers its folded state. */
+#stage #walkHud .nearLeft #teaTag{
+ position:static;order:3;margin-left:3px;height:38px;gap:7px;padding:0 11px;flex-shrink:0
+}
+#stage #walkHud #teaTag small{display:none}
+#strollGuide{
+ position:absolute;left:var(--edge);top:calc(var(--top) + var(--cab) * 1.45);
+ display:flex;align-items:flex-start;gap:9px;color:#fff4df;
+ font:clamp(14px,1vw,17px)/1.4 "Microsoft YaHei",sans-serif;max-width:63vw
+}
+#strollGuide[hidden],#stage:has(#sandGlass:not([hidden])) #strollGuide,
+#stage:has(#outfitPanel:not([hidden])) #strollGuide,#stage[data-sky-draw] #strollGuide,
+#stage:has(#walkSeal:not([hidden])) #strollGuide,#stage:has(#teaWords:not([hidden])) #strollGuide{display:none}
+#stage #strollGuide :is(.guideNote,[data-guide=badge],#tonightSign){
+ border:1px solid #efd09094;background:linear-gradient(110deg,#2f2039f5,#11172eea 76%);
+ box-shadow:0 4px 14px #09081840,inset 0 0 0 3px #1411227a;border-radius:5px
+}
+#strollGuide .guideNote,#strollGuide #tonightPlan{display:flex;gap:10px;align-items:center}
+#strollGuide #tonightPlan[hidden],#strollGuide button[hidden],#tonightSign[hidden]{display:none}
+#strollGuide .guideNote{min-height:40px;gap:1px}
+#stage #strollGuide button{padding:0;background:none;border:0;box-shadow:none;color:#f6d098;font:inherit;cursor:pointer}
+#stage #strollGuide button:hover{color:#fff8d8}
+#stage #strollGuide [data-guide=fold]{display:grid;place-items:center;width:39px;height:38px}
+#stage #strollGuide [data-guide=fold][aria-expanded=false]:not(:disabled) svg{filter:drop-shadow(0 0 4px #e89935)}
+#strollGuide #tonightPlan{padding:0 5px 0 1px}
+#stage #strollGuide :is([data-guide=go],[data-guide=sign]){
+ color:#352132;font-weight:600;font-size:.95em;
+ border-radius:3px;white-space:nowrap;padding:5px 10px;
+ background:linear-gradient(120deg,#ebbd7f,#ffedbe);box-shadow:inset 0 0 0 1px #ffeac690
+}
+#stage #strollGuide :is([data-guide=go],[data-guide=sign]):hover{filter:brightness(1.12)}
+#stage #strollGuide [data-guide=badge]{padding:0 14px;height:40px;white-space:nowrap;font-size:.92em}
+#strollGuide #tonightSign{position:absolute;right:0;top:calc(100% + 6px);pointer-events:auto;width:260px;padding:15px;z-index:5}
+#strollGuide #tonightSign p{margin:7px 0 11px;font-size:.92em}
+#strollGuide #tonightSign strong{color:#ffe4b6;letter-spacing:.07em;font:600 17px var(--serif)}
+#nightLine{
+ display:grid;position:fixed;z-index:11;bottom:3vh;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(530px,42vw);padding:9px 18px;border:1px solid #eccc9370;
+ border-inline:3px double #eccb91;background:linear-gradient(115deg,#201a32ed,#121b34ed);
+ text-align:center;gap:3px;color:#fff3df;pointer-events:none;text-wrap:balance
+}
+#nightLine[hidden]{display:none}
+#nightLine b{font:500 15px/1.5 "Microsoft YaHei",sans-serif}
+#nightLine span{color:#e2d9e6;font:13px/1.5 "Yu Gothic UI","Meiryo",sans-serif}
+#stage[data-market] #nightLine{left:34%;max-width:53vw}
+#stage[data-moon=photo] #nightLine{display:none}
+#stage[data-moon=photo] #findHud:not(.minimal,.recording,.exposing) #viewBox #nightLine{
+ display:grid;position:absolute;top:auto;bottom:12%;left:50%;max-width:min(80%,510px);padding:5px 13px
+}
+#stage[data-moon=photo] #findHud #viewBox #nightLine[hidden]{display:none}
+#stage[data-range] #nightLine{
+ bottom:auto;top:2vh;max-width:36vw
+}
+#stage #nightPage[data-tab=scoop] #nightLine{
+ top:auto;left:2vw;bottom:2vh;transform:none;max-width:min(32vw,420px);padding:6px 10px
+}
+#stage #nightPage[data-tab=scoop] #nightLine :is(b,span){font-size:13px}
+@media(max-width:1024px){
+ #stage #walkHud .nearLeft #teaTag span{display:none}
+ #strollGuide{max-width:68vw;flex-wrap:wrap}
+ #stage #nightLine b{font-size:13px}
+}
+@media(max-width:760px){
+ #strollGuide{top:calc(var(--top) + var(--cab)*2);max-width:87vw}
+ #stage #strollGuide [data-guide=badge]{font-size:12px;height:32px}
+ #strollGuide #tonightPlan{max-width:74vw}
+}

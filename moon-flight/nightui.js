@@ -31,12 +31,13 @@ export function mount(stage){
    <div id="pondGuide" hidden></div>
    <div id="walkKeys">
      <b>W A S D</b> 走动　<b>Shift</b> 跑步　<b>F</b> 回正<br>
-     <b>C</b> 找旅伴交谈　<b>I</b> 物品栏<br>点路面前往，拖动画面转身，滚轮拉近
+     <b>C</b> 找旅伴　<b>I</b> 物品栏　<b>X</b> 画烟花<br>点路面前往，拖动画面转身，滚轮拉近
    </div>
    <div id="touchWheel"><div></div></div>
    <div id="walkFocus">
      <div id="gestures" class="glassTray" hidden>
        ${responses.map(([k,n])=>button('gesture/'+k,'',n)).join('')}
+       ${button('skyDraw','','手绘烟花','在夜空作画','nightBtn','X')}
      </div>
      <div class="walkRow">
        ${button('face','aim','','回正视角','nightBtn')}
@@ -60,6 +61,7 @@ export function mount(stage){
        <button data-night="scene/live" title="人物保持姿势，周围演出、水面和灯影继续动 [D]"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 7q4-4 9 0t9 0M1 12q4-4 9 0t9 0M1 17q4-4 9 0t9 0M14 1v4m-2-2h4"/></svg>环境动态</button><kbd>D</kbd>
      </div>
      <div class="nearRight">
+       ${button('skyDraw','','画烟花','手绘烟花','nightBtn','X')}
        ${button('grid','grid','网格','三分网格','nightBtn')}
        ${button('minimal','frame','净屏','隐藏面板','nightBtn','H')}
        ${button('album','album','相册','查看本地相册','nightBtn')}
@@ -130,6 +132,7 @@ export function mount(stage){
 export function manual(){
  return heading('月读漫步')+`<div class="visitText"><p>按 <b>C</b> 与附近旅伴交谈，或点「找旅伴」直达。选一个动作收下信物，按 <b>I</b> 打开物品栏使用。想参加水战或桌游，点「互动游戏」。</p><p>演出就在街上。按 <b>V</b> 回应近处的演员，按 <b>N</b> 翻看巡演表。选中节目可以直接到附近。</p>
  <p>在「互动游戏」选「灯影捞金鱼」，或走到萤鳞湾按 <b>E</b>。装袋后按 <b>I</b> 查看鱼袋，可以去放流埠放生，再到鱼灯巡城重逢。给风月间店主送过花，就能在窗边养鱼。飞行和使用装备时自动收好鱼袋。</p>
+ <p><b>I → 街头游玩</b> 可前往东岸唤潮，拾满五枚星砂换扭蛋券，或选择三条风铃道。走近座位按 <b>E</b> 坐下，起身时按方向键。按 <b>X</b> 在夜空画烟花，拖动左键，松开绽放，按 <b>P</b> 留影。</p>
  <p>日常装按 <b>B</b> 起飞会展开纸飞机。白杖的星耀和黑杖的星雨都能瞄准。点按 <b>K</b> 快放，按住 <b>K</b> 或鼠标右键瞄准，松开施放，<b>Esc</b> 取消。也可以把技能图标拖向目标。</p>
  <p>按 <b>U</b> 拿出或收起水枪，<b>Z</b> 换枪，<b>O</b> 使用配件。按住右键瞄准喷水，按住 <b>K</b> 朝准星喷水。打开物品栏的水战道具可以更换配件。</p>
  <p><b>水枪射靶</b>　在渡船夜市点靶架或按 <b>E</b>。瞄准后点鼠标或按 <b>K</b>，底座亮几颗星就还需几发。<b>Z</b> 换枪，礼装按 <b>U</b> 换白杖。奖品局第一发扣 25 星币，中途离开可续打。练习免费。按 <b>I</b> 打开夜市奖品，放生金鱼也能获得星币。</p>

@@ -194,7 +194,7 @@ function tank(s,m){
    star(s,p,.081,j%2?ice:cream,1,a,.259)
    s.glow(p,.192,ice,.368)
  }
- crest(s,'星轨扭蛋',-.071,2.563,1.349,.398,night)
+ crest(s,'星軌ガチャ',-.071,2.563,1.349,.398,night)
  for(const e of sides){
    const x=.817*e
    s.line([x,.086,2.322],[x,.093,2.62],.018,brass)

@@ -99,7 +99,14 @@ export class Finder{
    const focus=this.focusAt||Math.max(.16,d-(this.landscape?0:.112))
    const photo={facing:this.facing,landscape:this.landscape,ev:this.ev,bloom:this.bloom,stop:this.stop,
      focus,route:this.route,drift:this.drift,poseTime:this.time}
-   return {...base,hero,cam,walk,photo}
+   const shot={...base,hero,cam,walk,photo}
+   // Keep the timer, player pose and flight path paused. Live captures
+   // may run the finale's fireworks, wings and lanterns independently.
+   if(base.adventure?.phase==='done'){
+     const a=base.adventure
+     shot.adventure={...a,time:a.time+this.drift,age:a.age+this.drift}
+   }
+   return shot
  }
  layout(canvas,box,side){
    const w0=innerWidth,h0=innerHeight

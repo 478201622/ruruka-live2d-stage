@@ -53,7 +53,7 @@ export function throughWater(eye){
 const direct=p=>p
 // Tiny rings form only at a surfacing mouth. When a fish pitches down,
 // air escapes a little behind its head and trails back up to the surface.
-export function wake(g,q,t,size,surface,project=direct){
+export function wake(g,q,t,size,surface,project=direct,extra=false){
   const {p,dir}=q
   const nose=add(p,dir,size*.34)
   const depth=(surface-nose[2])/size
@@ -65,14 +65,15 @@ export function wake(g,q,t,size,surface,project=direct){
       size*.012,sea,atTop*.8*sin(r*Math.PI),16)
   }
   if(sink<.008||g.view.mirror)return
-  for(let j=0;j<3;j++){
-    const n=1.23*t+j/3,u=n-Math.floor(n)
+  const count=extra?6:3
+  for(let j=0;j<count;j++){
+    const n=1.23*t+j/count,u=n-Math.floor(n)
     const o=add(nose,dir,-size*(u*.34+.13))
     o[0]+=size*.064*cos(8*u+j*2)
     o[1]+=size*.067*sin(6*u+3*j)
     o[2]+=(surface-o[2])*.9*u
     const k=sin(Math.PI*u)*sink
-    const bubble=project(o),radius=size*(.019+j*.008)
+    const bubble=project(o),radius=size*(.019+(j%3)*.008)
     g.ring(bubble,times(g.view.R,radius),times(g.view.U,radius),size*.005,ice,k*.81,8)
     g.glow(bubble,.058*size,milk,k*.395)
   }

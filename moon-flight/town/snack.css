@@ -19,8 +19,8 @@
  content:"";position:absolute;bottom:-4px;left:49%;width:7px;height:7px;
  transform:rotate(45deg);background:var(--moonGold);box-shadow:0 0 0 2px #291c32
 }
-#snackCounter .snackHead h2{margin:4px 0 0;font:400 clamp(26px,2.16vw,33px)/1 var(--brush);letter-spacing:.06em}
-#snackCounter .snackHead small{font-size:12px;letter-spacing:.2em;color:#ebc695}
+#snackCounter .snackHead h2{margin:4px 0 0;font:500 clamp(19px,1.47vw,23px)/1.2 var(--serif);letter-spacing:.01em;white-space:nowrap}
+#snackCounter .snackHead small{font-size:12px;letter-spacing:.08em;color:#ebc695}
 .snackWallet{display:grid;justify-items:end;gap:3px;font-size:13px;color:#ead4c8}
 .snackWallet b{letter-spacing:.02em;color:#ffdc99;font-size:17px}
 #snackCounter :is(.snackMenu,.snackSlots,.snackCheckout){display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -32,7 +32,7 @@
 }
 #stage #snackCounter .snackMenu button{
  position:relative;display:grid;justify-items:center;align-content:center;gap:3px;
- font-size:clamp(12px,.96vw,14px);line-height:1.45;padding:7px 1px 8px;
+ font-size:clamp(12px,.9vw,14px);line-height:1.45;padding:22px 1px 7px;
  background:radial-gradient(ellipse at top,#d0997c17,transparent 76%),#e0bfff07
 }
 #stage #snackCounter :is(.snackMenu,.snackSlots) button[aria-pressed=true]{
@@ -43,7 +43,16 @@
  content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;
  background:url(../tarot-corner.svg) center/contain no-repeat;pointer-events:none
 }
-#snackCounter .snackMenu svg{height:clamp(51px,8.4vh,78px);max-width:83%}
+#snackCounter .snackMenu svg{height:clamp(48px,7.6vh,68px);max-width:83%}
+#snackCounter .snackMenu em{
+ position:absolute;right:3px;top:3px;color:#f9dcad;white-space:nowrap;letter-spacing:-.02em;
+ background:#341f30eb;font-size:11px;font-style:normal;line-height:1.58;
+ padding:0 4px;border:1px solid #f2c28055;border-radius:2px
+}
+#snackCounter .snackCravings{font-size:12px;display:grid;gap:4px;color:#f1dcc5;line-height:1.5}
+#snackCounter .snackCravings span{display:flex;justify-content:space-between;align-items:baseline;gap:7px}
+#snackCounter .snackCravings b{color:#ffdf99;font-size:13px}
+#snackCounter .snackMenu [data-snack="pick:mint_cone"] span{font-size:clamp(10.5px,.82vw,13px);letter-spacing:-.055em}
 #snackCounter .snackMenu span{display:block;white-space:nowrap;font-weight:600}
 #snackCounter .snackMenu small{color:#f1ce94;font-size:12px}
 #stage #snackCounter .snackSlots button{display:flex;align-items:center;justify-content:start;gap:9px;padding:9px 10px;text-align:left}
@@ -89,7 +98,7 @@
 .snackCarry,.snackPal{padding:9px 11px;min-width:0}
 .snackPairs button{margin-left:auto}
 .snackCarry svg{width:46px;height:46px;flex:none;color:#f1c988}
-.snackPal img{flex:none;width:44px;height:48px;object-fit:cover;border-radius:4px;background:#be827529}
+.snackPal img{flex:none;width:40px;height:46px;object-fit:cover;border-radius:4px;background:#be827529}
 .snackPal[data-likes=true]{border-color:#f2c189b5;background:#faa68f14}
 .snackPal em{color:#ffcdbe;font-size:12px;font-style:normal;white-space:nowrap}
 .snackInventory h3{margin:6px 0 0;font:400 22px var(--brush);color:#ffdd9a}
@@ -106,4 +115,46 @@
 @media(prefers-reduced-motion:no-preference){
  #snackCounter .snackMenu svg{transition:transform .18s ease-out}
  #snackCounter .snackMenu button:hover svg{transform:scale(1.07) translateY(-2px)}
+}
+
+/* Extend the same evening paper and gold as the bag, dialogue and stalls. */
+#stage .snackPal>div{display:grid;gap:5px;margin-left:auto;flex:none}
+#stage .snackPal>div button{min-height:31px;padding:4px 7px;font-size:12px;width:100%}
+#stage .snackPal small{letter-spacing:-.02em}
+#stage .snackPal em{font:400 12px/1 Georgia,serif}
+#stage .snackTalk[data-speaker=player] .npcFace{display:none}
+#stage .snackTalk .snackArt{width:56px;height:56px;border:1px solid #ffdd9960;border-radius:50%;background:#e8b17814}
+#stage #teaWords .snackClue{
+ display:block;width:100%;border-left:2px solid #e6b98298;padding:3px 10px;line-height:1.62;
+ color:#fff0cd;font-size:13px;background:#d8bb810b
+}
+#stage #nightPage[data-tab=snack-history]{width:min(540px,94vw);--binding:#432c41;--cloth:#161727;--icon:6}
+#stage .snackJournal{display:grid;gap:16px}
+#stage .snackJournal .snackDesire{display:flex;align-items:center;gap:14px;font-size:14px;color:#efbf90}
+#stage .snackDesire img{width:70px;height:78px;flex:none;object-fit:cover;border-radius:3px;border:1px solid #daa76673}
+#stage .snackDesire p{font-size:14px;line-height:1.65;margin:.4em 0 0;color:#efe7d6}
+#stage .snackLines{display:grid;gap:11px;padding:16px;background:linear-gradient(125deg,#fff0cf,#f4dfbc);box-shadow:inset 0 0 0 4px #fff0d0,inset 0 0 0 5px #875d3940}
+#stage .snackLines p{display:grid;grid-template-columns:5.5em auto;gap:6px;color:#533a3b;line-height:1.7;font-size:14px;margin:0}
+#stage .snackLines b{color:#8d5043;font-size:13px}
+#stage .snackHint{color:#ebdecd;line-height:1.7;font-size:14px}
+#stage .snackHint b{color:#ffdca1}
+#stage .snackHint p{font-size:16px;color:#ffddae;font-family:var(--serif);margin:9px 0 0}
+#stage #snackWish:not([hidden]){
+ position:absolute;display:block;width:190px;min-height:31px;padding:3px 8px;
+ border:1px solid #e9c58d9a;border-radius:4px;color:#ffe3ae;background:#271b32ed;
+ box-shadow:0 3px 10px #10061778;cursor:pointer;pointer-events:auto;
+ font-size:13px;white-space:nowrap;z-index:1
+}
+#stage #snackWish:hover{background:#492f40;border-color:#ffdfae}
+#stage:is([data-market],[data-range],[data-sky-draw],:not([data-moon=walk])) #snackWish,
+#stage:has(#nightPage[open],#teaWords:not([hidden]),#gestures:not([hidden]),#outfitPanel:not([hidden])) #snackWish{display:none!important}
+@media(max-height:750px){
+ #stage #snackCounter:not([hidden]){--gap:8px}
+ #snackCounter .snackMenu svg{height:43px}
+}
+@media(max-width:1120px){
+ #stage #snackCounter .snackMenu button{font-size:11px}
+ #stage #snackCounter .snackMenu span{letter-spacing:-.05em}
+ #snackCounter .snackMenu small{font-size:11px}
+ #snackCounter .snackWallet b{font-size:14px}
 }

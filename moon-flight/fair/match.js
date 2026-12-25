@@ -15,7 +15,14 @@ if(Object.hasOwn(emblems,mode)){
  document.querySelector(selector)?.prepend(stamp)
 }
 if(params.get('fair')==='1' && Object.hasOwn(returnSpots,mode)){
- if(returnSpots[mode]!=='tea')connect([mode])
+ if(returnSpots[mode]!=='tea'){
+   // The main stage already carries these styles. Standalone games load them on return trips.
+   const style=document.createElement('link')
+   style.rel='stylesheet'
+   style.href=new URL('./links.css',import.meta.url).href
+   document.head.append(style)
+   connect([mode])
+ }
  const site=params.get('via')===returnSpots[mode]?returnSpots[mode]:null
  function actions(where,mini=false){
    const tray=document.createElement('nav')

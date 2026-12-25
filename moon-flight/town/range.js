@@ -19,7 +19,7 @@ export class ShootingRange{
    this.tea=out.tea
    const {sky,root}=this.env
    this.sky=sky
-   this.site={...rangeSite(sky.town.paths),id:'town.range',name:'水枪射靶'}
+   this.site={...rangeSite(sky.town.paths),id:'town.range',name:'射的屋・星的堂'}
    this.plane=rackPlane(this.site)
    this.idle=rangeRound()
    this.time=this.flashUntil=0
@@ -100,7 +100,9 @@ export class ShootingRange{
    this.env.stage.dataset.range='play'
    this.hud.hidden=false
    water.stow();water.equip(water.kit)
+   this.rules(this.rulesHidden)
    this.round(!credit(this.data))
+   this.env.night?.('nightRange01')
    this.out.show()
    return true
  }
@@ -250,6 +252,10 @@ export class ShootingRange{
      }
      const hit=shootTarget(s.round,input.t,input,input.tool)
      s.done=s.round.shots===RANGE_SHOTS
+     if(hit.hit&&!s.praised&&hit.slot!==6&&s.round.hp[5]&&s.round.shots<RANGE_SHOTS){
+       s.praised=true
+       this.env.night?.('nightRange02')
+     }
      this.sky.town.rangePulse(hit)
      this.publish()
      this.refresh()
@@ -296,6 +302,8 @@ export class ShootingRange{
    b.gun.title=star?'换回水枪':'切换下一把水枪'
    b.tool.innerHTML='白杖星耀 <kbd>U</kbd>'
    b.tool.hidden=star||sky.wardrobe.id==='daily'
+   b.tool.title='アルカナスターシャイン'
+   label('rangeSpell',sky.wardrobe.id==='daily'?'礼装按 U 可借白杖，瞬发命中移动锦囊另赏 15 星币。':'按 U 切换白杖，瞬发命中移动锦囊另赏 15 星币。')
    b.mode.hidden=!credit(p)&&s.practice
    b.mode.textContent=s.practice?p.ticket?'续打奖品局':'奖品局 · 25 星币':'免费练习'
    label('rangeTip',star?'星耀 · 即时命中，移动锦囊另赏 15 星币':sky.wardrobe.id==='daily'?'日常装 · 按 Z 切换水枪':'水枪 · 范围 ×1.35，按 Z 换枪')
@@ -317,7 +325,14 @@ export class ShootingRange{
      if(node)node.textContent=err.message
    }finally{this.tea.busy=false}
  }
+ rules(hide=false){
+   const b=this.control.rules
+   this.rulesHidden=el('rangeLegend').hidden=hide
+   b.setAttribute('aria-expanded',String(!hide))
+   b.querySelector('span').textContent=hide?'展开':'收起'
+ }
  command(key){
+   if(key==='rules')return this.rules(!this.rulesHidden)
    const s=this.play
    if(!s){
      if(key==='go'||key==='walk')return this.arrive(key==='walk')
@@ -349,7 +364,7 @@ export class ShootingRange{
    }
    addEventListener('keydown',e=>{
      const s=this.play,k=e.key.toLowerCase()
-     if(!s||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||k==='r'&&e.shiftKey||k==='tab')return
+     if(!s||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||k==='r'&&e.shiftKey||k==='tab'||k==='f2')return
      if(e.target.closest('button')&&[' ','enter'].includes(k)&&!e.repeat)return
      e.preventDefault();e.stopImmediatePropagation()
      if(k.startsWith('arrow')){

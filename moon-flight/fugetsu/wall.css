@@ -1,0 +1,28 @@
+#stage #nightPage[data-tab=wall]{width:min(850px,93vw);--icon:5}
+.wallDesk{color:#fcebd1;display:grid;gap:12px}
+.wallDesk :is(h3,p){margin:0}
+.wallDesk h3{font:600 21px var(--serif);letter-spacing:.06em}
+.wallDesk p{font:14px/1.6 "Microsoft YaHei",sans-serif;color:#dfd5d7}
+.wallDesk .wallTop p{margin-top:5px}
+.wallTop,.wallBottom,.wallAlmanac{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.wallTop>div{flex:1}
+.wallGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#stage .wallGrid button{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;
+ aspect-ratio:1.65;background:linear-gradient(120deg,#27172a,#13172e);
+ border:1px solid #dcad69ac;box-shadow:inset 0 0 0 3px #351d27,inset 0 0 0 4px #ffd9a52b;
+ border-radius:3px;padding:9px;cursor:pointer;min-width:0;color:#ffe0ad;overflow:hidden
+}
+#stage .wallGrid button:not(:has(img)):before{content:'✧';font-size:32px;color:#eccb81}
+#stage .wallGrid button:hover,#stage .wallGrid button:focus-visible{border-color:#ffd987;background:#57314c}
+#stage .wallGrid button:disabled{opacity:.6;cursor:default}
+.wallGrid img{width:100%;height:100%;min-height:0;object-fit:contain}
+.wallGrid span{font:14px/1.55 'Microsoft YaHei',sans-serif;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:100%;margin-top:5px}
+.wallPicker button{max-height:19vh}
+.wallBottom{justify-content:space-between}
+.wallTop span,.wallBottom span{font:14px/1.5 'Microsoft YaHei',sans-serif;color:#ffdea6}
+.wallAlmanac{padding-top:12px;margin-top:3px;border-top:1px solid #fbd48d42}
+.wallAlmanac b{font:600 17px var(--serif);letter-spacing:.13em;margin-right:auto}
+#stage .wallAlmanac button[aria-pressed=true]{color:#402438;background:#f4d89f}
+.wallDesk p.wallTip{font-size:13px;color:#ccbaba}
+@media(max-width:840px){.wallGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

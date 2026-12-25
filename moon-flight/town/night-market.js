@@ -4,13 +4,14 @@ import {heading} from '../nightui.js'
 import {pondSites,pondWaterCam} from '../revel/pond-sites.js'
 import {openScoop} from '../stalls/ui.js'
 import {nextReturn} from './ledger.js'
+import {extraBubbles,nextFeed} from '../fugetsu/hosting.js'
 import {riverThanks} from './purse.js'
 import {bonus,dailySign,dayKey} from '../stalls/omikuji.js'
 import {guide,bankPage,tankPage,watchPage} from './pond-view.js'
 
 const venues={
- stall:['萤鳞湾','捞金鱼',2.45],
- bank:['放流埠','在水边放生',2.15],
+ stall:['金魚すくい・蛍鱗庵','捞金鱼',2.45],
+ bank:['灯籠流し桟橋','在水边放生',2.15],
  tank:['窗边鱼缸','照看金鱼',1.7],
  parade:['鱼灯巡城','招呼鱼灯',3.05]
 }
@@ -86,7 +87,7 @@ export class NightMarket{
  }
  update(near){
    const {sky}=this.env,p=this.data
-   const key=near?.key,held=sky.wardrobe.grip==='free'&&!sky.water.active&&!this.tea.world.data.purse.food.held&&!sky.snacking
+   const key=near?.key,held=sky.wardrobe.grip==='free'&&!sky.water.active&&!this.tea.world.data.purse.food.held&&!sky.snacking&&!sky.wardrobe.showing(this.tea.world.data.purse.hand)
    const show=!!(p.bag||key==='bank'&&p.river.length||key==='parade'||key==='tank'&&p.tank.length)
    const hidden=!show||this.tea.editing||!this.tea.words.hidden||!!this.w.destination
    if(this.badge.hidden!==hidden)this.badge.hidden=hidden
@@ -107,7 +108,7 @@ export class NightMarket{
  // View the tank in place, in real time. Keep walk input paused, so a feed
  // runs on the same town clock before, during and after this close-up.
  watch(){
-   this.env.page('aquarium',watchPage(this.data)+errorLine)
+   this.env.page('aquarium',watchPage(this.data,nextFeed(this.tea.world.data.purse))+errorLine)
    const cam={p:[82.42,9.51,2.15],yaw:90,pitch:-12.5,fov:32,roll:0}
    const button=this.dialog.querySelector('[data-pond^="feed:"]')
    this.aquarium={frame:{...this.out.frame,cam,watchTank:true},age:0,button}
@@ -205,6 +206,7 @@ export class NightMarket{
      if(await this.save({op,id})){
        this.leave()
        this.env.sky.town.pondPulse(op,p.bag)
+        this.env.night?.('nightPhoto03')
        this.env.say(p.bag.name+'游进了河里。放流谢礼 +'+(this.tea.world.data.purse.coins-previous)+' 星币，去鱼灯巡城招呼它吧。',4200)
      }
    }
@@ -223,11 +225,13 @@ export class NightMarket{
    if(op==='watch'&&p.tank.length)return this.watch()
    const f=op==='home'?p.bag:p.tank.find(x=>x.id===id)
    const previous=this.tea.world.data.purse.coins
+   const treat=extraBubbles(this.tea.world.data.purse)
    if(op==='feed'&&await this.save({op,fed:Number(id)})){
-     this.env.sky.town.pondPulse('feed')
+     this.env.sky.town.pondPulse('feed',null,treat)
      const tipped=previous<this.tea.world.data.purse.coins
      if(this.aquarium){
        this.aquarium.button.dataset.pond='feed:'+this.data.fed
+       this.aquarium.button.textContent=nextFeed(this.tea.world.data.purse)
        if(tipped)this.dialog.querySelector('.pondNames')?.insertAdjacentHTML('beforeend','<span>慢吉 · 谢礼 +15 星币</span>')
        return
      }
@@ -254,11 +258,12 @@ export class NightMarket{
      else this.scoop()
      break
    case 'bank':
-     this.env.page('pond',heading('放流埠','close','渡船夜市')+bankPage(p,p.bag?bonus(this.tea.world.data.purse,riverThanks[p.bag.species]):0)+errorLine)
+     this.env.page('pond',heading('灯籠流し桟橋','close','放生与重逢')+bankPage(p,p.bag?bonus(this.tea.world.data.purse,riverThanks[p.bag.species]):0)+errorLine)
      break
    case 'tank':
      const purse=this.tea.world.data.purse,rest=dailySign(purse)?.id==='gentle'&&!purse.lot.tipped
-     this.env.page('pond',heading('窗边鱼缸','close','风月间')+tankPage(p,purse.owned.includes('bell_charm'),rest)+errorLine)
+     this.env.page('pond',heading('窗边鱼缸','close','茶寮・風月間')+tankPage(p,purse.owned.includes('bell_charm'),rest,nextFeed(purse),
+        extraBubbles(purse)==='all'?' 星砂鱼食让整缸金鱼吐双倍泡泡，用完还有普通鱼食。':extraBubbles(purse)==='sakura'?' TML 留下的花瓣让樱花斑吐双倍泡泡。':'')+errorLine)
      break
    case 'parade':
      this.reunion(nextReturn(p),true)
@@ -288,14 +293,16 @@ export class NightMarket{
  }
  scoop(){
    const {seq}=this.data
-   this.env.page('scoop','<h2 hidden id="nightHeading">渡船夜市 · 捞金鱼</h2><div id="scoopHost"></div>'+errorLine)
+   this.env.page('scoop','<h2 hidden id="nightHeading">金魚すくい・蛍鱗庵 · 捞金鱼</h2><div id="scoopHost"></div>'+errorLine)
    const host=this.dialog.querySelector('#scoopHost')
    const frame={...this.out.frame,cam:{...pondWaterCam},photo:{landscape:true,ev:.14,bloom:.75}}
    this.water={frame,age:0,drawn:-1}
    this.env.stage.dataset.dipping='true'
    this.waterView(0)
    this.unmount=openScoop(host,{
-     overWater:true,season:this.tea.world.data.purse.season,
+     overWater:true,season:this.tea.world.data.purse.season,purse:this.tea.world.data.purse,
+      onDip:()=>this.env.night?.('nightPond01'),
+      onCaught:()=>this.env.night?.('nightPond02'),
      seed:crypto.getRandomValues(new Uint32Array(1))[0],
      onCancel:()=>{if(host.isConnected)this.env.close()},
      onCatch:async species=>{

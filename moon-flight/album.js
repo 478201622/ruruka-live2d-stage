@@ -16,7 +16,7 @@ export function album(){
    if(!database)database=openAlbum().catch(e=>{database=null;throw e})
    const db=await database
    return new Promise((resolve,reject)=>{
-     const tx=db.transaction('photos',action==='getAll'?'readonly':'readwrite')
+     const tx=db.transaction('photos',action==='get'||action==='getAll'?'readonly':'readwrite')
      const target=tx.objectStore('photos')
      const req=action==='getAll'?target.getAll():target[action](value)
      tx.oncomplete=()=>resolve(req.result)
@@ -24,6 +24,10 @@ export function album(){
    })
  }
  return {
+   async get(id){
+     if(temporary.has(id))return temporary.get(id)
+     return store('get',id)
+   },
    async add(entry){
      try{await store('put',entry);return true}
      catch{temporary.set(entry.id,{...entry,temporary:true});return false}
@@ -31,6 +35,7 @@ export function album(){
    async remove(entry){
      if(temporary.has(entry.id)){temporary.delete(entry.id);return}
      await store('delete',entry.id)
+     window.dispatchEvent(new CustomEvent('moon:photo-removed',{detail:entry.id}))
    },
    async all(){
      let list=[],failed=false

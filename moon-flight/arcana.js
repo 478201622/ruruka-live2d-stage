@@ -25,6 +25,7 @@ export function rodClock(){
  let active=null
  return {
    get active(){return active},
+   cancel(){active=null},
    rangeAim(look,target,fire=false){
      if(!target){if(active?.gallery)active=null;return false}
      if(skillFor(look)!=='shine'||look.pending||!target.every(Number.isFinite))return false

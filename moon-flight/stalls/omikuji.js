@@ -5,11 +5,11 @@ export const SIGN_COST=10,CAPSULE_COST=40,VEIL_AT=6
 export const veil='shadow_veil_eye'
 export const signs=Object.freeze([
  ['great',15,'大吉','星满月湾','今晚的风和星星，好像都在往我们这边靠呢。','获得落樱脚印，稀有奇景特殊动作频率提高 25%'],
- ['lucky_fair',20,'吉','夜市丰收','摊位老板今天笑得好开心，我们顺路多逛两圈吧。','夜市星币谢礼增加 20%'],
+ ['lucky_fair',20,'吉','夜市丰收','摊位老板今天笑得好开心，我们顺路多逛两圈吧。','射靶、放生与赠礼的星币谢礼增加 20%'],
  ['lucky_photo',20,'吉','绝佳快门','光线刚刚好，现在怎么拍都像电影画面。','风物志抓拍得分提高 10%'],
  ['medium',20,'中吉','顺风而行','不急着赶路，去屋檐上面听一会儿风铃吧。','滑翔升力略增，风铃感应范围增加 20%'],
  ['small',15,'小吉','甜点之约','运气藏在下一口薄荷冰淇淋里，我保证。','收到小吃免费券一张'],
- ['gentle',10,'慢吉','留白之夜','慢慢来的夜晚最舒服啦，先去喝杯热茶？','去风月间喂鱼或小憩一次，额外收到 15 星币']
+ ['gentle',10,'ゆる吉','留白之夜','慢慢来的夜晚最舒服啦，先去喝杯热茶？','去风月间喂鱼或小憩一次，额外收到 15 星币']
 ].map(([id,weight,rank,title,line,detail])=>Object.freeze({id,weight,rank,title,line,detail})))
 const signMap=new Map(signs.map(t=>[t.id,t]))
 export function dayKey(d=new Date()){

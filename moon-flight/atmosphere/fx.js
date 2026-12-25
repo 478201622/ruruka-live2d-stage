@@ -1,7 +1,9 @@
 // Weather is a guest of the existing HDR view and its reflection. Changing
 // the sky never edits daylight, the tide, collision data, inventory or save.
-import {skyCurtain,blueTears} from './horizon.js'
+import {skyCurtain,blueTears,auroraWater} from './horizon.js'
 import {risingLanterns,sunShower} from './particles.js'
+import {dustPath,starDust} from './star-dust.js'
+import {wetStone} from './wet-stone.js'
 
 const types=new Set(['clear','tears','aurora','fox_rain','lantern_rain'])
 // Reject wires and single lanterns overhead. A full roof covers several
@@ -42,9 +44,14 @@ export function weatherClock(city){
  }
 }
 
-export function weatherFx(g,city,shore){
+export function weatherFx(g,city,shore,bay){
  const clock=weatherClock(city)
- let sky,tide,rain,lanterns
+ let sky,tide,rain,lanterns,water,dust,path,track,paving
+ function prepare(f,dt){
+   clock.prepare(f,dt)
+   path=clock.id==='aurora'&&dustPath(f,track)
+   if(path)track=path.track
+ }
  function draw(s,light){
    const {id,time,p,covered}=clock
    if(id==='clear')return
@@ -57,7 +64,20 @@ export function weatherFx(g,city,shore){
    if(id==='tears'&&!s.mirror&&s.eye[2]>.05){
      tide??=blueTears(g,shore)
      tide(s,time,p)
+   }else if(id==='aurora'&&!s.mirror){
+     if(s.eye[2]>.05){
+       water??=auroraWater(g,shore)
+       water(s,time)
+     }
+     if(path){
+       dust??=starDust(g)
+       dust(s,time,path,light)
+     }
    }else if(id==='fox_rain'&&!s.mirror&&!covered){
+     if(bay?.bounce){
+       paving??=wetStone(g,city,bay)
+       paving(s,time,light)
+     }
      rain??=sunShower(g)
      rain(s,time,p,light)
    }else if(id==='lantern_rain'){
@@ -66,5 +86,5 @@ export function weatherFx(g,city,shore){
    }
    g.bindVertexArray(null);g.depthMask(true);g.disable(g.BLEND)
  }
- return {select:clock.select,prepare:(f,dt)=>clock.prepare(f,dt),draw}
+ return {select:clock.select,prepare,draw}
 }

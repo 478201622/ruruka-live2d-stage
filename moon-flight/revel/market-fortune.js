@@ -8,7 +8,7 @@ import {sides,ink,wine,red,brass,gold,paper,cream,pink,timber,mapped,lantern,let
 
 const {cos,sin,abs,PI}=Math
 const coral=[1.98,.136,.053],cedar=[.482,.063,.016],tile=[.027,.046,.106],rose=[1.731,.699,.714]
-const label={great:'大吉',medium:'中吉',small:'小吉',gentle:'慢吉'}
+const label={great:'大吉',medium:'中吉',small:'小吉',gentle:'ゆる吉'}
 const [cup]=counterLayout('fortune')
 
 function shrine(s){
@@ -38,7 +38,7 @@ function shrine(s){
      s.oval(a[0],a[1]-.011,a[2],.018,.023,gold,6)
    }
  }
- crest(s,'御神签',-.541,2.446,1.083,.393,wine)
+ crest(s,'おみくじ処',-.541,2.446,1.244,.393,wine)
  for(const e of sides){
    lantern(s,e*.923,-.429,2.041,.147,coral,e)
    const a=[e*.823,-.249,2.284],b=[e*.436,-.24,2.173],c=[0,-.233,2.139]

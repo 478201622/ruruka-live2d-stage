@@ -35,7 +35,8 @@ export function rideBase(r,gear={}){
  const {hero:h,t,speed,roll,pitch,crouch}=r
  const lean=.051+.178*speed-.062*(h.cues?.brake||0)
  const twist=.076+.048*speed
- const posture={lean:lean+(gear.lean||0),twist:twist+(gear.twist||0),dip:.018+.062*crouch+(gear.dip||0)}
+ const posture={lean:lean+(gear.lean||0),twist:twist+(gear.twist||0),
+   dip:.018+.062*crouch+(gear.dip||0),balanceRoll:gear.balanceRoll}
  // One shoe forward, one aft. Only the hips, shins and knees take the load.
  const steps=[-1,1].map(side=>({side,lateral:side*.128,forward:-side*.112-.024,lift:0,u:0,pitch:restPitch}))
  const key=groundPose({time:t,travel:true,turn:roll*1.6,look:h.turn||0,steps,posture})

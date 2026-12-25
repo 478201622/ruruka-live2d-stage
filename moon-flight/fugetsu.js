@@ -1,3 +1,4 @@
+import {friendButton} from './scene/invitations.js'
 import {heading} from './nightui.js'
 import {publishNight} from './town/events.js'
 import {lights,opened,packWorld,unpackWorld} from './moonworld.js'
@@ -12,6 +13,7 @@ import {Homeward} from './homeward-ui.js'
 import {visitSite} from './scene-visits.js'
 import {atTable,tableButtons,stopTune} from './fair/teabells.js'
 import {stories} from './residents.js'
+import {guestLink,guestBook,changeDish,observeRoom,invited,sayHello,answerGuest} from './fugetsu/guest-book.js'
 import {guestLine,nearby,pos} from './npc.js'
 
 const el=id=>document.getElementById(id)
@@ -39,7 +41,7 @@ export class Fugetsu{
      <button class="nightBtn" data-fu="bag" title="物品栏 [I]">${sign('bag')}物品栏</button>
      <button class="nightBtn" data-fu="games">${sign('games')}互动游戏</button>
     </nav>
-    <button id="teaTag" data-fu="home">${blossom}<span>风月间</span><small></small></button>
+    <button id="teaTag" data-fu="home">${blossom}<span lang="ja">風月間</span><small></small></button>
     <aside id="teaWords" aria-live="polite" hidden></aside>`)
    this.tag=el('teaTag');this.words=el('teaWords')
    this.homeward=new Homeward(this)
@@ -59,8 +61,10 @@ export class Fugetsu{
    f.walk.flowers=this.open
    const {j,echo}=this.homeward
    if(j.trail.length&&!this.editing)f.walk.journey={trail:j.trail,echo,sites:this.w.list}
+   observeRoom(this)
    this.decor.locate(this.w)
    f.walk.figures=this.decor.figures
+   if(this.speaker&&!this.words.hidden)f.walk.speakerFoot=pos(this.speaker)
    // On a narrow phone, fit both sides of the alcove while walking up to the window.
    if(ratio<.74){
      const guest=this.decor.invitee
@@ -87,7 +91,18 @@ export class Fugetsu{
  get decor(){return this.env.sky.decor}
  get host(){return this.decor.keeper}
  get here(){return atTea(this.w,this.points)||(nearby(this.w,this.host,3.12)?this.points.room:null)}
- get visitor(){return this.decor.guests.filter(i=>nearby(this.w,i,2.48))
+ get rare(){return invited(this)}
+ get guestPrompt(){
+   if(this.words.hidden||!this.speaker?.rareGuest)return ''
+   return this.words.querySelector('[data-fu^="answerGuest/"]')?.textContent||'收起对话'
+ }
+ replyToGuest(){
+   if(this.busy)return
+   const reply=this.words.querySelector('[data-fu^="answerGuest/"]')
+   if(reply)return this.run(reply.dataset.fu)
+   this.dismiss()
+ }
+ get visitor(){return this.rare||this.decor.guests.filter(i=>nearby(this.w,i,2.48))
    .sort((a,b)=>flat(this.w.p,pos(a))-flat(this.w.p,pos(b)))[0]}
  dismiss(){
    stopTune()
@@ -114,6 +129,8 @@ export class Fugetsu{
  engage(i){
    const {w}=this
    if(!i||this.editing)return
+   if(i===this.decor.attractor.actor&&this.rare===i)return sayHello(this)
+   if(i===this.decor.companion?.actor)return this.friends.talk(i)
    if(i.body3D||i.windmill)return this.friends.stay.engage(i)
    if(i.site)return this.friends.talk(i)
    const host=i.role==='keeper'
@@ -139,7 +156,7 @@ export class Fugetsu{
    if(dest.id==='fugetsu.seat'&&this.here===this.points.room){
      this.run('meet');return true
    }
-   const visitor=[...this.decor.guests,...this.decor.residents,this.decor.invitee].find(i=>i&&'npc.'+i.id===dest.id)
+   const visitor=[...this.decor.guests,...this.decor.residents,this.decor.invitee,this.decor.attractor.actor].find(i=>i&&'npc.'+i.id===dest.id)
    if(nearby(this.w,visitor,visitor?.site?3.25:2.6)){
      this.run('chat',dest.spin?{windmill:visitor}:visitor);return true
    }
@@ -177,24 +194,24 @@ export class Fugetsu{
  }
  home(){
    const i=this.progress,here=this.here
-   const titles=['桥那头的夜樱','把花带到风月间','桥头的约定','第二次来访']
+   const titles=['桥那头的夜樱','把花带到风月间','桥头的约定','茶室已开门']
    const story=['到霞樱汀摇落夜樱。桥的另一头，有人正等着第一枝花。','花瓣落在肩上。选一枝带去茶室，店主会为你推开临桥的木格门。','樱枝已收好。沿桥到北门，靠近后按 E 亲手送花。','你送的樱枝还在茶席旁。北门已经打开，沿桥过来就能望见窗外。']
    const primary=i===0?btn('walkTree','步行前往','smallGold')+btn('tree','直达霞樱汀'):
      i===1?btn('take','带一枝给茶室','smallGold'):
      here&&(!this.open||here===this.points.room)?btn('meet',this.verb,'smallGold'):
      btn('route',this.open?'步行入席':'沿桥去北门','smallGold')+btn('jump',this.open?'直达茶席':'直达北门')
-   this.env.page('fu',heading('风月间','close','樱枝来信')+
+   this.env.page('fu',heading('茶寮・風月間','close','樱枝来信')+
      `<section class="fuPanel invitation"><div class="fuBloom">${blossom}</div>
        <small>${this.open?'北门已开　/　'+this.next:'茶室邀约　/　'+(i+1)+' · 3'}</small>
        <h3>${titles[i]}</h3><p>${story[i]}</p>${row(primary)}
      </section><div class="fuSteps">${['摇落夜樱','带上樱枝','推开北门'].map((txt,k)=>'<span class="'+(k<i?'done':'')+'">'+(k<i?'✓ ':k+1+'　')+txt+'</span>').join('')}</div>
-     ${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}
-     <div class="fuRow hostChoice"><button class="smallBtn" data-wild="gate">北门祈愿铃</button>${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
+     ${guestLink(this)}${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}
+     <div class="fuRow hostChoice">${this.open?'<button class="smallBtn" data-wall="jump">照片墙 · 祭典日历</button>':''}<button class="smallBtn" data-wild="gate">北门祈愿铃</button>${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
      ${row(btn('art','场景布置 · 图片 / Live2D')+btn('store','世界存档'))}${notice}`)
    this.error(this.world.warning||this.env.sky.decor.warning)
  }
  friendLink(){
-   return '<button class="fuBook friendLink" data-fu="friends"><b>八景旅伴</b><span>五位故人</span><small>'+this.friends.total+' / 16 段回忆　›</small></button>'
+   return '<button class="fuBook friendLink" data-fu="friends"><b>八景旅伴</b><span>六位故人 · 同行合拍</span><small>'+this.friends.total+' / 16 段回忆　›</small></button>'
  }
  store(msg=''){
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
@@ -203,7 +220,7 @@ export class Fugetsu{
      <p>备份含鱼袋、鱼缸和放生记录、风车之约、归灯游记、茶室进度、旅伴回忆和导入素材。八景手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
      <input type="file" accept="application/json,.json" id="worldFile" hidden>
-     <small>仅限当前浏览器和端口。换设备或切换预览端口前，请先导出。</small>${journal(this.world.data.events)}</div>
+     <small>本机存档按浏览器和端口区分。导出文件保留相框位置与纸船上的照片编号，原图和录像留在本机相册。</small>${journal(this.world.data.events)}</div>
      ${row((this.world.canUndo?btn('undo','撤回上一步'):'')+btn('askReset','重置世界')+btn('home','返回风月间'))}${notice}`)
    this.error(msg||this.world.warning)
    el('worldFile').onchange=e=>{if(e.target.files[0])this.run('loadFile',e.target.files[0])}
@@ -232,8 +249,9 @@ export class Fugetsu{
    this.out.market.sync()
    publishNight(this.world,before,e)
    this.env.sky.tea.sync(e.type==='gift')
+   if(['wall','reset','undo','import'].includes(e.type))this.env.sky.wall.update()
    if(['undo','reset','import'].includes(e.type)){
-     this.w.stop();this.dismiss()
+     this.w.stop();this.dismiss();this.decor.attractor.clear()
      this.met=this.open&&flat(this.w.p,this.points.room.p)<8
      this.greeted=null
      if((this.w.city.cell(...this.w.p)>>10)<9)this.w.place(this.points.gate.p,180)
@@ -265,7 +283,7 @@ export class Fugetsu{
     this.tea.visits>1?'又见面了。你送的那枝夜樱还在，窗外也留着你上次选的'+sky+'。':'我把樱枝插在窗边了。坐一会儿吧，你想看什么光景？'
    const story=this.homeward.hostText()
    const welcome=(revisit?'上回的'+sky+'还留着。':'')+story
-   this.speak(!changed&&story?welcome:words,this.homeward.hostAction()+Object.entries(lights).map(([k,v])=>btn('light/'+k,v,k===this.tea.light?'smallGold':'smallBtn')).join('')+tableButtons(this,btn)+btn('leave','回霞樱汀'),
+   this.speak(!changed&&story?welcome:words,this.homeward.hostAction()+this.friends.companion.invite(this.host)+friendButton(this.host.model)+Object.entries(lights).map(([k,v])=>btn('light/'+k,v,k===this.tea.light?'smallGold':'smallBtn')).join('')+tableButtons(this,btn)+btn('leave','回霞樱汀'),
      revisit?'return':'reply')
  }
  async meet(){
@@ -287,12 +305,23 @@ export class Fugetsu{
  }
  async run(key,files,kind){
    if(this.busy)return
+   if(key==='teaPhoto')return this.decor.attractor.photo(this)
    this.busy=true
    const [k,a]=key.split('/'),{w,env}=this,{gate,room}=this.points
    const tree=w.list.find(s=>s.id==='sakura')
    try{
      if(env.inAir?.()&&!['bag','games','use'].includes(k))env.enterWalk()
      switch(k){
+     case 'hostBook':return guestBook(this)
+     case 'setDish':return await changeDish(this,a)
+     case 'teaVisit':{
+       const i=this.decor.attractor.actor
+       if(!i||!this.decor.attractor.ready)return guestBook(this)
+       env.close();this.dismiss()
+       return this.engage(i)
+     }
+     case 'answerGuest':return await answerGuest(this,a)
+     case 'companion':return await this.friends.companion.action(a)
      case 'bag':return openBag(this,a)
      case 'games':return gameMenu(this)
      case 'use':{
@@ -304,6 +333,7 @@ export class Fugetsu{
        if(!this.hasFlower)return
        this.go(gate,true);return await this.meet()
      case 'home':return this.home()
+     case 'adventure':return await this.out.adventures.open(a)
      case 'friends':return this.friends.directory()
      case 'stay':return await this.friends.stay.action(a)
      case 'trip':return await this.homeward.action(a)
@@ -329,7 +359,7 @@ export class Fugetsu{
      case 'gift':
        if(!this.here||!this.hasFlower||!await this.commit({type:'gift'}))return
        this.met=true;w.gesture('promise',false);env.sound.play('finish')
-       this.speak('好香啊……谢谢你特意带来。我把它插在窗边。往后从桥上来，就走这扇门吧。',btn('enter',this.here===room?'一起看花':'入席看花','smallGold')+btn('bag','物品栏'),'gift');return
+       this.speak('好香啊……谢谢你特意带来。我把它插在窗边。往后从桥上来，就走这扇门吧。',btn('enter',this.here===room?'一起看花':'入席看花','smallGold')+btn('adventure/tea','赴屋顶茶会')+btn('bag','物品栏'),'gift');return
      case 'enter':if(this.here===room)return this.talk();return this.go(room)
      case 'leave':this.met=false;return this.go(tree,true)
      case 'light':
