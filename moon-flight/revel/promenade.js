@@ -11,6 +11,7 @@ import {drawStall} from './stalls.js'
 import {drawKeepsake,nightSky} from './keepsakes.js'
 import {drawPavement} from './pavement.js'
 import {drawStreetShell} from './sky-shots.js'
+import {drawStreetToken} from './street-tokens.js'
 import {drawAudienceCues} from './scenery.js'
 import {star,milk,gold,inView} from './stagecraft.js'
 
@@ -39,6 +40,14 @@ export function drawPromenade(g,frame,t){
     const radius=s.stall||s.actor||s.floor?2.9:1.91
     if(distance>(v.mirror?18:s.kind==='skywheel'&&walking?67:frame.light?25:33))continue
     const c=walking&&!frame.calm?street.rehearsal(s):street.read(s)
+    // The hand and the stall can be in different parts of the frustum.
+    if(c.partner||frame.walk?.streetPortrait){
+      const i=frame.travellers?.find(i=>i.street.spot===s.id)
+      if(i){
+        c.calm=frame.calm
+        drawStreetToken(g,s,c,i,!frame.photo?.landscape&&frame.walk?.streetPortrait===i.body3D)
+      }
+    }
     if(!c.active&&!inView(v,s.p,radius,1.25))continue
     if(!walking&&flat(s.p,frame.stage.p)>7.9&&distance<4)continue
     if(distance<.39&&watch!==s)continue

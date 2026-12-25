@@ -46,14 +46,16 @@ export function updateInvitation(invitation,{action,key,site}){
 
 // Two surveyed sites per landmark. Offsets are relative to the original view.
 // Use the landing above the parasol stairs and the flat end of the drum bridge.
+// The front of the drum platform and the fan dancer's folding screen occupy
+// the original sightlines. Both alternates also work with festival stalls up.
 const clearings={
- glow:[[4.25,.25,0,1],[5.75,0,0,1]],
+ glow:[[5.75,0,0,1],[7.5,1.55,40,-1]],
  gate:[[3,1.7,0,1],[4.5,1.7,0,1]],
- fireworks:[[1.8,2.5,0,-1],[1.55,4,0,-1]],
+ fireworks:[[-.2,5.7,-40,1],[5.8,1.6,90,-1]],
  parasol:[[6.9,.4,0,1],[6.9,-1.1,0,1]],
  wish:[[-4,2.2,0,1],[-4,3.7,0,1]],
- chime:[[10.6,.2,0,1],[10.6,-1.3,0,1]],
- sakura:[[4.5,-1.35,0,-1],[6,-1.35,-10,-1]],
+ chime:[[10.6,.2,0,1],[10.6,-1.3,-40,-1]],
+ sakura:[[6,-1.35,-50,1],[4.5,-1.35,-70,1]],
  river:[[8.18,1.75,90,-1],[8.18,.25,90,-1]]
 }
 export const approachSpan=.46

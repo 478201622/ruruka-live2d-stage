@@ -6,6 +6,7 @@ import {attitude,gait} from './routines.js'
 import {walkPose} from './stride.js'
 import {residentsAt} from './residents.js'
 import {guestDisplay} from './guest-display.js'
+import {streetDisplay} from './scene/town-npcs.js'
 import {CompanionWalk} from './social/companion-walk.js'
 import {pairPortrait,bySeat} from './social/companion-photo.js'
 import {companionPose,companionArt} from './social/companion-pose.js'
@@ -77,13 +78,31 @@ function paintPortrait(canvas,src,crop){
  ctx.clearRect(0,0,canvas.width,canvas.height)
  ctx.drawImage(src,x*src.width,y*src.height,side*src.width,side*src.height,0,0,canvas.width,canvas.height)
 }
-export function scenery(g,world,city){
+export function scenery(g,world,city,paths=city){
  const load=actors(),cache=new Map(),{p,u}=shader(g,vert,frag)
- const stay=guestDisplay(city,world,async(key,signal)=>{
+ async function localRig(key,signal){
    const {visitor}=await import('./visitor.js')
    signal.throwIfAborted()
    return visitor(g,city,key,signal)
- })
+ }
+ const stay=guestDisplay(city,world,localRig)
+ const street=streetDisplay(paths,world,localRig)
+ let onStreet=false
+ function promenade(f,dt){
+   // Freeze the exact pose and roster for the viewfinder, stills and videos.
+   if(f.photo){
+     f.travellers=onStreet?street.frame(f):[]
+     return
+   }
+   const open=!draft&&!f.walk?.audition&&!f.climb&&!f.adventure?.site&&(f.walk||f.free)
+   if(!open){if(onStreet)street.clear();onStreet=false;f.travellers=[];return}
+   onStreet=true
+   const p=f.walk?.p||f.hero.p
+   street.locate(p,cue?.street,f.cam.yaw)
+   if(dt>0)street.step(dt,p)
+   f.travellers=street.frame(f)
+   if(f.walk)f.walk.figures=[...(f.walk.figures||[]).filter(i=>!i.street),...f.travellers]
+ }
  let draft=null,warn='',cue=null,roster=[]
  function release(key){
    const item=cache.get(key)
@@ -219,6 +238,7 @@ export function scenery(g,world,city){
    if(companion.actor)companion.step(w,dt,cue?.id===companion.actor.id,all.filter(a=>!a.companion))
  }
  async function sync(force=false,invite=false){
+   street.clear()
    if(invite&&preview?.actor.body3D){
      stay.adopt(preview)
      preview=null
@@ -246,8 +266,9 @@ export function scenery(g,world,city){
    }
  }
  function speak(i,type,portrait){
-   cue={id:i.id,type,began:performance.now(),portrait}
-   if(i.body3D)stay.react(type)
+   cue={id:i.id,type,began:performance.now(),portrait,street:i.street?.key}
+   if(i.street)street.react(i.street.key,type)
+   else if(i.body3D)stay.react(type)
    else if(!i.rareGuest)cache.get(i.id)?.actor.motion?.(type)
  }
  function visible(walking=true){
@@ -260,11 +281,12 @@ export function scenery(g,world,city){
      const m=cache.get(i.id)
      return m&&!m.failed&&!(passage(i)?.visibility<.72)&&['keeper','guest','resident'].includes(i.role)&&dist(cam.p,pos(i))<=50+i.size&&
        hitsNPC(i,point,i.size*m.ratio,cam.yaw,m.heightScale)
-   })
+   })||street.hit(point)
  }
  function draw(s,f,t){
    if(draft&&preview?.draw)return preview.draw(s,f)
    if(!draft&&f.walk&&!f.climb&&!f.adventure?.site)stay.draw(s,f)
+   if(!draft&&onStreet)street.draw(s,f)
    const figures=draft?visible(!!f.walk):adventure.visible(visible(!!f.walk),f)
    if(!cache.size)return
    g.useProgram(p);g.uniformMatrix4fv(u.vp,false,s.VP)
@@ -318,7 +340,7 @@ export function scenery(g,world,city){
    }
    g.bindTexture(g.TEXTURE_2D,null);g.disable(g.BLEND)
  }
- return {sync,draw,prepare,cast,hit,speak,step,locate,welcome,ready,companion,attractor,adventure,follow,silence(){cue=null},
+ return {sync,draw,prepare,cast,hit,speak,step,locate,welcome,ready,companion,attractor,adventure,follow,street,promenade,silence(){cue=null},
    rig(i){return cache.get(i.id)?.rig},
    get keeper(){return roster.find(i=>i.role==='keeper')},
    get figures(){
@@ -346,7 +368,7 @@ export function scenery(g,world,city){
      return preview?.actor
    },
    set draft(i){
-     if(i)stay.clear()
+     if(i){stay.clear();street.clear()}
      if(draft?.model&&i?.model&&draft.id!==i.id&&!roster.some(a=>a.id===draft.id))release(draft.id)
      stopPreview()
      draft=i;cue=null

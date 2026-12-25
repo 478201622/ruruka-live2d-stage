@@ -10,7 +10,7 @@ layout(location=2) in float moving;
 uniform mat4 vp;
 uniform mat3 axes;
 uniform vec3 hub;
-uniform float spin,gleam;
+uniform float spin,gleam,scale;
 out vec3 rgb;
 void main(){
  vec3 p=point;
@@ -23,7 +23,7 @@ void main(){
    p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
  }
  rgb=pigment*(1.+.31*gleam*min(moving,1.));
- gl_Position=vp*vec4(hub+axes*p,1.);
+ gl_Position=vp*vec4(hub+axes*p*scale,1.);
 }`
 const fragment=`
 in vec3 rgb;
@@ -97,7 +97,9 @@ export function pinwheel(g,key){
      g.useProgram(p)
      g.uniformMatrix4fv(u.vp,false,s.VP)
      g.uniformMatrix3fv(u.axes,false,[c,-d,0,0,0,1,-d,-c,0])
-     g.uniform3f(u.hub,x,y,z+1.15)
+     // The handheld pinwheel has a shorter bamboo stick centred on the palm.
+     g.uniform1f(u.scale,at.held?.48:1)
+     g.uniform3f(u.hub,x,y,z+(at.held?.349:1.15))
      g.uniform1f(u.spin,spin);g.uniform1f(u.gleam,wind)
      g.bindVertexArray(vao)
      g.drawArrays(g.TRIANGLES,0,data.length/7)

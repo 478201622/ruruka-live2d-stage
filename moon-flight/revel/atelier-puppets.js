@@ -130,9 +130,9 @@ function head(s,pt,size,accent,child){
 
 function figure(s,child){
   const rabbit=s.variation===2,deer=s.variation===3
-  const accent=[red,jade,wine][s.variation-1]
+  const accent=child&&s.blueFox?sky:[red,jade,wine][s.variation-1]
   const sign=child?-1:1
-  const size=child?.57*s.duet:(1-.177*s.duet)*(deer?.918:1)
+  const size=child?(s.blueFox?.72:.57)*s.duet:(1-.177*s.duet)*(deer?.918:1)
   const ground=child?.698:.72
   const x=child?.583-.209*s.duet+.015*s.kick:mix(s.x,-.215+.184*s.x,s.duet)
   const y=child?-.109:-.071

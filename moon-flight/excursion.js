@@ -113,6 +113,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(camera.recording)return camera.stopRecording()
    sky.water.release()
    if(adventures.active)frame=adventures.snapshot(frame)
+   else if(walking)frame=walk.tea.street.portrait(frame)
    walk.vignettes.hide()
    mode('photo',walking)
    walk.hideTray()

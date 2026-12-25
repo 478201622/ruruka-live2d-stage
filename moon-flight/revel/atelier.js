@@ -69,8 +69,9 @@ export function atelierPose(s,c){
   let turns=climb(t)
   if(weight)turns=mix(turns+Math.round(climb(previous)),climb(previous+t),weight)
   const roll=p.calm?.385*q.open:(turns%1)*tau*2
-  const duet=restart&&previous<2?gate(t,.322,1.13,4.666,5.489):0
-  return {...p,...q,roll,duet}
+  const blueFox=s.id==='shadow1'&&c.active&&c.partner==='fox_mask_blue'
+  const duet=blueFox||restart&&previous<2?gate(t,.322,1.13,4.666,5.489):0
+  return {...p,...q,roll,duet,blueFox}
 }
 
 export function drawAtelier(g,s,c){

@@ -85,7 +85,8 @@ export class Camera extends Gallery{
    this.badge.hidden=true
    const encounter=frame.walk?.encounter
    const f=this.view=new Finder(sky,frame,t,encounter?.where||where,this.format)
-   if(!encounter)sky.decor?.companion?.compose(f)
+   if(frame.walk?.streetPortrait){f.facing=true;f.pose='wave'}
+   else if(!encounter)sky.decor?.companion?.compose(f)
    el('photoTitle').querySelector('strong').textContent=f.where
    el('findHud').hidden=false
    el('finderPanel').scrollTop=0

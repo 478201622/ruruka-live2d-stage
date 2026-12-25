@@ -30,7 +30,7 @@ export class Friends{
  get nearest(){
    const {w,decor}=this.tea
    const local=this.resident,guest=decor.invitee
-   if(!nearby(w,guest,2.52))return local||(nearby(w,decor.companion.actor,3.22)?decor.companion.actor:null)
+   if(!nearby(w,guest,2.52))return local||(nearby(w,decor.companion.actor,3.22)?decor.companion.actor:null)||this.tea.street.nearest()
    return local&&flat(w.p,pos(local))<=flat(w.p,pos(guest))?local:guest
  }
  directory(){
@@ -45,7 +45,7 @@ export class Friends{
      </button>`
    }).join('')
    env.page('friends',heading('八景旅伴','close','已收集 '+this.total+' / 16 段回忆')+
-     this.companion.panel()+this.stay.card()+'<div class="friendsGrid">'+cards+'</div><p class="castNote">前往景点或风月间，交谈时邀请「一起逛一会儿」。按 P 双人合拍，按 C 可以告别。</p>'+
+     this.companion.panel()+this.stay.card()+'<button class="fuBook" data-city="tab/people"><b>街巷旅人</b><span>一起参与街边演出</span><small>相遇地点 ›</small></button><div class="friendsGrid">'+cards+'</div><p class="castNote">前往景点或风月间，交谈时邀请「一起逛一会儿」。按 P 双人合拍，按 C 可以告别。</p>'+
      '<div class="fuRow">'+btn('findHost','去风月间见店主','smallGold')+btn('adventure','旅伴邀约')+btn('parade','移动试演')+
      (this.stay.record.current?btn('stay/preview','3D 旅客'):'')+btn('art','布置自己的旅人')+
      btn('home','风月间')+'</div><p class="fuError" role="status"></p>')
@@ -148,7 +148,7 @@ export class Friends{
    const hide=()=>{if(!label.hidden)label.hidden=true}
    if(env.sky.water?.active||!tea.words.hidden||tea.editing||w.destination||w.event?.age<2.5)return hide()
    const guest=decor.invitee
-   const i=nearby(w,guest,7)&&!w.nearby()?this.nearest||guest:decor.residents.find(a=>decor.ready(a)&&nearby(w,a,7))
+   const i=nearby(w,guest,7)&&!w.nearby()?this.nearest||guest:decor.residents.find(a=>decor.ready(a)&&nearby(w,a,7))||tea.street.nearest(6.1)
    if(!i)return hide()
    const p=pos(i)
    p[2]+=i.size+(i.body3D==='pixie'?.32:.07)
@@ -157,8 +157,8 @@ export class Friends{
    const x=clamp(q.x,69,innerWidth-69)
    const y=tea.out.labelY(x,q.y)
    if(y===null)return hide()
-   const key=i.companion?'companion/chat':i.body3D?'stay/call':'call/'+i.site
-   const tag=i.companion?'同行':i.body3D?'赴约':tea.homeward.active&&tea.homeward.destination===i.site?'归灯':'交谈'
+   const key=i.street?'streetCall/'+i.street.key:i.companion?'companion/chat':i.body3D?'stay/call':'call/'+i.site
+   const tag=i.street?'旅人':i.companion?'同行':i.body3D?'赴约':tea.homeward.active&&tea.homeward.destination===i.site?'归灯':'交谈'
    if(label.dataset.fu!==key||label.dataset.tag!==tag||label.textContent!==i.name+'  ·  '+tag){
      label.dataset.fu=key;label.dataset.tag=tag;label.textContent=i.name+'  ·  '+tag
    }

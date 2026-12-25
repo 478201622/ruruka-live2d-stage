@@ -9,7 +9,7 @@ import {TrackBar,viewpoint,gestureFor} from './track.js'
 
 const item=(k,label,main=false,off=false)=>`<button class="lotBtn${main?' lotPrimary':''}" type="button" data-wild="${k}"${off?' disabled':''}>${label}</button>`
 const clock=ms=>new Date(ms).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})
-const giftPortrait=f=>f?.base.walk?.encounter||f?.base.walk?.companionPortrait&&!f.base.walk.casualPair
+const giftPortrait=f=>f?.base.walk?.streetPortrait||f?.base.walk?.encounter||f?.base.walk?.companionPortrait&&!f.base.walk.casualPair
 
 // Use the viewfinder's own graded projection. A sighting behind the camera
 // should prompt alignment rather than inviting a guaranteed missed shot.

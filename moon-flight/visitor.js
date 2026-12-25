@@ -1,7 +1,7 @@
 // A trial can hand the same VAO and texture to a single invited visitor.
 // Both share the scene context and release resources together on departure.
 import {shader} from './pilot.js'
-import {rad} from './sim.js'
+import {angle,rad} from './sim.js'
 import {animate,visitors,receive} from './visitor-motion.js'
 import {pinwheel} from './pinwheel.js'
 
@@ -95,10 +95,10 @@ function upload(g,rig,image){
    g.generateMipmap(g.TEXTURE_2D)
  }catch(e){dispose();throw e}
  finally{g.bindVertexArray(null);g.bindBuffer(g.ARRAY_BUFFER,null);g.bindTexture(g.TEXTURE_2D,null)}
- function draw(s,f,i,face){
+ function draw(s,f,i,face,matrices=rig.matrices){
    const yaw=i.yaw*rad,c=Math.cos(yaw),d=Math.sin(yaw)
    g.useProgram(p)
-   g.uniformMatrix4fv(u.vp,false,s.VP);g.uniformMatrix4fv(u.pose,false,rig.matrices)
+   g.uniformMatrix4fv(u.vp,false,s.VP);g.uniformMatrix4fv(u.pose,false,matrices)
    g.uniformMatrix3fv(u.axes,false,[c,-d,0,0,0,1,-d,-c,0])
    g.uniform3f(u.origin,i.x,i.y,i.z);g.uniform1f(u.height,i.size)
    g.uniform3fv(u.eye,f.cam.p);g.uniform2fv(u.face,face)
@@ -120,7 +120,7 @@ export async function visitor(g,city,key,signal){
  let mesh
  try{signal?.throwIfAborted();mesh=upload(g,rig,image)}finally{image.close()}
  const actor={id:'vrm.'+key,role:'guest',body3D:key,size:spec.size,name:spec.name,label:spec.name}
- let spot,phase,time,face,meeting,wheel
+ let spot,phase,time,face,meeting,wheel,portrait
  function update(){face=animate(rig,actor,spot,city,phase,time,actor.route)}
  return {
    actor,
@@ -132,12 +132,13 @@ export async function visitor(g,city,key,signal){
      meeting=receive(rig,actor,spot,city)
    },
    souvenir(on){
+     actor.carries=!!(on&&actor.street)
      if(on&&!wheel)wheel=pinwheel(g,key)
      if(!on&&wheel){wheel.dispose();wheel=null}
    },
    react(type){
      meeting?.react(type)
-     if(type==='gift')wheel?.boost()
+     if(type==='gift'||type==='show')wheel?.boost()
    },
    start(at,stride,route,reset){
      if(reset||spot!==at||route!==actor.route){phase=0;time=0;actor.paused=false}
@@ -154,9 +155,23 @@ export async function visitor(g,city,key,signal){
      phase+=dt*spec.tempo/{natural:.51,quiet:.64,spring:.399}[actor.stride]
      update()
    },
-   draw(s,f){
-     mesh.draw(s,f,actor,meeting?meeting.face:face)
-     wheel?.draw(s,spot)
+   pose(f){
+     if(actor.street&&f.photo&&!f.photo.landscape&&f.walk?.streetPortrait===key){
+       // Keep portrait posing off the live skeleton so leaving the finder
+       // restores the exact street pose, including any step in progress.
+       portrait??={...rig,matrices:new Float32Array(rig.matrices.length)}
+       const p=[actor.x,actor.y,actor.z],yaw=angle(p,f.cam.p)
+       const model={...actor,look:0,hello:0,gift:0,joy:.84,show:actor.keepsake?1:0}
+       if(key==='megan_fox')model.echo='wave'
+       portrait.face=animate(portrait,model,{p,yaw},city,3,.57+(f.photo.drift||0),'meet')
+       return model
+     }
+     return actor
+   },
+   draw(s,f,model=actor){
+     if(model===actor)mesh.draw(s,f,actor,meeting?meeting.face:face)
+     else mesh.draw(s,f,model,portrait.face,portrait.matrices)
+     if(wheel)wheel.draw(s,model.street?{wind:model.palm,yaw:model.yaw,held:true}:spot)
    }
  }
 }

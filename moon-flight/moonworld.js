@@ -2,6 +2,7 @@
 import {atWindow,hosts,inRoom,defaultKeeper} from './npc.js'
 import {stories} from './residents.js'
 import {blankInvitation,checkInvitation,updateInvitation} from './invitation.js'
+import {emptyStreet,checkStreet,streetMemory} from './scene/town-npcs.js'
 import {blankTrip,checkTrip,stepTrip} from './homeward.js'
 import {travelName} from './passage.js'
 import {strideName} from './stride.js'
@@ -14,7 +15,7 @@ export const worldKey='moon.world.v1'
 export const lights={night:'月夜',dawn:'晨光',dusk:'晚霞'}
 import {hostGuest,feedTreat} from './fugetsu/hosting.js'
 
-export const newWorld=()=>({schema:1,world:'moon-bay',keeper:defaultKeeper,keeperChosen:false,encounters:{},journey:blankTrip(),invitation:blankInvitation(),pond:blankPond(),purse:emptyPurse(),wallPhotos:blankWall(),tea:{branch:'none',visits:0,light:'night'},events:[],items:[]})
+export const newWorld=()=>({schema:1,world:'moon-bay',keeper:defaultKeeper,keeperChosen:false,encounters:{},journey:blankTrip(),invitation:blankInvitation(),street:emptyStreet(),pond:blankPond(),purse:emptyPurse(),wallPhotos:blankWall(),tea:{branch:'none',visits:0,light:'night'},events:[],items:[]})
 export const opened=w=>w.tea.branch==='delivered'
 const invalid=()=>{throw Error('世界存档格式不兼容，已保留当前进度')}
 const inRange=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
@@ -92,7 +93,8 @@ export function checkWorld(w){
  if(bytes>48*1024*1024)throw Error('素材合计超过 48 MB，请先移除部分素材')
  if(items.filter(a=>a.asset.kind!=='image').length>2)throw Error('可导入两位动态角色，请先收起一位')
  if(items.filter(a=>a.role==='keeper').length>1)invalid()
- return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),pond:checkPond(w.pond,opened(w)),purse:checkPurse(w.purse),wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
+ const purse=checkPurse(w.purse)
+ return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),street:checkStreet(w.street,purse),pond:checkPond(w.pond,opened(w)),purse,wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
 }
 function remember(w,site,choice){
  const old=w.encounters[site]
@@ -160,6 +162,10 @@ export function change(w,event){
    const next=stepTrip(w,event)
    if(next===w)return w
    return checkWorld(event.site==='chime'?remember(next,'chime',next.journey.trail[2].choice):next)
+ }
+ case 'street':{
+   const street=streetMemory(w,event)
+   return street===w.street?w:checkWorld({...w,street})
  }
  case 'visitor':{
    const invitation=updateInvitation(w.invitation,event)

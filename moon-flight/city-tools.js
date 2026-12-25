@@ -12,6 +12,8 @@ import {kerbSeat} from './revel/procession-view.js'
 import {trailButton} from './town/pond-view.js'
 import {mapLinks} from './town/lot-view.js'
 import {rangeLink} from './town/range-view.js'
+import {streetBook,streetHint} from './scene/street-friends.js'
+import {corners,streetFriend} from './scene/town-npcs.js'
 
 const guidance={bells:'划过风铃连奏',koto:'划过筝弦连奏',skywrite:'在灯阵上拖动画线',fountain:'划过水柱连奏',glade:'在萤火间拖动画圈'}
 const showName=s=>s.act?s.name+' · '+s.act:s.name
@@ -21,9 +23,9 @@ const symbol='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke
 // Only an explicit choice in the programme moves the visitor. Search for an
 // actual free viewpoint in the existing walk grid and flight volume, including
 // deck edges, low eaves and the viewing platform outside the west boundary.
-export function viewpoint(city,s,spots,air){
+export function viewpoint(city,s,spots,air,corner){
  const curb=s.kind==='procession'?kerbSeat(city,s,spots,innerWidth/innerHeight):null
- const seat=curb?.seat||seatAt(s)
+ const seat=corner?.watch||curb?.seat||seatAt(s)
  const at=curb?.yaw??angle(seat,s.p)
  const base=[seat,...[.85,-.85,1.5,-1.5].map(side=>coords(seat,at,-.6,side))]
  for(const r of [.38,.85,1.52,2.2,3.7,5.5])for(let a=0;a<360;a+=30)base.push(coords(seat,a,r))
@@ -39,8 +41,8 @@ export function viewpoint(city,s,spots,air){
    const eye=[x,y,air?p[2]:z+1.07]
    const focus=s.aim instanceof Array?s.aim:coords(s.p,s.yaw,s.offset||0,0,s.aim||1.34)
    // Leave the performer to the right of the character, in both travel views.
-   const yaw=angle(p,s.p)-(s.large?11:s.kind==='procession'?15:air?27:23)
-   const pitch=clamp(-tilt(eye,focus)+(s.large?1:6),-33,32)
+   const yaw=angle(p,s.p)-(corner?.pan??(s.large?11:s.kind==='procession'?15:air?27:23))
+   const pitch=corner?.pitch??clamp(-tilt(eye,focus)+(s.large?1:6),-33,32)
    return {p,yaw,pitch}
  }
 }
@@ -53,6 +55,8 @@ export function cityTools(env,walk,blocked){
  stage.append(dock)
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')
+ const note=document.createElement('button')
+ note.id='streetReply';note.type='button';note.hidden=true;dock.append(note)
  const dialog=document.getElementById('nightPage')
  const allowed=()=>town.active&&!blocked()&&!walk.range.active&&!walk.market.active&&!walk.tea.editing&&
    !sky.seating.active&&!sky.skyDraw.active&&!document.hidden
@@ -96,13 +100,20 @@ export function cityTools(env,walk,blocked){
    if(dock.hidden){spray.reset();sight.reset();resetStroke();return}
    spray.update();spell();sight.update()
    const s=walk.adventures?.active?null:town.current
+   const friend=walk.adventures?.active||walk.trip.destination||sky.water.active?null:walk.tea.street.follow()
+   note.hidden=!friend
+   if(friend){
+     note.dataset.city=(env.inAir()?'meet/':'call/')+friend.body3D
+     const follow=(env.inAir()?'落地见':'去找')+friend.name+'　›'
+     if(note.textContent!==follow)note.textContent=follow
+   }
    join.hidden=!s
    if(!s)return
    const label=titleOf(s)
+   const tip=s.floor?'划过地灯连奏':guidance[s.id]||guidance[s.kind]||streetHint(sky.world.data,s.id)
+   if(hint.textContent!==tip){hint.textContent=tip;hint.hidden=!tip}
    if(join.firstChild.textContent!==label){
      join.firstChild.textContent=label
-     hint.textContent=s.floor?'划过地灯连奏':guidance[s.id]||guidance[s.kind]||''
-     hint.hidden=!hint.textContent
      join.style.setProperty('--glow',s.ink||s.tone||'#ffe1a0')
      feedback=0
    }
@@ -113,6 +124,7 @@ export function cityTools(env,walk,blocked){
  }
  function confirm(s){
    if(!s)return false
+   if(town.street.spots.includes(s))walk.tea.street.respond(s)
    if(s.kind==='procession'&&s.group==='float')walk.vignettes.action('rally',s)
    if(['drum','screen','hanabi'].includes(s.id))town.sightPulse?.({key:'stage_firework_fox',p:who()})
    feedback=town.street.time+.94
@@ -131,10 +143,10 @@ export function cityTools(env,walk,blocked){
  function programme(tab='shows'){
    if(!town.active)return
    const {street}=town
-   const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots]}
+   const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots],people:['街巷旅人',corners]}
    if(!Object.hasOwn(sections,tab))tab='shows'
    const encore=!!walk.adventures?.record?.done.koi
-   const p=who(),list=sections[tab][1].slice().sort((a,b)=>dist(a.p,p)-dist(b.p,p))
+   const p=who(),list=tab==='people'?[]:sections[tab][1].slice().sort((a,b)=>dist(a.p,p)-dist(b.p,p))
    const tabs=Object.entries(sections).map(([id,[name,items]])=>'<button data-city="tab/'+id+'" aria-pressed="'+(tab===id)+'">'+name+' '+(items.length+Number(!!encore&&id==='shows'))+'</button>').join('')
    const opener=encore&&tab==='shows'?'<button type="button" data-trip="encore/koi" style="--glow:#a6e3ff"><i>花</i><span><small>海上舞殿 · 邀约返场</small><strong>星糖汽水蓝开场</strong><em>点播烟花 · P 合影</em></span><b>›</b></button>':''
    const rows=list.map(s=>{
@@ -144,17 +156,23 @@ export function cityTools(env,walk,blocked){
    }).join('')
    walk.hideTray()
    root.hidden=false
+   if(tab==='people'){
+     walk.tea.dismiss()
+     const help='按 V 或点道具参与演出，靠近旅人按 E 交谈。'+(env.inAir()?'选「去见她」会落地。':'交谈时按 P 合影。')
+     return env.page('programme',heading('月下巡演','close','N 收起')+
+       '<nav class="cityTabs">'+tabs+'</nav><p class="cityIntro">'+help+'</p>'+streetBook(sky.world.data,street.spots))
+   }
    env.page('programme',heading('月下巡演','close','N 收起')+
      '<div class="pondProgramme"><p class="cityIntro">靠近按 <b>V</b> 或点演员回应。选中节目，直接'+(env.inAir()?'飞到附近悬停':'到附近落脚')+'。</p>'+trailButton(walk.tea.world.data.pond)+rangeLink(walk.tea.world.data.purse)+'</div>'+mapLinks(walk.tea.world.data.purse)+
      '<nav class="cityTabs">'+tabs+'</nav><div class="cityList">'+opener+rows+'</div>')
  }
- function visit(list,id){
+ function visit(list,id,corner){
    const {street}=town
    const pool=list==='teams'?street.parades.teams:list==='spots'?street.spots:shows
    const s=pool.find(s=>s.id===id)
    if(!s)return false
    const air=env.inAir()
-   const where=viewpoint(city,s,street.spots,air)
+   const where=viewpoint(city,s,street.spots,air,corner)
    if(!where){env.close();env.say('这里暂时没有空位，请沿步道靠近');return false}
    walk.tea.dismiss();walk.hideTray()
    env.close()
@@ -192,6 +210,9 @@ export function cityTools(env,walk,blocked){
    if(cmd==='join')answer()
    if(cmd==='programme'||cmd==='tab')programme(arg)
    if(cmd==='visit')visit(arg,id)
+   if(cmd==='watch'&&streetFriend(arg))visit('spots',streetFriend(arg).spot,streetFriend(arg))
+   if(cmd==='meet')walk.tea.run('streetMeet/'+arg)
+   if(cmd==='call')walk.tea.run('streetCall/'+arg)
  }
  function click(e){
    const b=e.target.closest('[data-city]')

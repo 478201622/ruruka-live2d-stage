@@ -79,7 +79,7 @@ export class FestivalWalk{
   read(s){
     const q=this.visits.get(s)
     const active=!!q&&(q.age<6||q.ink?.until>this.time)
-    return {time:this.time,active,age:active?q.age:6,serial:q?.serial||0,previousAge:active?q.previousAge:undefined,...(active&&q.entrance?{entrance:q.entrance}:{}),...(active&&q.ink?{ink:q.ink}:{})}
+    return {time:this.time,active,age:active?q.age:6,serial:q?.serial||0,previousAge:active?q.previousAge:undefined,...(active&&q.partner?{partner:q.partner}:{}),...(active&&q.entrance?{entrance:q.entrance}:{}),...(active&&q.ink?{ink:q.ink}:{})}
   }
   fire(s,sound){
     if(!s)return

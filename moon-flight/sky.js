@@ -122,7 +122,7 @@ export async function loadSky(canvas,progress,sound){
  const tea=teaGround(city,{where,NX},world,town?.paths)
  const seating=createSeating(town?.paths||city,g,town?{where,NX}:null)
  const skyDraw=new SkyDraw()
- const decor=scenery(g,world,city)
+ const decor=scenery(g,world,city,town?.paths)
  await decor.sync()
  const {forms}=await import('./fair/forms.js')
  const closet=wardrobe(g,data,forms,a.small)
@@ -301,6 +301,7 @@ export async function loadSky(canvas,progress,sound){
    f.wallDish=world.data.purse.parlor.dish
    f.wallSand=world.data.tea.branch==='delivered'?world.data.purse.outdoor.bottles:null
    if(f.adventure?.phase==='done'&&f.free)catchPose(f,closet.id,f.photo?.poseTime??t,city)
+   if(town)decor.promenade(f,delta)
    town?.prepare(f,quality==='light')
    const was=rod.active?.time
    cast=rod.prepare(f,closet,water?.active,delta)

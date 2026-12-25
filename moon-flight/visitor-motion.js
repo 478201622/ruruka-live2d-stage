@@ -1,4 +1,4 @@
-// Movement for the three VRM samples. Rest space is right-handed, Y up,
+// Movement for local VRM travellers. Rest space is right-handed, Y up,
 // looking along -Z. Footprints live on the actual walkable ground in metres.
 import {angle,clamp,coords,flat,rad,smooth,wrap} from './sim.js'
 import {approachSpan,guestNames} from './invitation.js'
@@ -7,7 +7,8 @@ import {strides} from './stride.js'
 export const visitors={
  anna:{name:guestNames.anna,size:1.64,tempo:1.04},
  fawn:{name:guestNames.fawn,size:1.79,tempo:.94},
- pixie:{name:guestNames.pixie,size:1.55,tempo:1.02}
+ pixie:{name:guestNames.pixie,size:1.55,tempo:1.02},
+ megan_fox:{name:'狐狸少女',size:1.62,tempo:1.03}
 }
 const {sin,cos,atan2,hypot,PI,sqrt}=Math
 const sum=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
@@ -92,6 +93,11 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  const meeting=route==='meet',glance=meeting?actor.look:0
  const greeting=meeting?actor.hello:0,gift=meeting?actor.gift:0,happy=meeting?actor.joy:0
  const motion=meeting?smooth(phase/.6)*smooth((3-phase)/.6):1
+ const show=actor.street?actor.show||0:0
+ const crane=key==='fawn'?show:0,catching=key==='anna'?show:0,snow=floating?show:0
+ const fox=key==='megan_fox',echo=actor.echo||''
+ const mirror=fox&&echo==='wave'?show:0,point=fox&&echo==='point'?show:0
+ const cheer=fox&&echo==='rally'?show:0,curtain=fox&&!echo?show:0
  const bow=key==='fawn'?.24*greeting+.34*gift:.075*gift
  const cycle=phase*PI,lateral=-sin(cycle),strideWave=cos(cycle)*motion,breath=sin(seconds*2.65)
  const ground=floating?z:(feet[0].z+feet[1].z)/2
@@ -99,6 +105,8 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  for(let k=0;k<2;k++)local[k][1]+=(z-ground)/size
  const gap=Math.abs(local[0][2]-local[1][2])
  const rise=floating?.126+.026*sin(seconds*3.8)+.067*happy:-.019-.032*gap-.0065*cos(2*cycle)*stride.sway
+ // A shorter thigh and a long hock need another 8 mm of knee flexion at full extension.
+ const settle=fox?.005*motion:0
  const sway=lateral*(floating?.004:.012)*stride.sway
  const swing=floating?.14*sin(seconds*3.1):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
  const transforms=[],links=[]
@@ -106,16 +114,16 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    const prev=transforms[parent],base=prev?prev.r:I
    let pivot=prev?sum(apply(base,p),prev.t):p,r=base
    if(name==='hips'){
-     pivot=sum(p,[sway,rise,0])
+     pivot=sum(p,[sway,rise-settle,0])
      r=product(ry(-.083*strideWave),rz(.029*lateral))
    }else if(name==='spine'){
      r=product(base,product(ry(.14*strideWave-.28*heading-.3*glance),rx((floating?-.14:-.045)-bow)))
    }else if(name==='chest'){
      r=product(base,product(rx(.016*breath),rz(-.053*lateral+.095*heading)))
    }else if(name==='neck'){
-     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow)))
+     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow+.32*crane+.22*catching+.14*snow)))
    }else if(name==='head'){
-     r=product(base,rz(.029*lateral-.11*heading+.11*greeting-.14*gift))
+     r=product(base,rz(.029*lateral-.11*heading+.11*greeting-.14*gift+.15*curtain-.14*mirror+.078*cheer*breath))
    }else if(name.startsWith('left')||name.startsWith('right')){
      const k=name.startsWith('left')?0:1,side=k?1:-1,limb=name.slice(sides[k].length)
      if(limb==='UpperLeg'){
@@ -129,17 +137,24 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
      }else if(limb==='Foot'){
        r=floating?product(base,rx(-.31)):product(ry(yaw-feet[k].yaw),rx(feet[k].roll))
      }else if(limb==='UpperArm'){
-       const wave=key==='anna'&&side>0?greeting:0
-       const opening=floating?.66+.18*breath+happy:key==='fawn'?.29+.2*happy:.22+.69*wave
-       const lift=key==='fawn'?.63*happy:.21*wave+.86*gift
-       r=product(base,product(rx(-.075-side*swing+lift),rz(-side*(PI/2-opening))))
+       const right=side>0,holding=actor.carries&&right
+       const wave=right?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
+       const open=fox?((right?.56:.15)*curtain+(right?.07:.58)*point+.35*cheer):0
+       const opening=floating?.62+.14*breath+(actor.street ? .54*happy : happy)-.47*snow:key==='fawn'?.29+.2*happy:
+         .22+.69*wave+(right?.18*catching:0)+(holding?.25:0)+open
+       const lift=key==='fawn'?.63*happy+(right?.98*crane:0):
+         .21*wave+.86*gift+(right?(holding?.57+.63*catching:1.1*catching):.21*catching)+snow*(right?1.04:.78)
+       const reach=(right?.65:.12)*curtain+(right?.12:1.48)*point+(.83+.22*side*sin(seconds*9))*cheer
+       r=product(base,product(rx(-.075-side*swing+lift+reach),rz(-side*(PI/2-opening))))
      }else if(limb==='LowerArm'){
-       const wave=key==='anna'&&side>0?greeting:0
+       const wave=side>0?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
        const up=wave*(2.01+.32*sin(seconds*11))
-       const bend=key==='fawn'?1.11*happy:.45*gift
-       r=product(rx(.19+.25*Math.abs(swing)+bend),product(base,rz(up)))
+       const bend=key==='fawn'?1.11*happy-(side>0?.93*crane:0):
+         .45*gift+(side>0?(actor.carries?.63:.46*catching):0)+.52*snow
+       const fold=(side>0?.65:.14)*curtain+1.21*cheer
+       r=product(rx(.19+.25*Math.abs(swing)+bend+fold),product(base,rz(up)))
      }else if(limb==='Hand'){
-       r=product(base,rz(.045*side*breath))
+       r=product(base,rz(.045*side*breath+side*(.27*snow+.13*catching-.18*crane)))
      }
    }else if(name.endsWith('_Wing')){
      const side=name.includes('_L_')?-1:1
@@ -147,8 +162,16 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
      r=product(base,ry(side*(.23+(.41+.29*happy)*sin(10.8*seconds-lag))))
    }else if(name.startsWith('Ear')||name.startsWith('Dynamic')){
      r=product(base,rx(.068*sin(cycle*2-.8)+.16*sin(seconds*10.5)*happy))
+   }else if(fox&&name.startsWith('Tail')){
+     const lag=(Number(name.slice(4))-1)*.51
+     const wag=.068*sin(seconds*2-lag)+.081*happy*sin(seconds*5-lag)
+     r=product(base,product(ry(wag),rx(-.045*happy+.032*sin(seconds*2.9-lag))))
    }else if(name.startsWith('Hair')||name.startsWith('Tail')){
      r=product(base,ry(.092*sin(cycle-.7)-.085*heading))
+   }
+   if(actor.street&&name==='rightHand'){
+     const palm=sum(pivot,apply(r,[.019,0,0]))
+     actor.palm=coords([x,y,ground],actor.yaw,-palm[2]*size,palm[0]*size,palm[1]*size)
    }
    const t=sub(pivot,apply(r,p))
    transforms.push({r,t})
@@ -164,8 +187,9 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
 export function receive(rig,actor,stop,city){
  const spot={p:stop.front,yaw:stop.face}
  const key=actor.body3D
- let seconds=0,phase=0,close=false,age=3,reply='',face
- Object.assign(actor,{route:'meet',stride:'quiet',look:0,hello:0,gift:0,joy:0})
+ const still=stop.mode==='still'
+ let seconds=0,phase=still?3:0,close=false,age=4,reply='',face
+ Object.assign(actor,{route:'meet',stride:stop.stride||'quiet',look:0,hello:0,gift:0,joy:0,show:0})
  function update(){face=animate(rig,actor,spot,city,phase,seconds,'meet')}
  update()
  return {
@@ -176,15 +200,23 @@ export function receive(rig,actor,stop,city){
      if(gap<3.35)close=true
      if(gap>4.55)close=false
      seconds+=dt;age+=dt
-     phase=clamp(phase+(close?1:-1)*dt*visitors[key].tempo*2.63,0,3)
+     if(!still)phase=clamp(phase+(close?1:-1)*dt*visitors[key].tempo*2.63,0,3)
      const yaw=wrap(angle([actor.x,actor.y],player)-stop.face)
-     const look=clamp(yaw,-62,62)*rad*smooth((6-gap)/2)*smooth((gap-.2)/.56)
+     let look=clamp(yaw,-62,62)*rad*smooth((6-gap)/2)*smooth((gap-.2)/.56)
+     if(key==='fawn'&&stop.watch){
+       const across=wrap(angle(stop.front,stop.watch)-stop.face)*rad
+       look=blend(look,across,actor.show)
+     }
      actor.look+=clamp(look-actor.look,-dt*2.6,dt*2.6)
      const lift=smooth(age/.33)*(1-smooth((age-1.2)/.83)),ease=1-Math.exp(-dt*14)
      const hello=reply==='return'?.76*lift:reply==='hello'?lift:0
      actor.hello+=ease*(hello-actor.hello)
      actor.gift+=ease*((reply==='gift'?lift:0)-actor.gift)
-     actor.joy=actor.hello+actor.gift
+     const echo=key==='megan_fox'&&['wave','point','rally'].includes(reply)
+     if(echo||reply==='show')actor.echo=echo?reply:''
+     const beat=reply==='show'||echo?smooth((age-(echo?.16:0))/.45)*(1-smooth((age-1.95)/1.05)):0
+     actor.show+=ease*(beat-actor.show)
+     actor.joy=clamp(actor.hello+actor.gift+.92*actor.show,0,1)
      update()
    }
  }

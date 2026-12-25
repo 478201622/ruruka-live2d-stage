@@ -276,6 +276,7 @@ export class Outing{
      if(this.env.sky.seating.active)return say('坐下后会自己晃脚、捧茶或挥动仙女棒。')
      const [id,name]=arg?responses.find(q=>q[0]===arg):responses[this.next++%responses.length]
      w.gesture(id);say(name,1300);sound.play('pick')
+     this.tea.street.mirror(id)
      if(id==='wave')this.vignettes.action('wave')
      if(id==='wave')for(const key of ['wish_peace_imp','river_heart_whales'])this.env.sky.town.sightPulse?.({key,p:w.p})
      if(id==='clap')this.env.sky.town.sightPulse?.({key:'stage_firework_fox',p:w.p})
@@ -358,7 +359,7 @@ export class Outing{
    if(label.dataset.chat!==String(chat))label.dataset.chat=String(chat)
    const talk=this.tea.rare?'来客 · C':chat?'交谈 · C':'找旅伴'
    if(label.querySelector('span').textContent!==talk)label.querySelector('span').textContent=talk
-   el('goSpot').classList.toggle('nearby',(!!s||gift)&&!goal)
+   el('goSpot').classList.toggle('nearby',(!!s||gift||!!visitor)&&!goal)
    this.seal.hidden=w.time>this.notice||!w.event||this.tea.editing
    this.tea.update()
    this.pond.update(pond)

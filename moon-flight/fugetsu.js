@@ -9,6 +9,7 @@ import {readAsset} from './scene-assets.js'
 import {flat,angle,coords,wrap,clamp,smooth} from './sim.js'
 import {sign,openBag,gameMenu,token,playToken} from './satchel.js'
 import {Friends} from './friends.js'
+import {StreetFriends} from './scene/street-friends.js'
 import {Homeward} from './homeward-ui.js'
 import {visitSite} from './scene-visits.js'
 import {atTable,tableButtons,stopTune} from './fair/teabells.js'
@@ -45,6 +46,7 @@ export class Fugetsu{
     <aside id="teaWords" aria-live="polite" hidden></aside>`)
    this.tag=el('teaTag');this.words=el('teaWords')
    this.homeward=new Homeward(this)
+   this.street=new StreetFriends(this)
    this.friends=new Friends(this)
    this.editor=new SceneEditor(out,e=>this.commit(e))
    this.editor.run=(k,files,kind)=>this.run(k,files,kind)
@@ -131,6 +133,7 @@ export class Fugetsu{
    if(!i||this.editing)return
    if(i===this.decor.attractor.actor&&this.rare===i)return sayHello(this)
    if(i===this.decor.companion?.actor)return this.friends.talk(i)
+   if(i.street)return this.street.talk(i)
    if(i.body3D||i.windmill)return this.friends.stay.engage(i)
    if(i.site)return this.friends.talk(i)
    const host=i.role==='keeper'
@@ -156,7 +159,7 @@ export class Fugetsu{
    if(dest.id==='fugetsu.seat'&&this.here===this.points.room){
      this.run('meet');return true
    }
-   const visitor=[...this.decor.guests,...this.decor.residents,this.decor.invitee,this.decor.attractor.actor].find(i=>i&&'npc.'+i.id===dest.id)
+   const visitor=[...this.decor.guests,...this.decor.residents,this.decor.invitee,this.decor.attractor.actor,...this.street.cast.actors].find(i=>i&&'npc.'+i.id===dest.id)
    if(nearby(this.w,visitor,visitor?.site?3.25:2.6)){
      this.run('chat',dest.spin?{windmill:visitor}:visitor);return true
    }
@@ -252,6 +255,7 @@ export class Fugetsu{
    if(['wall','reset','undo','import'].includes(e.type))this.env.sky.wall.update()
    if(['undo','reset','import'].includes(e.type)){
      this.w.stop();this.dismiss();this.decor.attractor.clear()
+     this.street.reply=null
      this.met=this.open&&flat(this.w.p,this.points.room.p)<8
      this.greeted=null
      if((this.w.city.cell(...this.w.p)>>10)<9)this.w.place(this.points.gate.p,180)
@@ -336,6 +340,10 @@ export class Fugetsu{
      case 'adventure':return await this.out.adventures.open(a)
      case 'friends':return this.friends.directory()
      case 'stay':return await this.friends.stay.action(a)
+     case 'streetMeet':return await this.street.meet(a)
+     case 'streetCall':return await this.street.talk(this.street.cast.actor(a))
+     case 'streetMask':return await this.street.wear()
+      case 'streetPhoto':if(this.speaker?.street)env.shoot();return
      case 'trip':return await this.homeward.action(a)
      case 'note':return await this.homeward.answer(Number(a))
      case 'attend':return await this.friends.attend(a)
