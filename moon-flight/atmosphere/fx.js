@@ -62,11 +62,11 @@ export function weatherFx(g,city,shore,bay){
    sky??=skyCurtain(g)
    sky(s,time,id)
    if(id==='tears'&&!s.mirror&&s.eye[2]>.05){
-     tide??=blueTears(g,shore)
+     tide??=blueTears(g,shore,bay.src.oceanVert)
      tide(s,time,p)
    }else if(id==='aurora'&&!s.mirror){
      if(s.eye[2]>.05){
-       water??=auroraWater(g,shore)
+       water??=auroraWater(g,shore,bay.src.oceanVert)
        water(s,time)
      }
      if(path){

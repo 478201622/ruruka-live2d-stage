@@ -1,10 +1,32 @@
 import {ChatView} from './chat-view.js'
-import {ChatAdapter} from './client.js'
+import {ChatAdapter,replyNames,validLanguages} from './client.js'
 import {ReplyAudio} from './speech.js'
 import {snapshot,WalkContext} from './context.js'
 import {FrameRequest,visionModes,wantsVision} from './vision.js'
 import {exportMemory,changeMemory,clearMemory,saveMemory,compactMemory} from './memory.js'
 import {dayKey} from '../stalls/omikuji.js'
+
+const languageKey='moon.flight.chat.languages.v1'
+const languageChoices=Object.entries(replyNames).map(([code,name])=>`<option value="${code}">${name}</option>`).join('')
+function setupLanguages(chat){
+ const first=chat.find('#mcFirst'),second=chat.find('#mcSecond')
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(languageKey))}catch{}
+ function sync(keys){
+   chat.languages=keys
+   first.value=keys[0]
+   for(const option of second.options)option.disabled=option.value===first.value
+   second.value=keys[1]||''
+ }
+ sync(validLanguages(saved)?saved:['zh','ja'])
+ function change(){
+   const other=second.value===first.value?chat.languages[0]:second.value
+   sync(other?[first.value,other]:[first.value])
+   try{localStorage.setItem(languageKey,JSON.stringify(chat.languages))}catch{}
+   chat.audio.refresh()
+ }
+ first.onchange=second.onchange=change
+}
 
 const moon=`<svg viewBox="0 0 40 40" aria-hidden="true">
  <path d="M19 3 34 12v16l-15 9-15-9V12Z" fill="none" stroke="currentColor" opacity=".46"/>
@@ -26,6 +48,14 @@ const panel=`<div class="mcBar" title="拖动标题栏移动，双击复位">
  </div>
 </div>
 <div id="mcChat">
+ <div id="mcPrefs">
+  <div class="mcLanguages" role="group" aria-label="回复语言，最多两种">
+   <label for="mcFirst">回复语言</label>
+   <select id="mcFirst" aria-label="主要回复语言" title="主要回复语言">${languageChoices}</select>
+   <span aria-hidden="true">＋</span>
+   <select id="mcSecond" aria-label="对照语言" title="第二种语言，选无即为单语"><option value="">无</option>${languageChoices}</select>
+  </div>
+ </div>
  <div id="mcFeed">
   <button data-chat-do="expand" hidden>看全文 ↗</button>
   <div id="mcLog" role="log" aria-live="polite" aria-label="本次对话"></div>
@@ -49,9 +79,10 @@ function line(parent,text,tag='p'){
  parent.append(child)
  return child
 }
-function caption(parent,{zh,ja}){
- line(parent,zh)
- if(ja)line(parent,ja,'small').lang='ja'
+function caption(parent,reply){
+ for(const [index,code] of reply.languages.entries()){
+   if(reply[code])line(parent,reply[code],index?'small':'p').lang=code==='zh'?'zh-CN':code
+ }
 }
 
 export class MoonChat{
@@ -74,6 +105,7 @@ export class MoonChat{
    this.env.stage.append(root,echo)
    this.input=this.find('#mcText')
    this.log=this.find('#mcLog')
+   setupLanguages(this)
    this.audio=new ReplyAudio(this)
    this.display=new ChatView(this)
    new ResizeObserver(()=>{
@@ -115,7 +147,7 @@ export class MoonChat{
    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
  }
  get active(){return !this.root.hidden}
- get typing(){return this.active&&this.root.contains(document.activeElement)&&document.activeElement.matches('textarea,input')}
+ get typing(){return this.active&&this.root.contains(document.activeElement)&&document.activeElement.matches('textarea,input,select')}
  get pauseRemarks(){
    return this.typing||this.audio.current||this.pending||!this.echo.hidden||
      (this.active&&this.reply&&Date.now()-this.reply.at<8000)
@@ -255,8 +287,8 @@ export class MoonChat{
    line(this.greeting,'聊聊刚才的风景吧。','strong')
    line(this.greeting,this.client.url&&!this.dropLink?
      '发送时，本机服务会收到你的文字和游戏状态。首条会带上已启用的记忆，模型可能联网。':
-     '游玩无需登录。连接自己的电脑后，发送时会附上游戏状态，首条会带上已启用的记忆，并使用那台电脑的模型额度。')
-   line(this.greeting,'自动模式在问到景物、刚登上屋顶或拍到风物时，附一张当前游戏画面。切到「仅文字」可关闭。')
+     '游玩无需登录。聊天使用所连电脑的模型额度，每次附游戏状态，首条附已启用的记忆。')
+   line(this.greeting,'问景、登顶或拍到风物时会自动附图，选「仅文字」可关闭。')
  }
  async connect(){
    const check=this.check={}
@@ -330,7 +362,7 @@ export class MoonChat{
    // Freeze the choice displayed before pressing send. An unseen change of
    // scenery during the request must not attach a picture retroactively.
    const include=this.root.classList.contains('mcImage')
-   const context=this.sample()
+   const context=this.sample(),languages=this.languages
    const task=this.pending={row:this.row('user'),thinking:this.row('thinking'),draft:this.input.value,motion:this.walk.motion}
    this.input.value=''
    line(task.row,message)
@@ -360,12 +392,12 @@ export class MoonChat{
      this.display.latest()
      v.state.recentUntil=0
      task.submitted=true
-     const result=await this.client.send({message,context,image,memory})
+     const result=await this.client.send({message,context,image,memory,languages})
      if(this.pending!==task)return
      this.pending=null
      this.greeting.remove()
      task.thinking.remove()
-     this.reply={at:Date.now(),zh:result.zh,ja:result.ja,voiceId:result.voiceId,emotion:result.emotion}
+     this.reply={at:Date.now(),languages,zh:result.zh,ja:result.ja,en:result.en,voiceId:result.voiceId,emotion:result.emotion}
      const row=this.row('reply')
      caption(row,this.reply)
      this.flush(result.memory_note)

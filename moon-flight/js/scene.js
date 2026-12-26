@@ -247,6 +247,13 @@ export class Harbor{
   this.scene=make(w,h,true,true);this.reflection=make(w*reflect,h*reflect,true);
   this.effects=make(w,h);this.temporal=null;
   this.coverage=null;this.multisampled=samples;
+  this.mirrorCoverage=null;
+  if(!this.capture&&!samples&&this.samples&&this.reflection.w*this.reflection.h<=150000){
+   const m=new Coverage(g,this.reflection.w,this.reflection.h,this.fmt,this.samples);
+   const issue=g.getError();
+   if(m.complete&&issue===g.NO_ERROR){this.mirrorCoverage=m;this.targets.push(m)}
+   else m.destroy();
+  }
   if(samples){
    const ms=new Coverage(g,w,h,this.fmt,samples);
    if(ms.complete){
@@ -383,7 +390,20 @@ export class Harbor{
    const wet=this.waterVisible(s);
    if(this.life)this.life.update(t,s,wet?rm:null);
    if(wet){
-    this.reflection.bind();this.color(rm,t);stats.reflection=stats.tris;
+    const target=this.reflection,aa=!this.capture&&(this.coverage||this.mirrorCoverage);
+    if(aa&&target.w<=aa.w&&target.h<=aa.h){
+     const {w,h}=target;
+     aa.bind();g.viewport(0,0,w,h);g.drawBuffers([g.COLOR_ATTACHMENT0]);
+     this.color(rm,t);
+     g.bindFramebuffer(g.READ_FRAMEBUFFER,aa.fbo);
+     g.bindFramebuffer(g.DRAW_FRAMEBUFFER,target.fbo);
+     g.readBuffer(g.COLOR_ATTACHMENT0);
+     g.blitFramebuffer(0,0,w,h,0,0,w,h,g.COLOR_BUFFER_BIT,g.NEAREST);
+     aa.bind();g.drawBuffers([g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1]);
+    }else{
+     target.bind();this.color(rm,t);
+    }
+    stats.reflection=stats.tris;
     this.tide.above(s,t);
    }else this.tide.active=false;
    const ms=this.capture?null:this.coverage;

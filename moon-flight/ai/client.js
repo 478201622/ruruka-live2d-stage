@@ -27,15 +27,22 @@ function readObject(raw){
  try{return JSON.parse(text)}catch{}
  try{return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{return null}
 }
-export function parseReply(raw){
+export const replyNames=Object.freeze({zh:'中文',ja:'日语',en:'英语'})
+export function validLanguages(keys){
+ return Array.isArray(keys)&&keys.length>=1&&keys.length<=2&&new Set(keys).size===keys.length&&
+   keys.every(k=>typeof k==='string'&&Object.hasOwn(replyNames,k))
+}
+
+export function parseReply(raw,languages){
  const data=readObject(raw)
- const zh=clean(data?.zh,600)
- if(!zh)throw problem(clean(data?.error,140)||'没能读懂这次回复，可以再试一次。','invalid')
- return {zh,ja:clean(data.ja,400),
+ const lines={}
+ for(const k of languages||['zh','ja'])lines[k]=clean(data?.[k],k==='ja'?400:600)
+ if(!lines[languages?.[0]||'zh'])throw problem(clean(data?.error,140)||'没能读懂这次回复，可以再试一次。','invalid')
+ return {...lines,
    emotion:emotions.has(data.emotion)?data.emotion:'calm',
    pose:poses.has(data.pose)?data.pose:'keep',
    memory_note:clean(data.memory_note,60),rolled:data.rolled===true,
-   ...(typeof data.voiceId==='string'&&/^[0-9a-f]{32}$/.test(data.voiceId)?{voiceId:data.voiceId}:{})}
+   ...(lines.ja&&typeof data.voiceId==='string'&&/^[0-9a-f]{32}$/.test(data.voiceId)?{voiceId:data.voiceId}:{})}
 }
 
 export class ChatAdapter{
@@ -83,14 +90,18 @@ export class ChatAdapter{
      return {available:true,driver:clean(value.driver,36),vision:value.vision===true,voice:value.voice===true}
    }catch(e){return {available:false,reason:e.message}}
  }
- async send({message,context,memory,image}){
+ async send({message,context,memory,image,languages}){
    if(!this.id)this.newTopic()
    if(typeof message!=='string'||!message.trim()||[...message.trim()].length>1200)throw problem('请写下 1 到 1200 个字。','length')
    const body={sessionId:this.id,message:message.trim(),context}
+   if(languages!==undefined){
+     if(!validLanguages(languages))throw problem('请选择一种或两种不同的回复语言。','invalid')
+     body.languages=[...languages]
+   }
    if(!this.turn&&memory)body.memory=memory
    if(image)body.image=image
    this.sent=true
-   const reply=parseReply(await this.exchange(body,this.timeout))
+   const reply=parseReply(await this.exchange(body,this.timeout),body.languages)
    if(this.id!==body.sessionId)throw problem('已停止等待。','cancel')
    this.turn++
    return reply

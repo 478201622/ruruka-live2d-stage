@@ -153,6 +153,8 @@ void main(){
    pos.z+=.228*cos(.783*a+pos.x);
  }
  int id=int(coords.w)&1023;
+ if(id==57&&kind==0&&abs(abs(pos.x)-6.22)<.28&&pos.y>8.66&&pos.y<12.75&&abs(pos.z-5.7890625)<.002)
+   pos.z-=.086;
  if(id>=763&&id<=768){
    // The spout fills, tips under its own weight, drains and knocks the stone.
    vec3 hinge=vec3(80.384,37.715,1.579);
@@ -436,8 +438,10 @@ void main(){
   grain=scan.y+.5;
   if(kind==1){
    float rings=sin(720.*st.y+noise(st*vec2(6.,39.))*7.1);
+   float arc=305.*max(length(dp),length(dq));
+   rings*=1.-smoothstep(1.1,3.14,arc);
    tone=1.+(scan.y*1.45+rings*.057)*fade;
-   bump=.0049;
+   bump=id==33&&N.z>.88?.002:.0049;
   }else if(kind<=4){tone=1.+scan.y*(kind==4?.65:1.47)*fade;bump=kind==3?.035:kind==2?.009:.006;}
   else if(kind==5||kind==6){
    tone=1.+(.58*scan.y+.19*(noise(uv*4.)-.5))*fade;
@@ -703,6 +707,7 @@ void main(){
    tone*=.62+.55*wood;rawR*=.68;
  }
  if(id>=486&&id<=497)tone*=.76+.47*noise(pos.xy*vec2(8.9,12.2));
+ if((id==33||(id>=38&&id<=42))&&N.z>.88)rawR=max(rawR,.392);
  float rough=clamp(rawR,.075,.95);
  vec3 albedo=pigment*max(.13,tone);
  if(id==6||id==32||id==7||id>=12&&id<=16){
@@ -810,6 +815,7 @@ void main(){
  geom=vec4(octEncode(N),rough,opt.y*clamp(.16+metal*.66+(1.-rough)*.29,0.,1.));
 }
 // -- oceanVert
+invariant gl_Position;
 out vec3 pos;
 void main(){
  vec2 v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
@@ -830,6 +836,7 @@ float pool(vec2 p,float r){
  return pow(sat(1.-length(p)/r),2.78);
 }
 vec2 waves(vec2 p,float d){
+ float footprint=max(length(dFdx(p)),length(dFdy(p)));
  float t=time*.67;
  vec2 aw=vec2(1.43,.87);
  vec2 q=p*vec2(2.98,4.71)+vec2(.28,.42)*time;
@@ -840,9 +847,9 @@ vec2 waves(vec2 p,float d){
  float e=noise(r*.34-t)*2.-1.;
  float h=sin(p.x*3.2-p.y*4.11-t)*.08;
  vec2 grad=vec2(a*.36+b*.23+c*.14+e*.7+h,b*.38-a*.28-c*.45-e*.42);
- float f=1.-smoothstep(6.,36.,d);
+ float f=(1.-smoothstep(6.,36.,d))*(1.-smoothstep(.009,.063,footprint));
  grad+=f*(vec2(noise(p*vec2(22.,41.)+time*.75),noise(p*vec2(11.5,29.3)-time*.5))-.5)*.59;
- return grad*(1.-.73*smoothstep(22.,165.,d));
+ return grad*mix(1.,.15,smoothstep(.085,.55,footprint))*(1.-.73*smoothstep(22.,165.,d));
 }
 void main(){
  vec3 V=eye-pos;float d=length(V);V/=max(.001,d);
@@ -892,14 +899,18 @@ void main(){
  vec2 offset=vec2(planeGradient.x*.72,planeGradient.y+dot(F.xy,g)*.73)*.013;
  offset*=(.35+.39*sat(d*.109))/cropGate.xy;
  vec2 coord=clamp(screen+offset,vec2(.001),vec2(.999));
- vec3 refl=texture(reflected,coord).rgb;
+ vec2 px=.69/vec2(textureSize(reflected,0));
+ vec2 py=vec2(px.x,-px.y);
+ vec3 refl=.25*(texture(reflected,coord-px).rgb+texture(reflected,coord+px).rgb
+              +texture(reflected,coord-py).rgb+texture(reflected,coord+py).rgb);
  float blur=mix(.012,.034,1.-ndv);
  float factor=mix(.42,.83,smoothstep(6.,45.,d));
  vec3 hazeBlur=vec3(0.);
- vec2 wet=vec2(.0003,blur)/cropGate.xy;
+ vec2 wet=vec2(0.,blur)/cropGate.xy;
  for(int i=1;i<=5;i++){
   float w=float(i)/5.;
-  hazeBlur+=.1*(texture(reflected,coord+wet*w*w).rgb+texture(reflected,coord-wet*w*w).rgb);
+  vec2 tap=wet*w*w+vec2(px.x*float((i%3)-1),0.);
+  hazeBlur+=.1*(texture(reflected,coord+tap).rgb+texture(reflected,coord-tap).rgb);
  }
  refl=mix(refl,hazeBlur,factor);
  vec3 r=reflect(-V,n);

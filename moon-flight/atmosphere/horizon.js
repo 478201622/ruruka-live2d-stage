@@ -89,16 +89,6 @@ export function skyCurtain(g){
  }
 }
 
-// The sea itself is at zero in the original Z-up map. A 13 mm offset keeps
-// the film above the water, behind piers and below the walkable sandbanks.
-const waterVertex=`
-uniform mat4 vp;
-out vec3 pos;
-void main(){
-  vec2 q=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
-  pos=vec3(q*219.,.013);
-  gl_Position=vp*vec4(pos,1.);
-}`
 const waterFragment=`
 in vec3 pos;
 uniform float time;
@@ -182,11 +172,15 @@ void main(){
   color=vec4((tint*.67+haze*(.031+.096*broad))*broken*fade,0.);
 }`
 
-function harbourFilm(g,shore,fragment){
- const {p,u}=shader(g,waterVertex,fragment)
+// Reuse the ocean's actual triangle and invariant clip-space transform.
+// A separately clipped, slightly raised plane can lose whole scanlines
+// to depth rounding when the camera turns. LEQUAL now passes on the same
+// samples as the sea and still respects decks, lamps and people in front.
+function harbourFilm(g,shore,oceanVert,fragment){
+ const {p,u}=shader(g,'precision highp int;\nuniform mat4 VP;\n'+oceanVert,fragment)
  return (s,time,hero)=>{
    g.useProgram(p)
-   g.uniformMatrix4fv(u.vp,false,s.VP)
+   g.uniformMatrix4fv(u.VP,false,s.VP)
    g.uniform1f(u.time,time)
    g.uniform3fv(u.eye,s.eye)
    if(u.hero)g.uniform3fv(u.hero,hero)
@@ -196,5 +190,5 @@ function harbourFilm(g,shore,fragment){
    g.activeTexture(g.TEXTURE0)
  }
 }
-export const blueTears=(g,shore)=>harbourFilm(g,shore,waterFragment)
-export const auroraWater=(g,shore)=>harbourFilm(g,shore,auroraFragment)
+export const blueTears=(g,shore,vert)=>harbourFilm(g,shore,vert,waterFragment)
+export const auroraWater=(g,shore,vert)=>harbourFilm(g,shore,vert,auroraFragment)

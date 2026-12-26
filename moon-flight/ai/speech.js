@@ -29,9 +29,13 @@ const template=`<div class="mcVoiceTop">
  </details>
 </div>`
 
-function systemVoice(){
- const all=window.speechSynthesis?.getVoices?.().filter(v=>v.localService===true)||[]
- return all.find(v=>/^ja(-|$)/i.test(v.lang))||all.find(v=>/^zh(-|$)/i.test(v.lang))
+function systemVoices(){
+ const map=new Map()
+ for(const v of window.speechSynthesis?.getVoices?.()||[]){
+   const key=v.lang.split(/[-_]/)[0].toLowerCase()
+   if(v.localService===true&&!map.has(key))map.set(key,v)
+ }
+ return map
 }
 
 export class ReplyAudio{
@@ -43,7 +47,7 @@ export class ReplyAudio{
    this.source='role'
    this.current=null
    this.lines=[]
-   this.local=systemVoice()
+   this.voices=systemVoices()
    const pane=this.pane=document.createElement('section')
    pane.id='mcAudioPane';pane.hidden=true;pane.innerHTML=template
    chat.root.append(pane)
@@ -69,13 +73,18 @@ export class ReplyAudio{
    for(const b of pane.querySelectorAll('[data-voice-source]'))b.onclick=()=>{
      this.stop();this.source=b.dataset.voiceSource;this.refresh()
    }
-   window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{this.local=systemVoice();this.refresh()})
+   window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{this.voices=systemVoices();this.refresh()})
    this.sound.onQuiet(()=>this.stop())
    this.refresh()
  }
+ localVoice(reply){
+   const keys=reply?.languages||this.chat.languages
+   const code=keys.find(k=>this.voices.has(k)&&(!reply||reply[k]))
+   return code&&{voice:this.voices.get(code),code}
+ }
  get active(){return !this.pane.hidden}
  get role(){return !!this.chat.health?.voice&&this.source!=='local'}
- get automatic(){return this.enabled&&this.mode==='auto'&&this.sound.enabled&&(this.role||!!this.local)}
+ get automatic(){return this.enabled&&this.mode==='auto'&&this.sound.enabled}
  view(on){
    if(on===this.active)return
    this.pane.hidden=!on
@@ -85,7 +94,7 @@ export class ReplyAudio{
    if(on){
      this.find('details').open=false
      this.pane.scrollTop=0
-     this.local=systemVoice()
+     this.voices=systemVoices()
      this.refresh()
      this.find('[data-audio-back]').focus()
    }else if(this.chat.active)this.chat.input.focus()
@@ -115,13 +124,15 @@ export class ReplyAudio{
      b.disabled=!this.enabled
    }
    const selector=this.find('#mcVoiceService')
-   selector.hidden=!(chat.health?.voice&&this.local)
+   const japanese=chat.languages.includes('ja'),local=this.localVoice()
+   selector.hidden=!(chat.health?.voice&&japanese&&(local||this.source==='local'))
    for(const b of selector.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.voiceSource===this.source)
    const note=this.find('#mcVoiceHint')
-   note.textContent=!this.enabled?'已关闭对话语音，只显示中日字幕。':
+   note.textContent=!this.enabled?'已关闭对话语音，只显示字幕。':
       !available?'连接自己的电脑后，可点播每条回复。':
-      this.role?(this.mode==='auto'?'新回复会自动播放，收起聊天仍可边走边听。':'点击回复下的播放键即可听到日语。')+' 仅将日语台词交给 MiniMax 合成，使用语音额度。':
-      this.local?'当前使用本机离线语音 · '+this.local.lang:'尚未配置角色语音，本机也没有可用的离线语音。'
+      this.role&&japanese?(this.mode==='auto'?'新回复会自动播放，收起聊天仍可边走边听。':'点击回复下的播放键即可听到日语。')+' 仅将日语台词交给 MiniMax 合成，使用语音额度。':
+      local?'当前使用本机离线语音 · '+local.voice.lang:
+      '本机没有匹配的离线语音。'+(!japanese&&chat.health?.voice?'选择日语后可以播放角色语音。':'保留文字回复。')
    this.find('#mcLinkState').textContent=available?(chat.dropLink?'私网已连接':'本机已连接'):'未连接'
    for(const item of this.lines)this.paint(item)
  }
@@ -131,7 +142,7 @@ export class ReplyAudio{
    const remote=this.role&&reply.voiceId
    const ready=remote?!!item.data:item.heard
    const available=this.chat.health?.available
-   button.hidden=!this.enabled||!(remote||this.local)
+   button.hidden=!this.enabled||!(remote||this.localVoice(reply))
    button.disabled=!available||!!this.chat.pending
    const phase=live?(this.current.started?'playing':'waiting'):'idle'
    const text=live?(this.current.started?'停止':'取消合成'):!this.sound.enabled?'开声音播放':ready?'重播':remote?'播放日语':'系统朗读'
@@ -152,7 +163,7 @@ export class ReplyAudio{
      old.button.remove();old.data=null
    }
    this.paint(item)
-   if(this.automatic)this.play(item,true)
+   if(this.automatic&&!button.hidden)this.play(item,true)
  }
  stop(){
    const job=this.current
@@ -189,8 +200,8 @@ export class ReplyAudio{
    this.paint(item)
    if(!auto)chat.status('')
    if(!this.role||!reply.voiceId){
-     const v=this.local
-     const text=v&&(/^ja/i.test(v.lang)?reply.ja:reply.zh)
+     const local=this.localVoice(reply)
+     const v=local?.voice,text=local&&reply[local.code]
      if(!text){done();return}
      try{
        const speak=job.speech=new SpeechSynthesisUtterance(text)

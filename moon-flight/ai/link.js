@@ -1,5 +1,6 @@
 // Optional private connection for one GitHub Pages project. No endpoint is read
-// from shared links, model output, localStorage or world saves.
+// from links, model output or world saves. An explicitly remembered address
+// only prefills the field. Opening the approved origin requires a trusted click.
 export function privateOrigin(input){
  const m=/^(?:https:\/\/)?([a-z\d][a-z\d-]{0,62}\.[a-z\d][a-z\d-]{0,62}\.ts\.net)(?::8443)?\/?$/i.exec(String(input).trim())
  return m?'https://'+m[1].toLowerCase()+':8443':''
@@ -17,6 +18,42 @@ export function offerLink(chat){
  const client=chat.client
  const original={health:client.health.bind(client),fetch:client.fetch,url:client.url}
  let current=null,seq=0
+ const recall=document.createElement('div')
+ recall.className='mcRecall'
+ recall.innerHTML='<label><input id="mcRemember" type="checkbox">记住地址</label><button type="button" id="mcForget" aria-label="忘记地址" title="清除本浏览器保存的地址">清除</button><small role="status"></small>'
+ chat.find('#mcPrefs').append(recall)
+ const remember=recall.querySelector('input'),forget=recall.querySelector('button'),notice=recall.querySelector('small')
+ const key='moon.flight.chat.home.v1'
+ let saved=''
+ try{saved=privateOrigin(localStorage.getItem(key)||'')}catch{}
+ field.value=saved
+ remember.checked=!!saved
+ forget.hidden=!saved
+ function persist(address){
+   try{
+     if(address)localStorage.setItem(key,address)
+     else localStorage.removeItem(key)
+     saved=address
+     forget.hidden=!saved
+     notice.textContent=''
+   }catch{
+     remember.checked=!!saved
+     notice.textContent=address?'浏览器无法保存':'未能清除'
+   }
+ }
+ remember.title='仅在本浏览器保存已确认的地址，每次连接仍需授权'
+ remember.onchange=()=>{
+   if(!remember.checked)persist('')
+   else if(current?.channel)persist(current.home)
+ }
+ forget.onclick=()=>{
+   const old=saved
+   persist('')
+   if(!saved){
+     remember.checked=false
+     if(privateOrigin(field.value)===old)field.value=''
+   }
+ }
  function drop(note='',leave=false){
    const c=current
    if(!c)return
@@ -92,6 +129,8 @@ export function offerLink(chat){
      removeEventListener('message',c.hello)
      clearTimeout(c.limit)
      c.channel=e.ports[0]
+     field.value=c.home
+     if(remember.checked)persist(c.home)
      c.channel.onmessage=({data})=>{
        if(current!==c||!data)return
        if(data.type==='bye'){drop();return}
