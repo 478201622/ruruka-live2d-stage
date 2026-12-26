@@ -6,7 +6,10 @@ import {Footwork,brakeRate} from './footwork.js'
 import {touchdown,landingTime} from './landing.js'
 import {follow} from './walkview.js'
 export {lensAt} from './walkview.js'
-import {responses} from './gestures.js'
+import {liveGestures as responses} from './gestures.js'
+import {PoseTrack,stageFoot} from './motion/postures.js'
+import {roofLedge} from './rooftops.js'
+import {roofWalk} from './motion/roof-walk.js'
 import {coords,angle,mix,clamp,smooth,flat,wrap,rad} from './sim.js'
 const {sin,cos,min,max,exp,abs,atan2,hypot}=Math
 const approach=(x,y,k,dt)=>mix(x,y,1-exp(-k*dt))
@@ -59,6 +62,7 @@ export function onGround(city,p,yaw,params={}){
  const [x,y,h]=p
  const ground=(right,ahead)=>{
    const [u,v]=coords(p,yaw,ahead,-right)
+   if(params.roof)return params.roof.site?clamp(params.roof.site.surface(u,v)-h,-.123,.123):0
    const floor=floorAt(city,u,v,h)
    // The centre planks of the sea bridge sit 14 mm above navigation.
    if(v>-78.13&&v< -58.3&&abs(u)<2.6&&abs(floor-1.12)<.016)
@@ -66,24 +70,27 @@ export function onGround(city,p,yaw,params={}){
    return floor-h
  }
  return {p:[x,y,h+groundPivot+(params.landing?.air||0)],yaw,gait:params,grip:'free',size:1,flight:0,bank:0,
-   recital:groundPose({...params,ground,fit:stairFit(p,yaw)})}
+   recital:groundPose({...params,ground,fit:params.roof?null:stairFit(p,yaw)})}
 }
 export class Stroll{
  constructor(sky){
    this.sky=sky;this.city=sky.town?.paths||sky.city
    this.actor=sky.walker()
+   this.motion=new PoseTrack(this)
    this.list=spotList(this.city)
    this.phase=this.time=this.amount=this.run=this.turn=this.pan=0
    this.place([0,-16],180)
  }
- place(xy,yaw){
-   const city=this.city,[x,y]=freeCell(city,...xy)?xy:city.nearest(xy[0],xy[1],6)||[0,-16]
+ place(xy,yaw,roof=null,viewYaw=yaw){
+   this.motion.reset()
+   this.roof=roof
+   const city=this.city,[x,y]=roof?.p||(freeCell(city,...xy)?xy:city.nearest(xy[0],xy[1],6)||[0,-16])
    this.stop(true)
    const a=this.actor
    a.mode='walk';a.aboard=false
-   a.p=[x,y,city.height(x,y)+1.6]
+   a.p=[x,y,(roof?.z??city.height(x,y))+1.6]
    this.p=[x,y,a.p[2]-1.6]
-   this.yaw=this.viewYaw=a.yaw=yaw
+   this.yaw=yaw;this.viewYaw=a.yaw=viewYaw
    this.range=3.8;this.pitch=9.6;this.distance=0;this.watchFrom=null
    this.height=this.p[2];this.facing=null
    this.turn=this.run=this.phase=this.amount=this.pivotPhase=this.pivot=0
@@ -97,6 +104,7 @@ export class Stroll{
  land(){
    if(!this.action&&!this.destination&&this.feet.body.amount<.02)this.landing=0
  }
+ findLedge(){return roofLedge(this.city,this.p,this.yaw)}
  // Cancel steering without discarding a moving Pilot's braking distance.
  stop(reset=false){
    const a=this.actor,[vx,vy]=a.vel
@@ -105,6 +113,7 @@ export class Stroll{
    this.stuck=0;this.left=0
  }
  nearby(limit=2.16){
+   if(this.roof)return null
    let best=null
    for(const s of this.list){
      const d=flat(s.p,this.p)
@@ -115,6 +124,7 @@ export class Stroll{
    return best
  }
  walkTo(xy,spot=null){
+   if(this.roof)return false
    const [x,y]=xy,city=this.city
    const dest=freeCell(city,x,y)?[x,y]:city.nearest(x,y,.96)
    if(!dest||this.actor.aboard)return false
@@ -133,6 +143,7 @@ export class Stroll{
    let yaw=spot?.yaw
    if((spot?.id==='river'||spot?.id==='chime')&&route.length>1&&abs(wrap(angle(route.at(-2),dest)-yaw))>120)yaw=wrap(yaw+180)
    this.destination={point:dest,spot,yaw,jog:length>5.7}
+   this.motion.release()
    this.releaseGesture();this.facing=null;this.pan=0
    return true
  }
@@ -148,11 +159,13 @@ export class Stroll{
    const a=this.action
    if(a&&a.released==null)a.released=this.time
  }
- gesture(id,face=true){
+ gesture(id){
    const spec=responses.find(s=>s[0]===id)
    if(!spec)return
    this.stop()
-   this.facing=face?wrap(this.viewYaw+180):null
+   // A greeting is an upper-body action, even after a guided walk.
+   // Cancel any outstanding arrival pivot without changing either heading.
+   this.facing=null
    this.action={id,start:this.time,duration:spec[3],p:0,weight:0}
  }
 
@@ -176,6 +189,8 @@ export class Stroll{
      if(this.landing>=landingTime)this.landing=null
    }
    const a=this.actor,here=this.p,manual=hypot(forward,side)>.08
+   if(this.motion.active&&(this.sky.water?.active||this.sky.rod?.active))this.motion.reset()
+   if(this.motion.tick(dt,manual))return ''
    const dest=this.destination
    if(manual){
      if(dest)this.stop()
@@ -184,8 +199,8 @@ export class Stroll{
    const walking=!!a.auto
    // The stone stairs have a fixed 36 cm tread. Limit their cadence
    // independently so that faster street travel still lands on each step.
-   const steps=stairFit(here,this.yaw)?1:stairApproach(here,this.yaw)
-   const stage=onStage(here)
+   const steps=this.roof?0:stairFit(here,this.yaw)?1:stairApproach(here,this.yaw)
+   const stage=!this.roof&&onStage(here)
    const easy=mix(walkSpeed,stage?1.52:1.62,steps),fast=mix(runSpeed,stage?2.38:3.36,steps)
    let pace=sprint?fast:easy,bend=0
    if(manual&&this.sky.water?.active)pace*=mix(this.sky.water.gear.boost,1,steps)
@@ -228,8 +243,9 @@ export class Stroll{
      a.vel[0]*=drag;a.vel[1]*=drag
    }
    a.yaw=this.viewYaw
-   a.tick(dt,{forward,side,vertical:0,duck:false,sprint})
-   const [x,y]=a.p,h=a.aboard?this.city.ferry.p[2]:this.city.height(x,y)
+   if(this.roof)roofWalk(this,dt,forward,side,pace)
+   else a.tick(dt,{forward,side,vertical:0,duck:false,sprint})
+   const [x,y]=a.p,h=this.roof?this.roof.z:a.aboard?this.city.ferry.p[2]:this.city.height(x,y)
    this.p=[x,y,h];this.height=approach(this.height,h,12,dt)
    const stride=flat(here,this.p),speed=stride/max(dt,.00001)
    this.stuck=walking&&stride<dt*.047?this.stuck+dt:0
@@ -244,6 +260,7 @@ export class Stroll{
      }
      this.stop(true)
    }
+   if(this.action||this.motion.holding||this.motion.action)this.facing=null
    let looking=walking&&!a.auto?this.facing:aim??this.facing
    if(speed>.05){
      // Residual velocity after key-up should not turn a half-finished pivot
@@ -268,7 +285,7 @@ export class Stroll{
    const change=looking==null?0:wrap(looking-this.yaw)
    const limit=(this.facing==null?530:400)*dt
    const rotation=clamp(change*(1-exp(-16*dt)),-limit,limit)
-   this.yaw=wrap(this.yaw+rotation)
+   if(rotation)this.yaw=wrap(this.yaw+rotation)
    this.turn=approach(this.turn,clamp(change/87,-1,1),8.3,dt)
    // The foot recovery can finish before residual speed decays to zero.
    // Restart a settled stance under the hips even on the very next tick.
@@ -276,8 +293,8 @@ export class Stroll{
    // Shorten the step on steep stairs. Keep the pilot speed and take
    // the extra steps in the gait, so the rear ankle stays within the rig.
    const [u,v]=coords(this.p,this.yaw,.34)
-   const rise=floorAt(this.city,u,v,h)-h
-   this.stairs=!!stairFit(this.p,this.yaw)
+   const rise=this.roof?0:floorAt(this.city,u,v,h)-h
+   this.stairs=!this.roof&&!!stairFit(this.p,this.yaw)
    const steep=this.stairs?abs(cos(this.yaw*rad)):smooth((abs(rise)-.075)/.09)
    this.grade=approach(this.grade,Math.sign(rise)*steep,18,dt)
    const reach=mix(1,mix((stage?.76:.72)/strideLength(0,true),(stage?1.02:1.44)/strideLength(1,true),this.run),this.stairs?steep:max(steps,steep))
@@ -301,7 +318,7 @@ export class Stroll{
      // a frozen walk can be resumed without any additional displacement.
      if(!walking&&!manual)a.vel[0]=a.vel[1]=0
    }
-   // Take two short steps to face the camera instead of spinning on both heels.
+   // Pivot in two short steps instead of spinning on both heels.
    if(abs(change)>1.5)this.pivotPhase=wrap(this.pivotPhase+rotation)
    else this.pivotPhase=0
    const lift=sin(this.pivotPhase*rad*2)*min(1,abs(rotation)/(dt*185))*(1-this.amount)
@@ -329,9 +346,11 @@ export class Stroll{
    const {time,yaw,p,run,turn,action,viewYaw,event}=this
    let gait={time,...this.feet.body,armMotion:this.feet.arms,turn,action,pivot:this.pivot,travel:true,steps:this.feet.steps}
    if(this.landing!=null)gait=touchdown(gait,this.landing)
-   const hero=onGround(this.city,p,yaw,gait)
+   if(this.roof)gait.roof=this.roof
+   const stance=this.motion.sample()
+   const hero=stageFoot(onGround(this.city,p,yaw,gait),stance)
    const height=this.height+1.035+run*.061+.36*(gait.landing?.air||0)
-   const target=[p[0],p[1],height]
+   const target=stance?.strength?[hero.p[0],hero.p[1],height+.71*(hero.p[2]-p[2]-groundPivot)]:[p[0],p[1],height]
    const inset=this.sky.water?.active?1:this.watchFrom?smooth(1-flat(p,this.watchFrom)/2.4):0
    const shift=ratio<.79 ? .06 : .22+.73*inset
    const range=this.range+run*.29
@@ -340,6 +359,7 @@ export class Stroll{
    const route=this.actor.auto
    const path=route?[p,...route.route.slice(route.i)]:null
    const walk={p,path,event,spots:this.list,gait}
-   return {hero,walk,cam}
+   if(this.roof)walk.roof=this.roof
+   return {hero,walk,cam,stance}
  }
 }

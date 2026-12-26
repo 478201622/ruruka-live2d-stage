@@ -1,8 +1,4 @@
-/* A small weather button, one expandable night itinerary. */
-.tarotHall #tonight{padding:0 .9em;gap:.75em;font-family:var(--serif);border-color:#d6af704a;background:#130f23b3;letter-spacing:.035em}
-#tonight b{font:600 .91em/1.25 var(--serif);color:var(--gold);letter-spacing:.08em}
-#tonight::after{content:"›";color:var(--gold);font-size:1.28em}
-#tonight:focus-visible,#tonight:hover{border-color:var(--gold);box-shadow:inset 0 0 18px #dcb05628}
+/* The bulletin opens above the bay. */
 #bulletin{width:min(92vw,712px);padding:clamp(22px,3vw,38px);color:#fff3dc;
  border-radius:8px;border:1px solid #dec18c;background:radial-gradient(ellipse at 80% 0,#6d394c90,transparent 66%),linear-gradient(155deg,#261e39,#16162a 65%);
  box-shadow:inset 0 0 0 5px #161327,inset 0 0 0 6px #edc38750,0 18px 70px #05010e91}
@@ -23,6 +19,83 @@
 .eveningPages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:21px}
 .eveningPages a{display:block;text-align:center;line-height:1.4;font-size:16px;font-family:var(--serif);padding:12px 3px;border-radius:4px;border:1px solid #eac58b52;background:#60527624}
 #bulletin .eveningPages a small{color:var(--gold);font-size:13px}
-@media(max-width:1200px){#tonight b{display:none}}
 @media(max-height:680px){.eveningRoute a{padding-block:11px}.eveningPages{margin-top:12px}}
 @media(max-width:570px){.eveningRoute a{grid-template-columns:1fr auto;gap:5px;padding:12px 0}.eveningRoute svg{display:none}.eveningPages{grid-template-columns:1fr 1fr}.eveningPages a:last-child{grid-column:1/-1}#bulletin .eveningSky{display:none}}
+
+/* The quick chooser sits over the logotype. The moon and the character
+   remain visible, with live previews in either chooser. */
+#tonight{margin-right:0}
+.options #skySwitch{
+ margin-right:auto;padding:.38em .87em;min-height:2.12em;gap:.41em;white-space:nowrap;
+ border:1px solid #e5c68d87;border-radius:99px;color:#ffe0ab;
+ background:linear-gradient(125deg,#2c2843ac,#151c37b5);box-shadow:inset 0 0 12px #ebae5510
+}
+.options #skySwitch:before{display:none}
+#skySwitch em{font:500 .94em var(--serif);letter-spacing:.06em}
+#skySwitch i{font-size:.9em}
+.options #skySwitch:is(:hover,:focus-visible){color:#fff4d6;background:#56405a99;border-color:#ffdf9c}
+#skyMenu,#bulletin{
+ --panel:min(4.8vw,84px);
+ padding:clamp(18px,2vw,32px);
+ background:radial-gradient(ellipse at 100% 0,#69395075,transparent 65%),linear-gradient(150deg,#201e37fa,#10172efc);
+ color:#fff3dc;border-radius:8px;border:1px solid #dec18c;
+ box-shadow:inset 0 0 0 5px #161327,inset 0 0 0 6px #edc38750,0 18px 70px #05010e91;
+ margin-left:var(--panel);margin-right:auto
+}
+#skyMenu{width:min(94vw,538px);margin-top:min(12vh,134px);max-height:84dvh}
+#skyMenu .heading h2{font:500 clamp(24px,2.1vw,32px)/1.25 var(--serif);letter-spacing:.08em}
+#skyMenu .heading button,#bulletin .heading button{width:34px;height:34px}
+#skyMenu::backdrop,#bulletin::backdrop{background:linear-gradient(90deg,#070d22bb 0,transparent 56%);backdrop-filter:none}
+#skyMenu .climateStory{white-space:pre-line;margin:14px 0 0;padding-top:12px;border-top:1px solid #ba98574a;min-height:4.1em;color:#f9e3c6;font:14px/1.7 var(--serif)}
+.skyGroup,.seasonGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:17px}
+.seasonGroup{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:11px}
+.climate button{
+ display:flex;gap:6px;justify-content:center;min-height:35px;
+ border:1px solid #dec28b5c;border-radius:40px;
+ background:linear-gradient(180deg,#ffffff09,#ffffff02);
+ color:#fbeacd;font:500 14px/1.25 var(--serif);white-space:nowrap
+}
+.climate [data-sky=fox_rain]{letter-spacing:-.03em;gap:3px}
+.climate svg{width:1.28em;height:1.28em;flex:none;stroke-width:1.45}
+.climate button:is(:hover,:focus-visible){border-color:#fee5ad;background-color:#9d685451}
+.climate button[aria-pressed=true]{
+ color:#381e29;background:linear-gradient(120deg,#edbc74,#ffedc3 55%,#f6cc8e);border-color:#fff3c9;
+ box-shadow:0 1px 10px #cb843436,inset 0 0 0 2px #66342d24;font-weight:600
+}
+.skyNote{color:#edd09d;font-size:13px;text-align:center;letter-spacing:.03em;margin-top:10px}
+#bulletin{width:min(93vw,635px)}
+#bulletin .heading h2{font:500 clamp(25px,2.2vw,32px)/1.2 var(--serif)}
+#bulletin .eveningInfo{margin:12px 0 0;padding:9px 1px}
+#bulletin .eveningRoute a{padding:13px 6px;gap:10px}
+#bulletin .eveningRoute strong{font-size:18px}
+#bulletin .eveningRoute svg{width:40px;height:40px}
+#bulletin .eveningPages{margin-top:16px}
+#bulletin .eveningPages a{font-size:15px}
+@media(max-width:1190px){
+ #skyMenu,#bulletin{--panel:2.9vw}
+ #bulletin{width:min(93vw,600px)}
+}
+@media(max-width:925px){#skySwitch em{display:none}.options #skySwitch{padding-inline:.55em}}
+@media(max-width:780px){#skyMenu,#bulletin{margin-inline:auto}}
+@media(max-height:755px){
+ #bulletin{padding:19px 24px}
+ #bulletin .eveningRoute a{padding-block:9px}
+ #bulletin .eveningRoute svg{width:34px;height:34px}
+ #bulletin .climate button{min-height:31px}
+ #bulletin .eveningPages a{padding-block:7px}
+ .skyGroup,.seasonGroup{margin-top:9px;gap:6px}
+}
+@media(max-width:539px){
+ .skyGroup,.seasonGroup{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .climate button{font-size:13px;gap:3px}
+ #bulletin .eveningRoute svg{display:none}
+ #skyMenu,#bulletin{padding:18px 16px}
+ #skySwitch{margin-left:-.3em}
+}
+@media(max-aspect-ratio:4/5){.options #skySwitch{margin-right:0;padding-inline:.25em;border:none;background:none;min-width:25px}}
+@media(max-width:378px){
+ .options{gap:.26em}
+ .options #tonight{padding-inline:.55em;min-width:3.7em}
+ .options button{min-width:25px}
+}
+@media(max-width:336px){.options #journal span{display:none}}

@@ -4,6 +4,8 @@ import {add,sub,blend,angle,wrap,coords,dist,norm,clear,cards,curve,courses,clam
 import {cardMotion,stuntMotion} from './flight.js'
 import {lensAt} from './walkview.js'
 import {groundPivot} from './gait.js'
+import {PoseTrack} from './motion/postures.js'
+import {rooftopAt,probeRoof} from './rooftops.js'
 const {hypot,max,min,abs,ceil,exp,sin}=Math
 const duration={feather:1.65,rise:1.66,tide:1.55,comet:1.13,curl:1.93,lotus:2.04}
 const zero=()=>[0,0,0]
@@ -18,6 +20,7 @@ export class FreeFlight{
  constructor(city){
    this.city=city
    this.time=0;this.side=1
+   this.motion=new PoseTrack(this,true)
    this.home()
  }
  home(){
@@ -25,6 +28,7 @@ export class FreeFlight{
    this.event=null
  }
  place(p,yaw){
+   this.motion.reset()
    this.p=p.slice();this.yaw=yaw;this.face=yaw;this.pitch=10;this.range=4.9
    this.watchFrom=null
    this.amount=0;this.bank=0;this.rise=0;this.speed=0;this.last='feather'
@@ -42,6 +46,7 @@ export class FreeFlight{
  }
  use(card,side=this.side){
    if(!Object.hasOwn(cards,card))return false
+   this.motion.release()
    this.stop()
    this.blockedUntil=0
    const move={card,yaw:this.yaw,pitch:0,side:side<0?-1:1,at:.5}
@@ -51,8 +56,9 @@ export class FreeFlight{
  }
  // A landing needs a walkable cell AND an unobstructed segment through
  // the air. A roof over a valid street must not let B tunnel through.
- target(){
+ target(details=false){
    const {city,p}=this
+   const result=(q,roof=null)=>details?{end:q,roof}:q
    const at=(x,y)=>{
      if((city.cell(x,y)>>10)<9)return
      const q=[x,y,stand(city,x,y)]
@@ -60,21 +66,31 @@ export class FreeFlight{
      return q
    }
    const down=at(p[0],p[1])
-   if(down)return down
+   // A couple of surveyed terraces share their level with the original
+   // walking mesh. Keep their roof-edge controls even at those exact cells.
+   if(down&&!rooftopAt(p[0],p[1],city.height(p[0],p[1])))return result(down)
+   const roof=probeRoof(city,p)
+   if(roof){
+     const [x,y,z]=roof.p,q=[x,y,z+groundPivot+.222]
+     if(p[2]>=q[2]-.36&&clear(city,q)&&path(city,p,q))return result(q,roof)
+   }
+   if(down)return result(down)
    for(const r of [.65,1.45,2.6,4.1,6.25]){
      for(const a of [0,45,-45,90,-90,135,-135,180]){
        const q=at(...coords(p,this.yaw+a,r))
-       if(q)return q
+       if(q)return result(q)
      }
    }
    return null
  }
  land(){
    if(this.landing)return true
-   const end=this.target()
-   if(!end)return false
+   const target=this.target(true)
+   if(!target)return false
+   const {end,roof}=target
+   this.motion.release()
    this.stop()
-   this.landing={start:this.p.slice(),end,time:0,duration:clamp(.33+dist(this.p,end)*.081,.43,3.4),pitch:this.pitch,range:this.range}
+   this.landing={start:this.p.slice(),end,roof,time:0,duration:clamp(.33+dist(this.p,end)*.081,.43,3.4),pitch:this.pitch,range:this.range}
    return true
  }
  takeoff(w){
@@ -121,6 +137,8 @@ export class FreeFlight{
  }
  advance(dt,{forward=0,side=0,up=0,fast=false,turn=0,boost=1,daily=false,updraft=false}){
    this.time+=dt
+   const rising=this.motion.tick(dt,!!(forward||side||up))
+   if(rising&&!this.action&&!this.landing)forward=side=up=0
    this.rideView=chase(this.rideView,daily?1:0,10,dt)
    if(this.rideView<.00001)this.rideView=0
    if(turn)this.orbit(turn*98*dt,0)
@@ -136,7 +154,7 @@ export class FreeFlight{
        this.range=mix(b.range,3.8,v);this.pitch=mix(b.pitch,9.6,v)
      }
      if(v===1&&ok){
-       if(this.landing)this.arrived={p:b.end.slice(0,2),yaw:this.yaw}
+       if(this.landing)this.arrived={p:b.end.slice(0,2),yaw:this.face,viewYaw:this.yaw,roof:b.roof}
        this.stop()
      }
    }else if(a){
@@ -171,9 +189,9 @@ export class FreeFlight{
    this.wings=this.arrived?0:this.landing?min(this.wings,(this.landing.duration-this.landing.time)/.32):min(1,this.wings+dt/.42)
    const delta=sub(this.p,before),speed=norm(delta)/dt,xy=hypot(delta[0],delta[1])
    this.speed=chase(this.speed,speed,10,dt)
-   const heading=xy>.0003?angle(before,this.p):this.face
+   const heading=!b&&xy>.0003?angle(before,this.p):this.face
    const turnBy=wrap(heading-this.face)
-   this.face=wrap(this.face+turnBy*(1-exp(-10*dt)))
+   if(turnBy)this.face=wrap(this.face+turnBy*(1-exp(-10*dt)))
    this.bank=chase(this.bank,clamp(turnBy*.012,-.38,.38),7,dt)
    this.amount=chase(this.amount,smooth(speed/4.7),speed>1?9:6,dt)
    this.rise=chase(this.rise,delta[2]/dt,8,dt)
@@ -212,7 +230,7 @@ export class FreeFlight{
    const inset=armed?1.06:this.chiming?1.2:this.watchFrom?smooth(1-dist(p,this.watchFrom)/3):0
    const cam=lensAt(this.city,target,yaw,min(76,this.pitch+7*wide),this.range+.46*drive+1.03*wide,fov,inset,-bank*4,true)
    const trail={samples:this.track,lengths:this.lengths,total:this.total,after:{p},move:{card:this.last}}
-   return {free:true,hero,cam,event:this.event&&{...this.event},travel:this.total>.46&&amount>.04,
+   return {free:true,hero,cam,stance:this.motion.sample(),event:this.event&&{...this.event},travel:this.total>.46&&amount>.04,
      route:trail,elapsed:this.total,plan:[],pops:[]}
  }
 }

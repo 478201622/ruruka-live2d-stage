@@ -14,7 +14,9 @@ import {Stroll} from './grounds.js'
 import {visits} from './album.js'
 import {project,touchesPilot} from './sky.js'
 import {coords,flat,clamp} from './sim.js'
-import {responses} from './gestures.js'
+import {liveGestures as responses} from './gestures.js'
+import {syncPoses,choosePose} from './motion/pose-bar.js'
+import {roofHint} from './motion/roof-walk.js'
 import {icon as I} from './foil.js'
 import {el} from './hud.js'
 import {button,heading,manual} from './nightui.js'
@@ -22,6 +24,9 @@ import {button,heading,manual} from './nightui.js'
 const key=(name,val)=>{const q=el(name);if(q.textContent!==val)q.textContent=val}
 const unit=d=>d>10?Math.round(d)+' m':d.toFixed(1)+' m'
 export class Outing{
+ get motion(){
+   return this.env.inAir()||this.env.flightPhoto?.()?this.env.pilot.motion:this.trip.motion
+ }
  constructor(env){
    this.env=env
    this.trip=new Stroll(env.sky)
@@ -58,7 +63,7 @@ export class Outing{
      if(stop)w.place(stop.p,stop.yaw)
      else w.place([0,-16],180)
    }
-   if(landing){w.place(landing.p,landing.yaw);w.land()}
+   if(landing){w.place(landing.p,landing.yaw,landing.roof,landing.viewYaw);w.land()}
    this.mark()
    this.hideTray()
    this.displaySound()
@@ -147,7 +152,7 @@ export class Outing{
  }
  get name(){
    const w=this.trip
-   return w.nearby(3.5)?.name||this.env.sky.locationTitle(w.p)||'月读'
+   return w.roof?.name||w.nearby(3.5)?.name||this.env.sky.locationTitle(w.p)||'月读'
  }
  mark(){
    const count=this.trip.list.filter(s=>this.visits.record[s.id]?.count).length
@@ -175,6 +180,10 @@ export class Outing{
  }
  act(){
    const w=this.trip,s=w.nearby()
+   if(w.roof){
+     this.command('stance',w.motion.holding?'stand':'sit_ledge')
+     return
+   }
    if(w.destination){w.stop();this.env.say('停在这里',800)}
    else if(this.tea.guestPrompt)return this.tea.replyToGuest()
    else if(this.market.snacks.conversation){
@@ -266,9 +275,16 @@ export class Outing{
    if(k==='act')return this.act()
    if(k==='sound'){toggleSound();this.displaySound();return}
    if(k==='face'){w.resetView();return}
+   if(k==='stance'||k==='faceMood'||k==='preview'){
+     const message=choosePose(w.motion,k,arg,this.env.sky)
+     if(message)say(message,k==='stance'&&arg==='sit_ledge'?2300:1100)
+     syncPoses(el('gestures'),w.motion)
+     return
+   }
    if(k==='gesture'&&!arg){
      const t=el('gestures')
      t.hidden=!t.hidden
+     if(!t.hidden)syncPoses(t,w.motion)
      return
    }
    this.hideTray()
@@ -290,6 +306,11 @@ export class Outing{
    const delta=(u*2-1)*v.invl[0],height=(1-t*2)*v.invl[1]
    const ray=v.F.map((n,i)=>n+delta*v.R[i]+height*v.U[i])
    const p=v.eye.map((n,i)=>n+z*ray[i])
+   if(w.roof){
+     if(touchesPilot(v,this.frame.hero,x,y))this.command('greet')
+     else say('WASD 小步移动 · B 离顶起飞',1700)
+     return
+   }
    if(!this.tea.editing){
      if(this.market.tap(x,y,z)||this.range.tap(x,y,z)||this.play.tap(x,y,z,ray)||this.boats.click(x,y,z)||this.wall.hit(v.eye,ray,z))return
      if(touchBell(this.tea,project,x,y,z))return
@@ -348,13 +369,19 @@ export class Outing{
    const gift=!goal&&!range&&!pond&&!activity&&!wall&&!boat&&this.giftReady(site,local)
    const aim=goal?.spot||s||(this.tea.hasFlower?this.tea.target:this.nearest())
    const d=flat(w.p,aim.p)
-   const here=range?.name||pond?.name||(activity?.chair?activity.name:activity?.shore?'鸟居东岸':null)||wall?.name||local?.name||boat?.name||this.name
+   const here=w.roof?.name||range?.name||pond?.name||(activity?.chair?activity.name:activity?.shore?'鸟居东岸':null)||wall?.name||local?.name||boat?.name||this.name
    const facing='rotate('+Math.round(-w.yaw)+'deg)'
    if(this.needle.style.transform!==facing)this.needle.style.transform=facing
    if(this.title.textContent!==here)this.title.textContent=here
    const visitor=!s&&!goal&&(this.tea.visitor||this.tea.friends.nearest)
    const text=this.tea.guestPrompt||this.market.snacks.conversation||(gift?'打开礼袋 · 确认赠礼':visitor?'与'+(visitor.site?visitor.name:visitor.label||'旅人')+'交谈':goal?'停步 · '+(goal.spot?.name||'前往落点')+' '+unit(w.left):s?(local?this.tea.verb:s.verb):this.market.snacks.canBite?'尝一口':'前往'+aim.name+' · '+unit(d))
-   if(this.go.textContent!==text)this.go.textContent=text
+   const cue=w.roof?roofHint(w):text
+   if(this.go.textContent!==cue)this.go.textContent=cue
+   if(this.onRoof!==!!w.roof){
+     this.onRoof=!!w.roof
+     el('walkHud').toggleAttribute('data-roof',this.onRoof)
+     this.guide.update(true)
+   }
    const chat=!!(s||visitor),label=this.shortcuts.firstElementChild
    if(label.dataset.chat!==String(chat))label.dataset.chat=String(chat)
    const talk=this.tea.rare?'来客 · C':chat?'交谈 · C':'找旅伴'
@@ -366,7 +393,7 @@ export class Outing{
    this.market.snacks.update()
    this.guide.update()
    const pos=activity?.aim||pond?.aim||wall?.aim||boat?.aim||coords(aim.p,aim.yaw,.13,.76,1.4)
-   const showLabel=!wall&&!range&&!this.env.sky.seating.active&&(!activity||activity.shore==='shell')&&(!pond||pond.key==='stall'&&!this.pond.data.bag)
+   const showLabel=!w.roof&&!wall&&!range&&!this.env.sky.seating.active&&(!activity||activity.shore==='shell')&&(!pond||pond.key==='stall'&&!this.pond.data.bag)
    const q=showLabel&&d<19&&!goal&&w.event?.spot!==aim?project(this.env.sky.view,pos):null
    const b=this.label,cur=this.frame.hero,center=q?project(this.env.sky.view,[...cur.p.slice(0,2),cur.p[2]+.49]):null
    const h=innerHeight
@@ -408,7 +435,7 @@ export class Outing{
      this.show();return
    }
    if(info)this.env.say(info,2100)
-   if(!seated&&!this.env.sky.skyDraw.active&&!this.play.seat())this.tea.approach(dt)
+   if(!w.roof&&!seated&&!this.env.sky.skyDraw.active&&!this.play.seat())this.tea.approach(dt)
    this.show()
  }
 }

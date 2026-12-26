@@ -1,7 +1,7 @@
 // Calendar progress travels with the world. Loading an older town or simply
 // looking at tomorrow's beach never edits it. Save only successful interactions.
 import {dayKey,validDay} from '../stalls/omikuji.js'
-import {observeWeather,weatherAt} from '../atmosphere/weather.js'
+import {observeWeather,weatherAt,nextWeather} from '../atmosphere/weather.js'
 import {collect} from '../trinkets/catalog.js'
 import {tideIds} from '../revel/tide-sites.js'
 
@@ -42,7 +42,7 @@ export function stepOutdoors(p,{op,id,day,at,passed,route,until}){
  if(op==='tide'){
    // A visit to the eastern pier can call the tide once a day. Always leave
    // an active weather wish in the player's hands.
-   if(wet||o.called||until!==p.weather.until||p.weather.until>at)return p
+   if(wet||o.called||until!==p.weather.until||p.weather.until>at||nextWeather(p.weather,at)===null)return p
    const {weather}=observeWeather(p,'tears')
    return {...p,outdoor:{...o,called:true},weather:{...weather,lock:'tears',until:at+tideMinutes*60000}}
  }

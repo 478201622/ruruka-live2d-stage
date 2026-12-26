@@ -1,6 +1,6 @@
 // A frozen render state can be inspected independently of the race clock,
 // gesture timing, the walking path and the camera that the player came from.
-import {coords,clamp,wrap,angle,dist,rad} from './sim.js'
+import {coords,clamp,wrap,dist,rad} from './sim.js'
 import {onGround,lensAt,poseWeight} from './grounds.js'
 import {formats,outputSize,readSettings} from './capture.js'
 export {formats}
@@ -35,6 +35,7 @@ export class Finder{
    this.shift=y*s-x*c;this.along=this.range*Math.cos(p)-along
    this.roll=cam.roll||0;this.ev=0;this.original=true
    this.pose='now';this.p=.52;this.facing=false;this.landscape=false
+   this.bodyYaw=0;this.eyes=false
    this.focusAt=0;this.stop=0;this.bloom=.9;this.route=false
    this.moment=walk?.event?.age??0
  }
@@ -56,7 +57,7 @@ export class Finder{
     if(id==='back'){
       // Frame the veil and the two gold-edged ribbons. Do not turn the
       // frozen pose when the camera moves out to the returning folds.
-      this.yaw=wrap(this.base.hero.yaw)
+      this.yaw=wrap(this.base.hero.yaw+this.bodyYaw)
       this.pitch=walk?6:10
       this.raise=walk?.242:.285;this.range=walk?2.19:2.78
       this.fov=walk?27:32
@@ -69,8 +70,7 @@ export class Finder{
     this.fov=id==='wide'?42:id==='bust'?32:23
     this.raise=walk?(id==='wide'?.0:id==='bust'?.276:.432):(id==='wide'?.046:id==='bust'?.35:.48)
     this.range=(id==='wide'?3.68:id==='bust'?1.83:1.195)*(tall?1.22:1)
-    this.facing=!!walk
-    if(!walk)this.yaw=wrap(this.base.hero.yaw+180)
+    this.yaw=wrap(this.base.hero.yaw+this.bodyYaw+180)
  }
  frame(){
    const {base,pose,p,sky}=this
@@ -80,14 +80,21 @@ export class Finder{
    const target=coords(this.subjectPivot||source.p,this.yaw,this.along,0,this.raise)
    const cam=this.original?{...base.cam,roll:this.roll,fov:this.fov}:
      lensAt(base.board?.city??sky.city,target,this.yaw,this.pitch,this.range,this.fov,this.shift,this.roll)
-   const facing=wrap(angle(cam.p,source.p)+180)
+   // Keep every lens operation camera-only. A body adjustment is local
+   // to this photograph, relative to the exact heading at the shutter.
+   const yaw=this.bodyYaw?wrap(source.yaw+this.bodyYaw):source.yaw
+   if(this.bodyYaw)hero={...source,yaw}
    if(walk){
      if(walk.event)walk.event={...walk.event,age:this.moment}
-     const yaw=this.facing?facing:source.yaw
-     if(pose!=='now'){
+     if(base.stance){
+       if(pose!=='now'){
+         const action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
+         hero={...hero,gait:{...source.gait,action,loop:true}}
+       }
+     }else if(pose!=='now'&&!base.seat){
        const action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
        hero=onGround(sky.city,walk.p,yaw,{time:.35,action,loop:true})
-      }else if(this.facing){
+      }else if(this.bodyYaw&&!base.seat&&!base.climb){
         // Turn each planted foot onto the slope under its new position.
         // Keep the frozen walking phase, gesture, and blink intact.
         hero=onGround(sky.city,walk.p,yaw,walk.gait)
@@ -97,9 +104,11 @@ export class Finder{
    // of the head instead of the centre of the neck joint.
    const d=dist(cam.p,coords(target,this.yaw,0,this.shift))
    const focus=this.focusAt||Math.max(.16,d-(this.landscape?0:.112))
-   const photo={facing:this.facing,landscape:this.landscape,ev:this.ev,bloom:this.bloom,stop:this.stop,
+   const photo={facing:this.facing,eyes:this.eyes,bodyYaw:this.bodyYaw,landscape:this.landscape,ev:this.ev,bloom:this.bloom,stop:this.stop,
      focus,route:this.route,drift:this.drift,poseTime:this.time}
+   if(base.stance&&pose!=='now')photo.action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
    const shot={...base,hero,cam,walk,photo}
+   if(base.seat&&this.bodyYaw)shot.seat={...base.seat,yaw}
    // Keep the timer, player pose and flight path paused. Live captures
    // may run the finale's fireworks, wings and lanterns independently.
    if(base.adventure?.phase==='done'){

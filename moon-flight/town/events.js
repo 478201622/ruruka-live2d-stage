@@ -23,6 +23,7 @@ export function titleRecord(){
      return {coins:q.coins,progress:journalSummary(q.progress),sign:q.fortune?.dateKey===dayKey()?q.fortune.tier:'',tickets:q.vouchers.gacha,
        snack:Number.isSafeInteger(q.vouchers.snack)?q.vouchers.snack:0,
        season:typeof q.season==='string'&&Object.hasOwn(bySeason,q.season)?q.season:defaultSeason,
+       ...(Number.isSafeInteger(q.weather?.until)&&q.weather.until>Date.now()&&typeof q.weather.lock==='string'&&Object.hasOwn(bySky,q.weather.lock)?{temporarySky:true}:{}),
        sky:weatherAt(Number.isSafeInteger(q.weather?.until)&&typeof q.weather.lock==='string'&&Object.hasOwn(bySky,q.weather.lock)?q.weather:{})}
  }catch{}
  return null

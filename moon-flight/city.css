@@ -16,6 +16,30 @@
 .cityIntro b{color:var(--gold)}
 .cityTabs{display:flex;gap:8px;position:sticky;top:0;padding:9px 0 12px;z-index:1;background:linear-gradient(#12233b 82%,transparent)}
 .cityTabs button{min-width:105px;background:#1c2f4b}
+.roofGuide b{color:#ffd793}
+#walkHud:not([data-roof]) .roofKeys,#walkHud[data-roof] .roadKeys{display:none}
+@media(min-width:1100px) and (min-height:610px) and (hover:hover){
+ #stage #walkHud[data-roof] #whereAmI strong{font-size:clamp(19px,2.06vw,37px);max-width:24vw;letter-spacing:.06em}
+}
+.roofCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,228px),1fr));gap:12px;padding:4px 3px 10px}
+#nightPage .roofCards button{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto auto;
+ align-items:end;gap:4px 8px;text-align:left;padding:12px 14px;overflow:hidden;aspect-ratio:1.65;
+ border:1px solid #e0ad78ad;border-radius:4px;color:#fff3d6;background:#130f20;text-shadow:0 1px 4px #090517
+}
+.roofCards img,.roofCards button:before,.roofCards button:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.roofCards img{z-index:-2;object-fit:cover}
+.roofCards button:before{content:"";z-index:-1;background:linear-gradient(0deg,#0b091dfc,#110c23d0 22%,transparent 55%)}
+.roofCards button:after{content:"";width:auto;height:auto;inset:4px;border:1px solid #ffe3a647;background:url(tarot-corner.svg) right top/24px 24px no-repeat}
+.roofCards button:is(:hover,:focus-visible):after{border-color:#ffde98}
+.roofCards strong{grid-area:2/1/3/3;font:700 16px/1.25 var(--serif);letter-spacing:.04em}
+.roofCards span,.roofCards small{font:12px/1.5 "Microsoft YaHei UI",sans-serif}
+.roofCards span{grid-area:3/2;color:#ffdb9a}
+.roofCards small{grid-area:3/1;color:#e7dfef}
+@media(prefers-reduced-motion:no-preference){
+ .roofCards img{transition:transform .4s ease}
+ .roofCards button:is(:hover,:focus-visible) img{transform:scale(1.045)}
+}
 .cityList{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:3px}
 #moonTools .cityList button{display:grid;grid-template-columns:30% 1fr 14px;text-align:left;border:1px solid #c6d4f538;border-radius:12px;background:#19304cd1;overflow:hidden;color:#fff4de;min-height:85px;gap:10px;align-items:stretch}
 #moonTools .cityList button:hover{border-color:var(--glow);background:#294263}

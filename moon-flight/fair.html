@@ -5,49 +5,70 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#0a1125">
  <link rel="icon" type="image/svg+xml" href="crest.svg">
- <link rel="stylesheet" href="fair.bundle.css?v=82eae5b51ac1">
- <link rel="preload" as="font" type="font/ttf" crossorigin href="revel/fonts/MaShanZheng-Regular.ttf">
- <title>月读星轨 · 渡舟夜店・星願夜市</title>
+ <link rel="stylesheet" href="fair.bundle.css?v=72115ef9e4e5">
+ <link rel="preload" as="font" type="font/ttf" crossorigin href="fair/title.ttf">
+ <title>月读星轨 · 星愿夜市</title>
 </head>
 <body class="tarotHall">
- <img id="scenery" alt="" fetchpriority="high">
- <div class="shade" aria-hidden="true"></div>
+ <div class="bay" aria-hidden="true">
+  <img id="scenery" alt="" src="fair/views/moon-bay.webp" fetchpriority="high">
+  <canvas id="lanterns"></canvas>
+  <div class="shade"></div>
+  <div id="figure"><img id="still" alt="" fetchpriority="high"><canvas id="portrait" width="1056" height="864" hidden></canvas></div>
+  <canvas id="drift"></canvas>
+ </div>
  <main>
-  <nav class="options" aria-label="造型与收集">
+  <nav class="options" aria-label="今夜与收藏">
    <button id="tonight" type="button" aria-controls="bulletin" aria-haspopup="dialog" title="今夜播报 · 推荐去处、风物志与游记拼贴" hidden><i aria-hidden="true"></i><b>今夜播报</b><span></span><small></small></button>
+   <button type="button" id="skySwitch" aria-label="切换天象与祭典季" aria-haspopup="dialog" aria-controls="skyMenu" title="切换天象与祭典季"><i data-icon="sky"></i><em>换天象</em></button>
    <button id="closet" type="button" aria-label="换装" aria-haspopup="dialog" aria-controls="dressing"><i data-icon="dress"></i><span>换装</span></button>
    <button id="openAlbum" type="button" title="查看照片和录像 [L]" aria-label="相册" aria-haspopup="dialog" aria-controls="hallAlbum"><i data-icon="album"></i><span>相册</span></button>
    <button id="journal" type="button" title="查看五盏灯的点亮条件" aria-haspopup="dialog" aria-controls="book"><i data-icon="lamp"></i><span>灯册</span><b id="count">0 / 5</b></button>
+   <button id="sound" type="button" aria-label="开启声音" title="开启音乐和日语台词" aria-pressed="false"><i data-icon="music"></i><em>开启声音</em></button>
+   <button id="motion" type="button" aria-label="暂停动态场景" title="暂停动态场景" aria-pressed="true"><i data-icon="pause"></i></button>
   </nav>
   <section id="feature" aria-labelledby="name">
-   <div class="crest" aria-hidden="true"><img alt=""></div>
-   <h1 id="name">月读星轨</h1>
-   <a id="pondGo" data-id="pond" href="./?walk=1&amp;fair=1&amp;via=pond" title="到萤鳞湾，按 E 捞一尾金鱼">
-    <img alt=""><span><b lang="ja">星願夜市</b><small>蛍鱗庵 · 捞金鱼</small></span><i data-icon="arrow"></i>
-   </a>
+   <div class="logotype">
+    <h1 id="name"><span>月</span><span>读</span><span>星</span><span>轨</span></h1>
+    <div class="roman" aria-hidden="true">TSUKUYOMI</div>
+   </div>
    <nav id="depart" aria-label="自由探索">
-    <a id="start" data-id="walk" href="./?walk=1&amp;fair=1" aria-describedby="notice"><i data-icon="gate"></i>八景漫步</a>
-    <a data-id="flight" href="./?flight=1&amp;fair=1" aria-label="自由飞行，随时使用六张飞行牌"><i data-icon="plane"></i>自由飞行</a>
+    <a id="start" data-id="walk" href="./?walk=1&amp;fair=1" aria-describedby="notice"><i data-icon="gate"></i>八景漫步<i class="tip" aria-hidden="true"></i></a>
+    <a data-id="flight" href="./?flight=1&amp;fair=1" aria-label="自由飞行，随时使用六张飞行牌"><i data-icon="plane"></i>自由飞行<i class="tip" aria-hidden="true"></i></a>
    </nav>
    <p id="notice">捞一尾金鱼，带回家或放它随灯巡游。</p>
   </section>
-  <nav id="activities" aria-label="更多玩法">
-   <button id="games" type="button" aria-haspopup="dialog" aria-controls="arcade">
-    <span class="fan" aria-hidden="true"></span>
-    <span><strong>互动游戏</strong><small>求签、射靶、扭蛋和其他游戏</small></span><i data-icon="arrow"></i>
-   </button>
-   <button id="shows" type="button" aria-haspopup="dialog" aria-controls="outings">
-    <img class="gem" alt="">
-    <span><strong>月下巡演</strong><small>跟着花车走，和演员合奏</small></span><i data-icon="arrow"></i>
-   </button>
-   <a data-id="night" href="./?night=1&amp;fair=1">
-    <img class="gem" alt="">
-    <span><strong>心愿留影</strong><small>拍下灯火、月影和烟花</small></span><i data-icon="arrow"></i>
+  <button type="button" id="ruruka" aria-label="和露露卡说话" aria-describedby="hello" title="和露露卡说话">
+   <span id="hello" role="status" aria-live="polite" aria-atomic="true"><i data-icon="reply"></i><span><b></b><small lang="ja"></small></span></span>
+  </button>
+  <div id="dock">
+   <nav id="activities" aria-label="更多玩法">
+    <button id="games" type="button" aria-haspopup="dialog" aria-controls="arcade">
+     <span class="fan" aria-hidden="true"></span>
+     <span><strong>互动游戏</strong><small>射靶 · 求签 · 扭蛋</small></span>
+    </button>
+    <button id="shows" type="button" aria-haspopup="dialog" aria-controls="outings">
+     <img class="gem" alt="">
+     <span><strong>月下巡演</strong><small>追花车 · 和演员合奏</small></span>
+    </button>
+    <a data-id="night" href="./?night=1&amp;fair=1">
+     <img class="gem" alt="">
+     <span><strong>心愿留影</strong><small>拍下灯火、月影和烟花</small></span>
+    </a>
+   </nav>
+   <a id="pondGo" data-id="pond" href="./?walk=1&amp;fair=1&amp;via=pond" title="到萤鳞湾，按 E 捞一尾金鱼">
+    <img class="gem" alt=""><span><strong>捞金鱼</strong><small>星愿夜市 · 萤鳞湾</small></span>
    </a>
-  </nav>
+  </div>
  </main>
+ <dialog id="skyMenu" aria-labelledby="sky-title">
+  <div class="heading"><h2 id="sky-title">天象与祭典季</h2><button aria-label="收起天象" data-close><i data-icon="close"></i></button></div>
+  <div class="climate"></div>
+  <p class="climateStory"></p>
+ </dialog>
  <dialog id="bulletin" aria-labelledby="bulletin-title">
   <div class="heading"><h2 id="bulletin-title">今夜播报</h2><span class="eveningSky"></span><button aria-label="收起今夜播报" data-close><i data-icon="close"></i></button></div>
+  <div class="climate"></div>
   <div class="eveningInfo"><span class="eveningSign"></span><span class="eveningPurse"></span></div>
   <nav aria-label="今晚推荐" class="eveningRoute"></nav>
   <nav aria-label="旅行手记" class="eveningPages"></nav>

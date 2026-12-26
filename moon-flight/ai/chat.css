@@ -1,0 +1,102 @@
+/* Only the in-scene controls covered by the lower-right chat need to yield. */
+.mcBackup{display:flex;align-items:flex-start;gap:.6em;color:#f5ddaa;margin:.75em 0;font-size:14px;line-height:1.6}
+.mcBackup input{width:16px;height:16px;margin:3px 0;accent-color:#ffe0a5;flex:none}
+#stage[data-chat] :is(#walkHud,#airHud,#cityDock,#walkFocus,#walkShortcuts,#nightEntries,#roamRemark,#gestures,#airPoses,#walkActions){visibility:hidden;pointer-events:none}
+#mcCurtain:not([hidden]){position:fixed;inset:0;z-index:45;pointer-events:auto;background:linear-gradient(270deg,#0e163436,transparent 50%);touch-action:none}
+#stage #cityDock .cityRow [data-city=chat][hidden]{display:none}
+#stage #cityDock [data-city=chat]{touch-action:manipulation}
+@media(min-width:1100px) and (min-height:610px) and (hover:hover){
+ #stage #cityDock .cityRow [data-city=chat]::before{background:url(chat.svg) center/contain no-repeat}
+ #stage #cityDock .cityRow [data-city=chat]::after{content:none}
+}
+@media(min-width:1260px) and (min-height:610px) and (hover:hover){
+ #stage #cityDock .cityRow [data-city=chat]{position:fixed;right:calc(var(--edge) + (var(--buttons) + 1) * var(--slot));top:var(--top)}
+}
+#moonChat,#moonChatEcho{
+ position:absolute;z-index:46;right:var(--edge,24px);bottom:var(--ground,24px);
+ color:#fff8e8;border:1px solid #ecd19a9e;box-shadow:0 12px 30px #03112d62;
+ background:linear-gradient(130deg,#233457ed,#0e1c36f2 65%);backdrop-filter:blur(14px);
+ font:14px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif;text-shadow:none;
+ overflow-wrap:anywhere;letter-spacing:.015em
+}
+#moonChat[hidden],#moonChat [hidden],#moonChatEcho[hidden]{display:none!important}
+#moonChat{
+ display:grid;grid-template-rows:auto minmax(0,1fr);
+ width:min(calc(100% - 24px),clamp(368px,30vw,448px));height:min(calc(100% - 44px),clamp(390px,58vh,538px));
+ border-radius:17px;padding:14px 17px 12px;pointer-events:auto;isolation:isolate;touch-action:manipulation;
+ --mc-gold:#ffdfa1;--mc-line:#f6dfb446;--mc-sub:#c3d4ea
+}
+#moonChat::before{content:"";position:absolute;inset:5px;z-index:-1;border:1px solid #ffdf9a23;border-radius:12px;pointer-events:none}
+#moonChat :is(p,small),#moonChatEcho :is(p,small){display:block;margin:0}
+#moonChat button{
+ color:#e0eafa;border:1px solid transparent;border-radius:8px;
+ font:inherit;font-size:12px;line-height:1.45;white-space:nowrap;min-height:28px;padding:4px 7px;
+}
+#moonChat button:hover:not(:disabled),#moonChat button[aria-pressed=true],#moonChat button[aria-expanded=true]{
+ color:var(--mc-gold);border-color:var(--mc-line);background:#ffdea414
+}
+#moonChat button:focus-visible{outline:1px solid var(--mc-gold);outline-offset:2px}
+#moonChat :is(.mcBar,.mcTools,.mcEdit,.mcFoot,.mcStatus){display:flex;align-items:center;gap:6px}
+#moonChat .mcBar{border-bottom:1px solid var(--mc-line);padding-bottom:10px;gap:2px}
+#moonChat .mcBar svg{width:36px;flex-shrink:0;color:var(--mc-gold);margin-left:-2px}
+#moonChat .mcTitle{flex:1;display:grid;margin:0 7px;min-width:0}
+#moonChat .mcTitle strong{font:600 18px/1.28 var(--serif,serif);letter-spacing:.1em;color:var(--mc-gold)}
+#mcPlace{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--mc-sub)}
+#moonChat button[data-chat-do=close]{font:24px/1 sans-serif;color:var(--mc-gold);width:28px}
+#mcChat,#mcJournal{display:flex;flex-direction:column;min-height:0}
+#moonChat .mcTools.homeLink{border-top:0;border-bottom:1px solid var(--mc-line);gap:8px;padding:8px 0}
+#moonChat .homeLink input{flex:1;min-width:0;color:#fff1d3;background:#07132ca6;border:1px solid #c5ae7866;border-radius:6px;padding:8px;font:inherit}
+#moonChat .homeLink input::placeholder{color:#ccd6ed}
+#moonChat .homeLink input:focus-visible{outline:1px solid var(--mc-gold)}
+#moonChat .homeLink span{max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mc-gold)}
+#moonChat .homeLink button{border:1px solid #e4c48088;color:#ffe6ba;white-space:nowrap;flex:none}
+#mcLog,#mcArchive{
+ flex:1;min-height:0;overflow:auto;padding:10px 5px 9px 0;scrollbar-width:thin;scrollbar-color:#e1c99969 transparent;
+ overscroll-behavior:contain;user-select:text;touch-action:pan-y
+}
+#mcLog .mcEntry{max-width:95%;width:fit-content;border-radius:4px 14px 14px 14px;padding:9px 12px;background:#edf3ff13}
+#mcLog .mcEntry+.mcEntry{margin-top:10px}
+#mcLog .mcEntry.user{max-width:88%;margin-left:auto;border-radius:14px 4px 14px 14px;background:#ffe1ad;color:#293048}
+#mcLog p{white-space:pre-wrap}
+#mcLog .user small{font-size:10px;text-align:right;color:#665638}
+#mcLog .thinking{font-size:17px;color:var(--mc-gold);letter-spacing:.35em;animation:mcGlow 1.1s ease-in-out infinite alternate}
+@keyframes mcGlow{to{opacity:.54}}
+#mcLog .intro{background:none;color:var(--mc-sub);padding:8px 2px;font-size:13px;max-width:100%;line-height:1.68}
+#mcLog .intro strong{color:#fff2d7;font-size:16px;font-weight:600}
+#mcLog .intro p{margin-top:7px}
+#moonChat .reply small,#moonChatEcho small{color:#c8d8ef;font-size:13px;margin-top:4px}
+#moonChat .mcStatus{justify-content:space-between;color:#ffdfa1;font-size:12px}
+#moonChat .mcStatus:has(#mcStatus:not(:empty)){padding:6px 2px 5px;border-top:1px solid var(--mc-line)}
+#moonChat .mcStatus button{border-color:var(--mc-line)}
+#moonChat .mcTools{border-top:1px solid #d5deff25;padding:9px 0;justify-content:space-between;color:var(--mc-sub);font-size:12px}
+#moonChat .mcTools>div{display:flex;gap:3px;background:#050d2059;border-radius:9px;padding:2px}
+#moonChat .mcTools button{padding:4px 10px}
+#moonChat .mcEdit{background:#060f2370;border:1px solid #ecdeb959;border-radius:11px;padding:7px;gap:9px}
+#moonChat .mcEdit:focus-within{border-color:#ffd89bb8}
+#mcText{
+ user-select:text;touch-action:pan-y;flex:1;resize:none;outline:0;border:0;background:none;color:#fff8e7;
+ padding:1px 3px;font:inherit;line-height:1.55;min-width:0;scrollbar-width:thin;overscroll-behavior:contain
+}
+#mcText::placeholder{color:#becde0}
+#moonChat button[data-chat-do=send]{font-weight:600;font-size:14px;color:#28314a;background:linear-gradient(135deg,#fff3ce,#ffd592);height:37px;padding:0 15px}
+#moonChat .mcFoot{justify-content:space-between;color:var(--mc-sub);font-size:11px;padding:6px 2px 0}
+#moonChat.mcImage #mcPlan{color:var(--mc-gold)}
+#moonChat.mcImage #mcPlan::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffe2a0;margin-right:6px;vertical-align:.12em}
+#mcArchive strong{display:block;color:var(--mc-gold);margin:12px 0 5px}
+#mcArchive p{margin:4px 0;font-size:13px}
+#mcArchive small{color:var(--mc-sub);margin-top:9px}
+#mcArchive p:first-child{color:var(--mc-sub);font-size:12px}
+#mcJournal .mcTools{padding-bottom:0}
+#mcJournal [data-chat-do=back]{border-color:var(--mc-line);color:var(--mc-gold)}
+#moonChatEcho{bottom:18%;max-width:min(34vw,465px);border-radius:15px;padding:12px 17px;text-align:left;pointer-events:none}
+#moonChatEcho :is(p,small){display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#stage:is([data-moon=photo],[data-market],[data-range],[data-chat],:has(dialog[open])) #moonChatEcho{display:none}
+@media (max-height:640px),(max-width:920px){
+ #moonChat{right:12px;bottom:12px;max-height:calc(100% - 24px);width:min(calc(100% - 24px),345px);padding:11px 13px}
+ #moonChat .mcTools button{padding-inline:7px}
+ #moonChat .mcTools{padding-block:6px}
+ #moonChat .mcBar{padding-bottom:7px}
+ #mcLog .intro{font-size:12px;padding:2px;line-height:1.54}
+ #mcLog .intro p{margin-top:4px}
+}
+@media (prefers-reduced-motion:reduce){#mcLog .thinking{animation:none}}

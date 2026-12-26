@@ -1,3 +1,48 @@
+import {skies,bySky} from '../atmosphere/weather.js'
+import {seasons} from '../atmosphere/seasons.js'
+
+const names={fox_rain:'狐狸嫁女 · 太陽雨',tears:'藍眼淚退潮',aurora:'極光之夜'}
+export const emblems={
+ auto:'M4 9a8 8 0 0 1 14-3l2 3m0-6v6h-6m6 6a8 8 0 0 1-14 3l-2-3m0 6v-6h6',
+ clear:'M19 15A9 9 0 0 1 9 4a8.8 8.8 0 1 0 10 11Zm-3-12v6m-3-3h6m1 4v3m-1.5-1.5h3',
+ tears:'M12 2C9 7 5 10 5 14a7 7 0 1 0 14 0c0-4-4-7-7-12ZM8 14a4 4 0 0 0 4 4',
+ fox_rain:'M2 12a10 10 0 0 1 20 0H2m10 0v7a2 2 0 1 1-4 0m4-17V1m-5 11c0-4 2-8 5-10 3 2 5 6 5 10M4 15l-1 2m17-2-1 2',
+ aurora:'M2 14C9 13 5 4 11 3 9 6 13 7 11 12c7-1 4-6 11-7-6 4-1 12-11 16 2-6-2-6-1-9-2 4-5 5-8 5',
+ lantern_rain:'M7 4V2h10v2M6 5h12c3 3 3 8 0 11H6C3 13 3 8 6 5Zm4 0c-2 3-2 8 0 11m4-11c2 3 2 8 0 11m-6 2h8m-4 0v4'
+}
+export function mountClimate(el,onChange){
+ const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+emblems[id]+'"/></svg>'
+ const option=(id,name)=>`<button type="button" data-sky="${id}" aria-pressed="false">${icon(id)}${names[id]||name}</button>`
+ el.innerHTML=`
+   <div class="skyGroup" role="group" aria-label="选择天象">${option('auto','自动轮换')}${skies.map(s=>option(s.id,s.name)).join('')}</div>
+   <div class="seasonGroup" role="group" aria-label="选择祭典季">${seasons.map(s=>`<button type="button" data-season="${s.id}" aria-pressed="false">${s.name}</button>`).join('')}</div>
+   <div class="skyNote" role="status"></div>`
+ el.addEventListener('click',e=>{
+   const key=e.target.closest('[data-sky],[data-season]')
+   if(!key||key.getAttribute('aria-pressed')==='true')return
+   const {sky,season}=key.dataset
+   onChange(sky?{mode:sky}:{season})
+ })
+ el.addEventListener('keydown',e=>{
+   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'&&e.key!=='ArrowUp'&&e.key!=='ArrowDown')return
+   const b=e.target.closest('button')
+   if(!b)return
+   const keys=[...b.parentNode.children]
+   const cols=getComputedStyle(b.parentNode).gridTemplateColumns.split(' ').length
+   const stride=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:e.key==='ArrowDown'?cols:-cols
+   e.preventDefault()
+   keys[(keys.indexOf(b)+keys.length+stride)%keys.length].focus()
+ })
+}
+export function reflectClimate(el,mode,season,sky,saved,temporary=false){
+ for(const b of el.querySelectorAll('[data-sky],[data-season]')){
+   b.setAttribute('aria-pressed',String(!temporary&&b.dataset.sky===mode||b.dataset.season===season))
+ }
+ const note=el.querySelector('.skyNote')
+ const status=!saved?'浏览器未允许保存，当前页预览':temporary?'临时天象 · 选自动轮换可提前结束':mode==='auto'?'每 25 分钟轮换，当前为'+bySky[sky].name:'免费切换，进城后保持当前选择'
+ if(note.textContent!==status)note.textContent=status
+}
+
 // The title reads only counts and flags. The walk always re-opens the world
 // before following a link; opening this page can't spend a ticket or parcel.
 const scenery={

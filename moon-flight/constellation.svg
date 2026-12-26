@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 268">
+ <defs>
+  <linearGradient id="gold" x2=".8" y2="1">
+   <stop stop-color="#fff1ba"/><stop offset=".28" stop-color="#f9cf83"/><stop offset=".69" stop-color="#b67b4c"/><stop offset="1" stop-color="#ffeab1"/>
+  </linearGradient>
+  <linearGradient id="orbit"><stop stop-color="#c28a56"/><stop offset=".32" stop-color="#ffc269" stop-opacity=".08"/><stop offset=".73" stop-color="#ffca76" stop-opacity=".45"/><stop offset="1" stop-color="#ffeba5"/></linearGradient>
+  <path id="spark" d="M0-22C2-4 2-3 14 0 2 3 2 4 0 22 -2 4 -2 3 -14 0 -2-3 -2-4 0-22" fill="#ffe3a0" stroke="none"/>
+  <path id="petal" d="M0 0Q-7-7-2-19L0-17 2-19Q7-7 0 0" fill="url(#gold)" stroke="none"/>
+  <g id="flower"><use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/></g>
+ </defs>
+ <g fill="none" stroke="url(#gold)" stroke-width="1.3">
+  <path d="M70 196A105 105 0 0 1 203 36M238 87A108 108 0 0 0 218 54M47 61A114 114 0 0 1 181 15M165 230A114 114 0 0 1 29 165" opacity=".6"/>
+  <path d="M162 17A106 106 0 0 0 111 223C7 183 41 23 162 17Z" fill="url(#gold)" opacity=".82"/>
+  <path d="M118 25Q32 49 47 149M57 175Q66 197 85 206" stroke="#fff4c4" opacity=".78"/>
+  <path d="M45 86A92 92 0 0 0 167 208" stroke-dasharray="1.2 6" stroke="#ffda8a" opacity=".82"/>
+  <path d="M44 166C-64 293 738 117 579 32M578 32C546 8 333 34 192 70" stroke="url(#orbit)" opacity=".91"/>
+  <path d="M79 220C296 211 611 104 606 51Q604 36 578 32" stroke="url(#orbit)" opacity=".7"/>
+  <path d="M412 55 473 21 535 49 583 34 609 78" stroke-opacity=".63" stroke-width=".8"/>
+  <path d="M576 169 584 192 607 180 601 207" stroke-width=".8"/>
+  <g fill="#ffdf95" stroke="none">
+   <circle cx="36" cy="109" r="3"/><circle cx="412" cy="55" r="2"/><circle cx="535" cy="49" r="2.2"/>
+   <circle cx="609" cy="78" r="3"/><circle cx="607" cy="180" r="2"/><circle cx="584" cy="192" r="2"/>
+   <circle cx="251" cy="50" r="1.8"/><circle cx="283" cy="32" r="2"/><circle cx="324" cy="36" r="1.5"/>
+   <circle cx="85" cy="206" r="3"/><circle cx="61" cy="64" r="2"/>
+  </g>
+  <g stroke="#ffda92">
+   <path d="M54 84V36M54 38 39 61l15 27 15-27Z" stroke-width=".85"/>
+   <circle cx="473" cy="21" r="12" stroke-width=".75"/>
+   <circle cx="582" cy="34" r="23" stroke-width=".6" stroke-dasharray="28 6 12 26"/>
+  </g>
+  <use href="#spark" transform="translate(54 61)"/>
+  <use href="#spark" transform="translate(473 21) scale(.85)"/>
+  <use href="#spark" transform="translate(138 19) scale(.76)"/>
+  <use href="#spark" transform="translate(601 207) scale(.55)"/>
+  <use href="#spark" transform="translate(189 204) scale(.52)"/>
+  <use href="#spark" transform="translate(606 51) scale(.46)"/>
+  <use href="#flower" transform="translate(582 34) rotate(11)"/>
+  <use href="#flower" transform="translate(38 178) scale(.63) rotate(-16)"/>
+  <path d="M133 240h81l16-5 11 5-11 5-16-5m-99 0h13m274 0 11-5 16 5h81m-81 0-16 5-11-5m114 0h10" stroke="#efc880" stroke-width="1"/>
+  <use href="#spark" transform="translate(111 240) scale(.29)"/><use href="#spark" transform="translate(530 240) scale(.29)"/>
+ </g>
+</svg>

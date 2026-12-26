@@ -3,11 +3,11 @@ import {startClip,timecode,canRecord} from './recorder.js'
 import {develop,developClip} from './album.js'
 import {Gallery} from './gallery.js'
 import {levels,outputSize,movieSize,readSettings,storeSettings,qualityName} from './capture.js'
-import {responses} from './gestures.js'
+import {liveGestures as responses} from './gestures.js'
 import {el} from './hud.js'
 const inFrame=cb=>requestAnimationFrame(()=>requestAnimationFrame(cb))
 const label=(v,k)=>{
- if(k==='fov'||k==='roll')return +v.toFixed(1)+'°'
+ if(k==='fov'||k==='roll'||k==='bodyYaw')return +v.toFixed(1)+'°'
  if(k==='p')return Math.round(v*100)+'%'
  if(k==='moment')return v.toFixed(1)+' s'
  if(k==='ev'||k==='bloom')return (k==='ev'&&v>0?'+':'')+v.toFixed(2)
@@ -65,7 +65,6 @@ export class Camera extends Gallery{
      if(!lens||this.busy)return
      if(node.id==='snapPose'){
        lens.pose=node.value
-       if(lens.pose!=='now')lens.facing=true
        this.update();return
      }
      if(!node.dataset.dial)return
@@ -211,14 +210,15 @@ export class Camera extends Gallery{
    rec.disabled=!this.available
    rec.title=!this.available?'当前浏览器不支持录像':on?'停止录像并存入相册 [R]':'录制取景框画面和已开启的游戏声音，最长 3 分钟 [R]'
    if(!on)rec.querySelector('span').textContent='取景录像'
-   for(const k of ['spin','grid','facing','landscape','route'])active(k,f[k])
+   for(const k of ['spin','grid','eyes','landscape','route'])active(k,f[k])
    for(const k of ['format','stop'])for(const b of el('opts-'+k).querySelectorAll('button')){
      b.setAttribute('aria-pressed',String(b.dataset.night===k+'/'+f[k]))
    }
    el('gridLines').hidden=!f.grid
    el('meter').hidden=true
-   group('route',!walk&&!f.base.free);group('facing',walk&&!f.landscape)
-   el('groundShots').hidden=!walk
+   group('route',!walk&&!f.base.free);group('eyes',!f.landscape)
+   field('bodyYaw').parentElement.hidden=f.landscape
+   el('groundShots').hidden=!walk&&!f.base.stance
    el('poseLabel').hidden=f.landscape
    el('snapPose').value=f.pose
    field('p').parentElement.hidden=f.landscape||['now','stand'].includes(f.pose)
@@ -264,7 +264,7 @@ export class Camera extends Gallery{
    if(k==='autoFocus')f.focusAt=0
    if(k==='preset')f.preset(arg)
    if(k==='in'||k==='out')f.dolly(k==='in'?.85:1/.85)
-   if(['minimal','grid','facing','landscape','route'].includes(k))f[k]=!f[k]
+   if(['minimal','grid','eyes','landscape','route'].includes(k))f[k]=!f[k]
    this.update()
    if(k==='format'||k==='minimal')this.layout()
  }

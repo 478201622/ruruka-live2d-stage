@@ -1,3 +1,4 @@
+import {bySeason} from './seasons.js'
 // A shared 25-minute sky. Looking out of the window never mutates a save.
 // Only a visit to the bell or a saved memory registers an observation.
 export const skies=[
@@ -8,7 +9,7 @@ export const skies=[
  ['lantern_rain','孔明灯雨',10,'去太鼓桥顶，看天灯慢慢盘成长龙。']
 ].map(([id,name,weight,desc])=>({id,name,weight,desc}))
 export const bySky=Object.fromEntries(skies.map(s=>[s.id,s]))
-export const interval=25*60*1000,lockDuration=30*60*1000,fee=30
+export const interval=25*60*1000,lockDuration=30*60*1000
 const known=id=>typeof id==='string'&&Object.hasOwn(bySky,id)
 export const freshWeather=()=>({seen:[],lock:'',until:0})
 export function checkWeather(w){
@@ -27,21 +28,56 @@ export function naturalSky(at){
  let threshold=0
  return skies.find(s=>(threshold+=s.weight)>t).id
 }
-export function weatherAt(w,at=Date.now()){
+// A missing key preserves the remaining time on old wishes and on the free
+// tide at the eastern pier. Explicit "auto" opts back into the shared clock.
+export const fairSkyKey='moon.fair.sky.v1'
+export function cleanFairSky(value){
+ const mode=known(value?.mode)?value.mode:'auto'
+ const season=typeof value?.season==='string'&&Object.hasOwn(bySeason,value.season)?value.season:null
+ return {mode,season}
+}
+let temporary
+export function readFairSky(){
+ if(temporary!==undefined)return temporary
+ try{
+   const raw=localStorage.getItem(fairSkyKey)
+   if(raw===null)return null
+   try{return cleanFairSky(JSON.parse(raw))}catch{return cleanFairSky(null)}
+ }catch{return null}
+}
+export function saveFairSky(value){
+ const next=value==null?null:cleanFairSky(value)
+ try{
+   if(next)localStorage.setItem(fairSkyKey,JSON.stringify(next))
+   else localStorage.removeItem(fairSkyKey)
+   temporary=undefined
+   return true
+ }catch{temporary=next;return false}
+}
+export function weatherAt(w,at=Date.now(),fairSky=readFairSky()){
+ if(fairSky)return known(fairSky.mode)?fairSky.mode:naturalSky(at)
  return w.lock&&w.until>at?w.lock:naturalSky(at)
 }
-export const nextWeather=(w,at)=>w.lock&&w.until>at?w.until:(Math.floor(at/interval)+1)*interval
+export function nextWeather(w,at,fairSky=readFairSky()){
+ if(known(fairSky?.mode))return null
+ return !fairSky&&w.lock&&w.until>at?w.until:(Math.floor(at/interval)+1)*interval
+}
+// Apply an explicit choice before any stall or camera initializes. No ledger
+// transaction, no undo step, no field-guide credit until an interaction.
+export function fairPurse(p,choice=readFairSky()){
+ if(!choice)return p
+ const {season}=cleanFairSky(choice)
+ const weather=p.weather.lock?{...p.weather,lock:'',until:0}:p.weather
+ if(weather===p.weather&&(!season||season===p.season))return p
+ return {...p,weather,season:season||p.season}
+}
 export function observeWeather(p,id){
  if(!known(id)||p.weather.seen.includes(id))return p
  return {...p,weather:{...p.weather,seen:[...p.weather.seen,id]}}
 }
-export function wishWeather(p,{id,at,until}){
+export function wishWeather(p,{id,at,until,observed}){
  const w=p.weather
  if(!Number.isSafeInteger(at)||at<=0||at>Number.MAX_SAFE_INTEGER-lockDuration||until!==w.until)return p
  if(id==='release')return !w.lock?p:{...p,weather:{...w,lock:'',until:0}}
- const now=weatherAt(w,at)
- if(id==='observe')return observeWeather(p,now)
- if(!known(id)||id===w.lock&&w.until>at||p.coins<fee||!w.seen.includes(id)&&id!==now)return p
- const {weather}=observeWeather(p,now)
- return {...p,coins:p.coins-fee,weather:{...weather,lock:id,until:at+lockDuration}}
+ return id==='observe'?observeWeather(p,observed||weatherAt(w,at)):p
 }

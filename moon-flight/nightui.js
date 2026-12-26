@@ -1,5 +1,6 @@
 import {icon as I} from './foil.js'
-import {responses} from './gestures.js'
+import {liveGestures as responses} from './gestures.js'
+import {poseButtons} from './motion/pose-bar.js'
 import {formats,levels,qualityName} from './capture.js'
 import {moonSeal} from './tarot-art.js'
 import {button,heading} from './night-controls.js'
@@ -30,18 +31,19 @@ export function mount(stage){
    <button id="lampLabel" data-night="act" hidden></button>
    <div id="pondGuide" hidden></div>
    <div id="walkKeys">
-     <b>W A S D</b> 走动　<b>Shift</b> 跑步　<b>F</b> 回正<br>
-     <b>C</b> 找旅伴　<b>I</b> 物品栏　<b>X</b> 画烟花<br>点路面前往，拖动画面转身，滚轮拉近
+     <span class="roadKeys"><b>W A S D</b> 走动　<b>Shift</b> 跑步　<b>F</b> 回正<br>
+     <b>C</b> 找旅伴　<b>I</b> 物品栏　<b>X</b> 画烟花<br>点路面前往，拖动画面转身，滚轮拉近</span>
+     <span class="roofKeys"><b>W A S D</b> 小步走　<b>空格</b> 起身<br>
+     <b>P</b> 摄影　<b>/</b> 聊天　<b>N</b> 换屋顶<br>拖动环绕，滚轮拉近</span>
    </div>
    <div id="touchWheel"><div></div></div>
    <div id="walkFocus">
-     <div id="gestures" class="glassTray" hidden>
-       ${responses.map(([k,n])=>button('gesture/'+k,'',n)).join('')}
-       ${button('skyDraw','','手绘烟花','在夜空作画','nightBtn','X')}
+     <div id="gestures" class="glassTray poseTray" aria-label="动作与表情" hidden>
+       ${poseButtons()}
      </div>
      <div class="walkRow">
        ${button('face','aim','','回正视角','nightBtn')}
-       ${button('gesture','person','动作','选择动作，按 G 轮换','nightBtn')}
+       ${button('gesture','person','动作','持续姿态、表情、手势与试摆 · 按 G 轮换手势','nightBtn')}
        <button class="goldBtn" id="goSpot" data-night="act"><kbd>E</kbd><span></span>${I('next',16)}</button>
      </div>
    </div>
@@ -85,8 +87,9 @@ export function mount(stage){
        ${['全身','半身','特写','背影'].map((s,i)=>button('preset/'+['wide','bust','close','back'][i],'',s)).join('')}
      </div>
      <div class="toggleRow">
-       ${pick('landscape','moon','纯景')}${pick('facing','person','看镜头')}${pick('route','star','航线')}
+       ${pick('landscape','moon','纯景')}${pick('eyes','person','眼神看镜头')}${pick('route','star','航线')}
      </div>
+     ${row('bodyYaw','人物转体',-180,180,1)}
      <div id="groundShots">
        <label class="lensRow" id="poseLabel">动作
          <select id="snapPose" aria-label="拍照动作">
@@ -131,6 +134,8 @@ export function mount(stage){
 }
 export function manual(){
  return heading('月读漫步')+`<div class="visitText"><p>按 <b>C</b> 与附近旅伴交谈，或点「找旅伴」直达。选一个动作收下信物，按 <b>I</b> 打开物品栏使用。想参加水战或桌游，点「互动游戏」。</p><p>演出就在街上。按 <b>V</b> 回应近处的演员，按 <b>N</b> 翻看巡演表。选中节目可以直接到附近。</p>
+ <p>从巡演表选「屋顶」，飞到想看的景色上空。按 <b>B</b> 落地，<b>E</b> 在檐边坐下，空格起身。点「动作」叠加手势、表情和道具。<b>P</b> 取景后可单独转动人物。</p>
+ <p>点「聊天」或按 <b>/</b> 和露露卡聊聊。发消息前可选附图方式，按 <b>Esc</b> 收起。点「记忆」查看游记、暂停记录或清空。</p>
  <p>在「互动游戏」选「灯影捞金鱼」，或走到萤鳞湾按 <b>E</b>。装袋后按 <b>I</b> 查看鱼袋，可以去放流埠放生，再到鱼灯巡城重逢。给风月间店主送过花，就能在窗边养鱼。飞行和使用装备时自动收好鱼袋。</p>
  <p><b>I → 街头游玩</b> 可前往东岸唤潮，拾满五枚星砂换扭蛋券，或选择三条风铃道。走近座位按 <b>E</b> 坐下，起身时按方向键。按 <b>X</b> 在夜空画烟花，拖动左键，松开绽放，按 <b>P</b> 留影。</p>
  <p>日常装按 <b>B</b> 起飞会展开纸飞机。白杖的星耀和黑杖的星雨都能瞄准。点按 <b>K</b> 快放，按住 <b>K</b> 或鼠标右键瞄准，松开施放，<b>Esc</b> 取消。也可以把技能图标拖向目标。</p>

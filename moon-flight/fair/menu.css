@@ -11,85 +11,22 @@ body{height:100vh;height:100dvh;min-height:320px;overflow-x:hidden;-webkit-tap-h
 button,a{appearance:none;font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0;background:none;padding:0;touch-action:manipulation}
 :focus-visible{outline:2px solid #ffe79e;outline-offset:4px}
 img{display:block;user-select:none;pointer-events:none}
-i,button,a,.heading,.options,.crest{display:inline-flex;align-items:center}
+i,button,a,.heading,.options{display:inline-flex;align-items:center}
 i{justify-content:center}
 svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
-#scenery,.shade{position:fixed;inset:0;pointer-events:none}
-#scenery{width:100%;height:100%;object-fit:cover;object-position:66% 40%}
-.shade{
- background:linear-gradient(90deg,#0b0b23f7,#100f26d9 25%,#17122831 55%,transparent 84%),
-            linear-gradient(0deg,#0c0b21 0%,#120e25bb 18%,transparent 42%,transparent 76%,#0e0b21b5)
-}
-main{
- --unit:min(1vw,1.8vh,24px);
- display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;
- height:100%;min-height:inherit;max-width:2400px;margin:auto;font-size:clamp(14px,1.15 * var(--unit),26px);
- padding:max(5.6vh,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(5.3vh,env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left))
-}
-.options{justify-self:end;gap:.8em;padding-right:1.1em;font-size:clamp(14px,1.05vw,22px)}
-.options button{
- gap:.55em;padding:0 1.1em;height:2.9em;border-radius:4px;color:var(--moonPale);
- border:1px solid var(--moonRim);background:var(--moonPanel);
- box-shadow:0 2px 16px #0d0a2466,inset 0 0 0 3px #20162c,inset 0 0 0 4px #edbd732e
-}
-.options button i,#count{color:var(--gold)}
-#count{font-variant-numeric:tabular-nums;font-weight:600}
-.options button:is(:hover,:focus-visible){border-color:var(--gold);box-shadow:inset 0 0 14px #f9c77f44,0 0 15px #0b0a27}
-
-/* One title and two direct starting positions in the same world. */
-#feature{
- width:clamp(350px,31 * var(--unit),730px);margin:0 0 3vh 2vw;text-align:center;align-self:center;
- text-shadow:0 4px 18px #07071e
-}
-.crest{display:flex;gap:.92em;justify-content:center;color:var(--moonMetal)}
-.crest img{width:3em;filter:drop-shadow(0 0 .6em #eeac5555)}
-.crest span{font:400 1.12em/1.2 var(--serif);letter-spacing:.32em}
-.crest:before,.crest:after{
- content:"";width:23%;height:1.55em;
- background:url(../tarot-rule.svg) left center/200% auto no-repeat;clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)
-}
-.crest:after{transform:scaleX(-1)}
-h1{font:400 calc(6.6 * var(--unit))/1.2 var(--brush);color:#fff0c9;letter-spacing:.058em;margin:.07em 0 .26em}
-#feature p{white-space:nowrap;letter-spacing:.026em;color:#fff6e9;font-size:1.07em;text-shadow:var(--moonText);line-height:1.55}
-#depart{display:flex;gap:1.15em;margin-top:2.1em;align-items:center}
-#depart a,#pier{
+#pier{
  position:relative;gap:.68em;justify-content:center;border-radius:3px;flex:1;letter-spacing:.09em;
  height:3em;border:1px solid #eeca8dcf;font-size:1.22em;font-weight:600;text-shadow:none;
  color:#ffedc5;background:linear-gradient(140deg,#302237ef,#130f25eb);transition:transform .2s,box-shadow .2s
 }
-#depart a:before,#pier:before{content:"";position:absolute;inset:4px;border:1px solid #e2b06847;border-radius:2px 11px}
-#depart #start,#pier{color:#311c2c;background:var(--moonGold)}
-#depart #start:before,#pier:before{border-color:#71322680}
-#depart a:is(:hover,:focus-visible),#pier:hover{box-shadow:0 0 22px #f9cc8e56;transform:translateY(-2px)}
-
-/* The three optional destinations have different silhouettes and a single line of play. */
-#activities{display:grid;grid-template-columns:1.14fr 1fr 1fr;padding:1.48em 0;position:relative}
-#activities:before,#activities:after{
- content:"";position:absolute;inset:0 0 auto;height:1px;
- background:linear-gradient(90deg,transparent,#f0c87d80 8%,#f0c87d80 92%,transparent)
-}
-#activities:after{inset:auto 0 0}
-#activities>*{
- gap:1.15em;padding:.4em 2.3em;text-align:left;justify-content:center;color:#fbe6bb;
- position:relative;letter-spacing:.048em;text-shadow:var(--moonText)
-}
-#activities>*+*:before{
- content:"";position:absolute;top:10%;bottom:10%;left:0;width:1px;background:#ecc47e70
-}
-#activities strong,#venues strong{font:400 1.8em/1.12 var(--brush)}
-#activities small,#venues small{display:block;font-size:.92em;color:#eee1d1;margin-top:.46em;letter-spacing:.02em;line-height:1.45}
-#activities i,#venues i{margin-left:auto;color:#efd290;transition:transform .25s}
-#activities i{font-size:.94em}
-.gem{width:4.8em}
-.fan{display:flex;justify-content:center;align-items:center;width:5em;position:relative;height:4.9em;flex:none}
-.fan img{position:absolute;width:2.5em;border-radius:1px;transform:rotate(14deg) translateX(.72em);box-shadow:0 1px 5px #0b0a1c}
-.fan img:first-child{transform:rotate(-16deg) translateX(-.82em) translateY(-.15em)}
-.fan img:nth-child(2){transform:translateY(-.33em)}
-#activities>:focus-visible{outline:0;box-shadow:inset 0 -2px #ffdc87,inset 0 2px #ffdc87}
-#activities .gem,#activities .fan{flex:none;transition:transform .25s}
-#activities>:is(:hover,:focus-visible){background:radial-gradient(ellipse,#edaf5a26,transparent 75%);color:#fff4c7}
-#activities>:is(:hover,:focus-visible) :is(.gem,.fan){transform:translateY(-3px) scale(1.05)}
-:is(#activities,#venues)>:is(:hover,:focus-visible) i{transform:translateX(4px)}
+#pier:before{content:"";position:absolute;inset:4px;border:1px solid #e2b06847;border-radius:2px 11px}
+#pier{color:#311c2c;background:var(--moonGold)}
+#pier:before{border-color:#71322680}
+#pier:hover{box-shadow:0 0 22px #f9cc8e56;transform:translateY(-2px)}
+#venues strong{font:400 1.8em/1.12 var(--brush)}
+#venues small{display:block;font-size:.92em;color:#eee1d1;margin-top:.46em;letter-spacing:.02em;line-height:1.45}
+#venues i{margin-left:auto;color:#efd290;transition:transform .25s}
+#venues>:is(:hover,:focus-visible) i{transform:translateX(4px)}
 
 dialog{padding:clamp(19px,3.35vw,42px);width:min(94%,620px);max-height:92vh;max-height:92dvh}
 dialog::backdrop{background:#050c20a6;backdrop-filter:blur(9px)}
@@ -168,75 +105,12 @@ p.storage{margin:16px 0 0;color:#cdbfc3;text-align:center;font-size:13px}
 #venues a:is(:hover,:focus-visible){border-color:var(--gold);background:#52263b99}
 .heading button:hover{background:#433a47eb;border-color:#ffe5acb5}
 
-@media(max-aspect-ratio:3/2) and (orientation:landscape){
- #scenery{object-position:42% 40%}
- .shade{background:linear-gradient(90deg,#0c0b22f7,#100f26d6 29%,transparent 68%),linear-gradient(0deg,#100e26,#18122ac9 15%,transparent 38%,transparent 75%,#0b081eb5)}
-}
-@media(max-width:1230px),(max-height:650px){
- #activities>*{padding-inline:1.65em;gap:.9em}
- #activities small{font-size:.93em}
-}
-@media(max-width:1040px),(max-height:580px){
- main{--edge:4vw;--curl:57px}
- #activities>*{padding-inline:1.1em;gap:.8em}
- #activities .gem,#activities .fan{font-size:.84em}
- #activities strong{font-size:1.65em}
- #activities i{display:none}
- #activities small{font-size:13px}
- #feature{margin-left:1vw;width:clamp(305px,36vw,350px)}
- .options{padding-right:.7em}
- .options button{height:38px}
-}
 @media(max-width:880px),(max-height:540px){
- .tarotFrame{display:none}
- main{--edge:3vw;padding-block:3.6vh;font-size:13px}
- #activities{padding:1em 0}
- #activities small{font-size:12px;letter-spacing:0}
- #activities>*{padding-inline:.6em;gap:.66em}
  #gamesList{gap:13px}
  .tarotHall #arcade{width:94vw;padding:20px}
  #gamesList .goal{font-size:13px}
- #depart{margin-top:1.35em}
-}
-@media(max-height:540px) and (orientation:landscape){
- main{font-size:clamp(11px,2.9vh,14px)}
- .options{font-size:12px}
- .options button{height:32px}
- .crest img{width:2.5em}
- #feature{width:37em;max-width:49vw;margin:0 0 1vh 1vw}
- #feature p{font-size:1.04em}
- h1{font-size:12vh;margin:0 0 .13em}
- #depart a{height:2.75em}
- #activities{padding:.4em 0}
- #activities .gem,#activities .fan{font-size:.74em}
- #activities strong{font-size:1.45em}
-}
-@media(max-height:440px) and (orientation:landscape),(max-width:760px) and (orientation:landscape){
- #activities small{display:none}
- .crest img{width:2.2em}
- #depart{gap:10px;margin-top:1em}
- #feature{max-width:51vw}
 }
 @media(max-width:820px) and (orientation:portrait),(max-aspect-ratio:4/5){
- main{min-height:545px;--edge:6vw;--rim:10px;font-size:clamp(13px,1.95vh,20px);padding-block:3.1vh 2.5vh}
- #scenery{height:57%;object-position:79% 29%}
- .shade{background:linear-gradient(0deg,#100d25,#17132a 43%,#13102acc 54%,transparent 74%,#0e0b219e)}
- .options{font-size:.93em;padding:0;gap:8px}
- .options button{height:2.66em;gap:.3em;padding:0 .8em}
- #feature{align-self:end;width:100%;margin:0 0 2.5vh}
- #feature p{font-size:clamp(12px,3.64vw,17px)}
- .crest img{width:2em}
- .crest{font-size:.9em;gap:.6em}
- h1{font-size:clamp(38px,7.3vh,88px);margin:0 0 .16em}
- #depart{margin-top:1em;gap:10px}
- #depart a{height:2.9em;font-size:1.1em}
- #activities{grid-template-columns:1fr;gap:0;padding:.42em 0}
- #activities>*{justify-content:flex-start;gap:1.1em;text-align:left;padding:.6em}
- #activities i{display:flex}
- #activities>*+*:before{height:1px;inset:0 1em auto 5.7em;width:auto;opacity:.38}
- #activities strong{font-size:1.3em}
- #activities small{font-size:.86em;margin-top:.21em}
- #activities .fan,#activities .gem{font-size:.72em}
  #leaves a{padding:10px;gap:11px}
  #leaves small{font-size:13px}
  #looks{gap:9px}

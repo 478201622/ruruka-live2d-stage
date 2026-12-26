@@ -1,18 +1,25 @@
 import {songs} from './songbook.js'
+import {foyer} from './foyer.js'
 import {meal} from './tray.js'
 import {restore,highTides,photoMarks,look,wear,route,lampNames,modeNames,persistent,summaries} from './pass.js'
-import {recommendations,renderBulletin} from './bulletin.js'
+import {recommendations,renderBulletin,mountClimate,reflectClimate,emblems} from './bulletin.js'
 import {titleRecord} from '../town/events.js'
-import {bySky,weatherAt} from '../atmosphere/weather.js'
+import {bySky,weatherAt,readFairSky,saveFairSky} from '../atmosphere/weather.js'
 import {bySeason,defaultSeason} from '../atmosphere/seasons.js'
 import {signs} from '../stalls/omikuji.js'
 import {forms} from './forms.js'
 import {album} from '../album.js'
 import {Gallery} from '../gallery.js'
-import {plate,moonSeal,pondSeal,roomSeal,cornerFrame} from '../tarot-art.js'
+import {plate,pondSeal,roomSeal} from '../tarot-art.js'
 
 const $=id=>document.getElementById(id)
 const icons={
+ sky:'<path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+ music:'<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.6"/><ellipse cx="17.8" cy="14.8" rx="3.2" ry="2.6"/>',
+ silent:'<path d="M10 17V5l10-2v7M3 4l18 17"/><ellipse cx="6.8" cy="17.8" rx="3.2" ry="2.6"/>',
+ pause:'<circle cx="12" cy="12" r="9.5"/><path d="M9.5 8v8m5-8v8"/>',
+ play:'<circle cx="12" cy="12" r="9.5"/><path d="M10 8v8l6-4z"/>',
+ reply:'<path d="M7 18l-4 3 1.5-6A8.5 8.5 0 0 1 3 10C3 5.6 7 3 12 3s9 3 9 7.5S17 18 12 18H7Z"/><path d="M8 10.5h.2m3.7 0h.2m3.7 0h.2" stroke-width="2.2"/>',
  gate:'<path d="M2 4q10 3 20 0M4 8q8 2 16 0M7 5 5 21M17 5l2 16M12 6v3M4 18h3m10 0h3"/>',
  plane:'<path d="M2 11 22 3l-6 18-5-7-9-3Zm20-8L11 14l-2 5-.5-5"/>',
  place:'<path d="M19 10c0 6-7 12-7 12S5 16 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -25,9 +32,8 @@ const icons={
 }
 const symbol=key=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'
 for(const n of document.querySelectorAll('i[data-icon]'))n.innerHTML=symbol(n.dataset.icon)
-document.querySelector('.crest img').src=moonSeal()
 document.querySelector('#pondGo img').src=pondSeal()
-document.querySelector('main').insertAdjacentHTML('afterbegin',cornerFrame)
+const scene=foyer($,symbol,tonight)
 
 const costumes={white:'白色礼装',shadow:'黑色礼装',daily:'日常装'}
 let skin=Object.hasOwn(forms,look())?look():'white'
@@ -38,24 +44,44 @@ const photos=album()
 const intro=$('notice').textContent
 const plane=document.querySelector('[data-id=flight]')
 let suggested=intro
-const emblems={
- clear:'M19 15A9 9 0 0 1 9 4a8.8 8.8 0 1 0 10 11Zm-3-12v6m-3-3h6m1 4v3m-1.5-1.5h3',
- tears:'M12 2C9 7 5 10 5 14a7 7 0 1 0 14 0c0-4-4-7-7-12ZM8 14a4 4 0 0 0 4 4',
- fox_rain:'M2 12a10 10 0 0 1 20 0H2m10 0v7a2 2 0 1 1-4 0m4-17V1m-5 11c0-4 2-8 5-10 3 2 5 6 5 10M4 15l-1 2m17-2-1 2',
- aurora:'M2 14C9 13 5 4 11 3 9 6 13 7 11 12c7-1 4-6 11-7-6 4-1 12-11 16 2-6-2-6-1-9-2 4-5 5-8 5',
- lantern_rain:'M7 4V2h10v2M6 5h12c3 3 3 8 0 11H6C3 13 3 8 6 5Zm4 0c-2 3-2 8 0 11m4-11c2 3 2 8 0 11m-6 2h8m-4 0v4'
+let persisted=true
+const selectors=[...document.querySelectorAll('.climate')]
+for(const el of selectors){
+ const dialog=el.closest('dialog')
+ mountClimate(el,patch=>{
+   const chosen=readFairSky()||{mode:'auto',season:null}
+   persisted=saveFairSky({...chosen,...patch})
+   dialog.dataset.changed=patch.mode?'weather':'season'
+   tonight()
+ })
+ dialog.addEventListener('close',()=>{
+   const kind=dialog.dataset.changed
+   delete dialog.dataset.changed
+   if(kind&&!document.hidden)scene.greet(kind)
+ })
+}
+function refreshPanel(n,sky,season,sign,picks){
+ const panel=$('bulletin'),focus=document.activeElement?.dataset.via
+ renderBulletin(panel,n,bySky[sky],season,sign,picks,id=>route('walk',skin,id))
+ if(focus&&panel.open)panel.querySelector('[data-via="'+focus+'"]')?.focus({preventScroll:true})
 }
 function tonight(){
- const n=titleRecord(),sky=n?.sky||weatherAt({}),season=bySeason[n?.season||defaultSeason]
+ const chosen=readFairSky(),n=titleRecord(),sky=n?.sky||weatherAt({})
+ const season=bySeason[chosen?.season||n?.season||defaultSeason]
  const sign=signs.find(s=>s.id===n?.sign),line=$('tonight')
  line.firstElementChild.innerHTML='<svg viewBox="0 0 24 24"><path d="'+emblems[sky]+'"/></svg>'
  line.querySelector('span').textContent=season.name+'　·　'+bySky[sky].name
  line.querySelector('small').textContent=sign?sign.rank+' · '+sign.title:'今日首签免费'
+ line.setAttribute('aria-label','今夜播报 · '+season.name+' · '+bySky[sky].name+' · '+line.querySelector('small').textContent)
  line.hidden=false
+ scene.evening(sky,season.id)
+ for(const el of selectors)reflectClimate(el,chosen?.mode||'auto',season.id,sky,persisted,!chosen&&n?.temporarySky)
+ $('skyMenu').querySelector('.climateStory').textContent=bySky[sky].desc+'\n'+season.note
  const picks=recommendations(n,sky,season.id)
- suggested=picks.map(p=>p.action).join('　›　')
+ suggested=scene.moving?'点夜空放烟花　·　点露露卡说话':picks[0].detail
  hint()
- return {n,sky:bySky[sky],season,sign,picks}
+ if($('bulletin').open)refreshPanel(n,sky,season,sign,picks)
+ return {n,sky,season,sign,picks}
 }
 function hint(){
  const flying=plane.matches(':hover')||plane.matches(':focus-visible')&&!$('start').matches(':hover')
@@ -66,7 +92,7 @@ for(const a of [$('pondGo'),...$('depart').children]){
  for(const event of ['pointerenter','pointerleave','focus','blur'])a.addEventListener(event,hint)
 }
 
-// Walking and flying share the street. Load just the current portrait.
+// The title only requests the selected costume.
 const fan=document.querySelector('#games .fan')
 for(let i=0;i<3;i++)fan.append(create('img',{alt:'',src:plate('back')}))
 document.querySelector('#shows img').src=roomSeal('revel')
@@ -82,7 +108,7 @@ function destination(id){
  return route(id,skin)
 }
 function updateLook(){
- $('scenery').src='fair/views/ferry-'+skin+'.jpg'
+ scene.dress(skin)
  for(const a of document.querySelectorAll('a[data-id]'))a.href=destination(a.dataset.id)
 }
 
@@ -182,6 +208,7 @@ function dressing(){
      history.replaceState(null,'',url)
      updateLook()
      $('dressing').close()
+     scene.greet('dress')
    }
    $('looks').append(b)
  }
@@ -232,10 +259,14 @@ hall.addEventListener('close',()=>{
  hall.replaceChildren()
 })
 window.addEventListener('pagehide',()=>{if(hall.open)hall.close()})
+$('skySwitch').onclick=()=>{
+ tonight()
+ openPanel('skyMenu',$('skyMenu').querySelector('[aria-pressed=true]'))
+}
 $('tonight').onclick=()=>{
  const {n,sky,season,sign,picks}=tonight()
  const panel=$('bulletin')
- renderBulletin(panel,n,sky,season,sign,picks,id=>route('walk',skin,id))
+ refreshPanel(n,sky,season,sign,picks)
  openPanel('bulletin',panel.querySelector('a'))
 }
 $('closet').onclick=dressing
@@ -283,7 +314,7 @@ window.addEventListener('keydown',e=>{
  if(!items.length)return
  const current=items.indexOf(e.target)
  let i=current<0?(panel?0:doors.indexOf(landing)):current
- if(!panel&&(up||down))i=(up?[5,5,0,1,1,3]:[2,4,5,5,5,0])[i]
+ if(!panel&&(up||down))i=(up?[5,0,1,1,1,1]:[1,2,0,0,0,0])[i]
  else if(panel===$('arcade')&&(up||down)&&i<games.length&&getComputedStyle($('gamesList')).display==='grid')i=(i+5)%games.length
  else i=(i+(left||up?-1:1)+items.length)%items.length
  e.preventDefault()
@@ -303,6 +334,7 @@ async function loadPictures(){
 }
 updateLook()
 refresh()
+scene.greet(from?'back':'arrival')
 if(from)landing.focus({preventScroll:true})
 document.body.dataset.ready='1'
 loadPictures()

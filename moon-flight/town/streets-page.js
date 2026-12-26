@@ -16,16 +16,19 @@ const wave=(index)=>{
  const marks=ys.map((y,i)=>`<path d="M${5+i*14} ${y-4}l2.6 4-2.6 4-2.6-4Z"/>`).join('')
  return `<svg aria-hidden="true" viewBox="0 0 108 29" class="lineBell"><polyline fill="none" stroke="currentColor" points="${ys.map((v,i)=>[5+i*14,v].join(',')).join(' ')}" opacity=".52"/>${marks}</svg>`
 }
-export const timeLeft=(weather,at)=>Math.max(1,Math.ceil((nextWeather(weather,at)-at)/60000))+' 分钟'
+export function timeLeft(weather,at,pref){
+ const until=nextWeather(weather,at,pref)
+ return until===null?'保持至切换':'约余 '+Math.max(1,Math.ceil((until-at)/60000))+' 分钟'
+}
 export function streetsPage(tea,seats){
  const p=tea.world.data.purse,o=todayOutdoors(p),now=Date.now()
  const current=tea.out.vignettes?.ids||[],day=dayKey()
  const finished=current.filter(id=>p.vignettes?.done[id]?.day===day).length
  const summary=current.length?'　'+finished+' / '+current.length:''
- const low=weatherAt(p.weather,now)==='tears',locked=p.weather.until>now
+ const low=weatherAt(p.weather,now)==='tears',locked=tea.out.market?.fixedSky||p.weather.until>now
  const total=tideIds.length,full=o.taken.length===total
- const desc=full?'今日已装瓶 · '+o.bottles+' 瓶留念':low?'浅滩开放 · 约余 '+timeLeft(p.weather,now):
-   locked?'祈愿中 · 保留天象，先去岸边':o.called?'今日已唤潮 · 等待蓝眼泪':'抵达后按 E 免费唤潮 '+tideMinutes+' 分钟'
+ const desc=full?'今日已装瓶 · '+o.bottles+' 瓶留念':low?'浅滩开放 · '+timeLeft(p.weather,now):
+   locked?'可在首页或祈愿铃切换蓝眼泪':o.called?'今日已唤潮 · 等待蓝眼泪':'抵达后按 E 免费唤潮 '+tideMinutes+' 分钟'
  const lines=routes.map(({id,name,from,to,style},i)=>{
    const done=o.runs.includes(id)
    return `<button type="button" data-play="trail:${id}" class="flightLeaf${done?' complete':''}">

@@ -10,6 +10,8 @@ import {behavior as checkedBehavior} from './routines.js'
 import {blankPond,checkPond,stepPond} from './town/ledger.js'
 import {blankWall,checkWall,placePhoto} from './fugetsu/photo-wall.js'
 import {emptyPurse,checkPurse,stepPurse,riverThanks} from './town/purse.js'
+import {cleanFairSky,fairPurse} from './atmosphere/weather.js'
+import {checkMemory} from './ai/memory.js'
 import {bonus,tip} from './stalls/omikuji.js'
 export const worldKey='moon.world.v1'
 export const lights={night:'月夜',dawn:'晨光',dusk:'晚霞'}
@@ -232,6 +234,7 @@ export async function openWorld(){
  }catch{
    db?.close();db=null;warning='世界进度仅在本页保留，请导出备份'
  }
+ head.data={...head.data,purse:fairPurse(head.data.purse)}
  return {
    get data(){return head.data},get revision(){return head.revision},
    get canUndo(){return !!head.prior},warning,
@@ -255,8 +258,22 @@ const encode=blob=>new Promise((resolve,reject)=>{
  f.onerror=()=>reject(Error('素材读取失败'))
  f.readAsDataURL(blob)
 })
-export async function packWorld(data){
- const w=checkWorld(data)
+// Optional portable records never enter the world ledger or its undo snapshots.
+function portable(w){
+ const result={}
+ if(w.memory!==undefined){
+   result.memory=checkMemory(w.memory)
+   if(!result.memory)throw Error('游记或记忆卡格式错误，已保留原存档。')
+ }
+ if(w.fairSky!=null){
+   const s=cleanFairSky(w.fairSky)
+   if(s.mode!==w.fairSky.mode||s.season!==w.fairSky.season)invalid()
+   result.fairSky=s
+ }
+ return result
+}
+export async function packWorld(data,extras={}){
+ const w=Object.assign(checkWorld(data),portable(extras))
  for(const item of w.items){
    const files=[]
    for(const {path,blob} of item.asset.files)files.push({path,base64:await encode(blob)})
@@ -264,7 +281,7 @@ export async function packWorld(data){
  }
  return JSON.stringify(w)
 }
-export async function unpackWorld(file,readAsset){
+export async function unpackWorld(file,readAsset,extras){
  if(!file||file.size>68*1024*1024)invalid()
  let w
  try{w=JSON.parse(await file.text())}catch{invalid()}
@@ -280,5 +297,7 @@ export async function unpackWorld(file,readAsset){
    })
    i.asset=await readAsset(files,a.kind)
  }
- return checkWorld(w)
+ const clean=checkWorld(w)
+ if(extras)Object.assign(extras,portable(w))
+ return clean
 }

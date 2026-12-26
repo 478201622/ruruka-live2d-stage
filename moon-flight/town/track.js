@@ -40,8 +40,7 @@ function progress(field,s,p,air,point,entry){
  const weather=weatherFor[id],season=seasonFor[id]
  if(weather&&market.weather!==weather){
    const skyName=bySky[weather].name.split(' · ').at(-1)
-   const known=data.weather.seen.includes(weather)
-   return wait('等待'+skyName+' · '+(known?'到北门祈愿铃锁定':'按 I 查看天象'))
+   return wait('等待'+skyName+' · 可去北门祈愿铃免费切换')
  }
  if(season&&data.season!==season)return wait('去風月間切换到「'+bySeason[season].name+'」')
  if(id==='rare_guest_nap'){

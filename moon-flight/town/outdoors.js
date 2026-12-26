@@ -107,6 +107,7 @@ export class StreetPlay{
    }
  }
  tideHint(){
+   if(this.out.market.fixedSky)return '已固定天象，可在风物志恢复自动轮换，或去北门选择蓝眼泪。'
    if(this.data.weather.until>Date.now())return '天象已锁定，可在风物志解除祈愿。'
    if(this.progress.called)return '今日已唤过潮，蓝眼泪降临时再来吧。'
    return '按 E 唤潮，每天免费一次。'
@@ -134,7 +135,7 @@ export class StreetPlay{
    if(seat)return {...seat,chair:true,verb:this.seating.active?'起身':'坐下发呆'}
    if(!this.atPier&&!(tide.active&&tide.onBank(w.p)))return null
    const shore={...site,shore:'pier',name:'鸟居东岸'}
-   if(!tide.active)return {...shore,verb:this.progress.called||this.data.weather.until>Date.now()?'查看潮汐':'免费唤潮 · '+tideMinutes+' 分钟'}
+   if(!tide.active)return {...shore,verb:this.progress.called||this.out.market.fixedSky||this.data.weather.until>Date.now()?'查看潮汐':'免费唤潮 · '+tideMinutes+' 分钟'}
    const shell=tide.remaining().sort((a,b)=>flat(w.p,a.p)-flat(w.p,b.p))[0]
    return shell?this.shellSpot(shell):{...shore,shore:'full',verb:this.atPier?'去扭蛋机':'带星砂回岸'}
  }
@@ -147,7 +148,7 @@ export class StreetPlay{
    this.return.hidden=this.atPier
    this.machine.hidden=!full||!this.data.capsule
    const text=full?'已装瓶 · 今日奖励已领取':
-     (w.destination?'沿蓝光走向贝壳':focus?.verb==='拾起星砂'?'按 E 收进砂瓶':'点贝壳或按 E 走近')+'　约余 '+timeLeft(this.data.weather,Date.now())
+     (w.destination?'沿蓝光走向贝壳':focus?.verb==='拾起星砂'?'按 E 收进砂瓶':'点贝壳或按 E 走近')+'　'+timeLeft(this.data.weather,Date.now(),this.out.market.preference)
    if(this.caption.textContent!==text)this.caption.textContent=text
  }
  act(){
@@ -166,7 +167,7 @@ export class StreetPlay{
    }
    if(s.shore==='full')this.command(this.atPier?'machine':'return')
    else if(s.shore==='pier'){
-     if(this.progress.called||this.data.weather.until>Date.now())env.say(this.tideHint(),3600)
+     if(this.progress.called||this.out.market.fixedSky||this.data.weather.until>Date.now())env.say(this.tideHint(),3600)
      else this.collect('tide')
    }else this.approach(s)
    return true

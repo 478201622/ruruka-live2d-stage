@@ -143,7 +143,7 @@ function footTarget(target,ground,travel,terrain,fit){
  const ankle=[x,floor+support+.69+lift,z]
  const hip=side<0?[-36,-97,5]:[37,-97,-6]
  const rest=side<0?[7.7,-192,18]:[-25.5,-192,2]
- return {side,ankle,pitch,floor,lift,hip,rest,length:norm(rest)}
+ return {side,ankle,pitch,floor,lift,hip,rest,length:norm(rest),plane:target.plane}
 }
 function plant(key,root,leg){
  const {ankle,worldHip:hip,length:a,side,pitch,rest}=leg
@@ -151,10 +151,14 @@ function plant(key,root,leg){
  const reach=(a*a-shin*shin+d*d)/(2*d)
  // A shared transverse hinge keeps the knee correction tangent to
  // the shin. The foot still points along the direction of travel.
- const x=unit([-axis[1],axis[0],0])
- const normal=unit(add([0,0,1],axis,-axis[2]))
+ // When seated the ankle can be above the hip. In that pose the yaw of
+ // the extended leg, rather than its vertical projection, defines the
+ // patella plane. Both candidates are perpendicular to the IK target.
+ const x=leg.plane?unit(blend([-axis[1],axis[0],0],[axis[2],0,-axis[0]],leg.plane)):unit([-axis[1],axis[0],0])
+ const normal=leg.plane?[axis[1]*x[2]-axis[2]*x[1],axis[2]*x[0]-axis[0]*x[2],axis[0]*x[1]-axis[1]*x[0]]:
+    unit(add([0,0,1],axis,-axis[2]))
  const knee=add(add(hip,axis,reach),normal,sqrt(max(0,a*a-reach*reach)))
- const frame=y=>[x,y,[x[1]*y[2],-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]]
+ const frame=y=>[x,y,[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]]
  const lower=frame(unit(sub(knee,ankle))),upper=frame(unit(sub(hip,knee)))
  const base=limb([0,0,0],rest)
  const world=relative(base,[[1,0,0],[0,1,0],[0,0,1]]).map(p=>apply(upper,p))
@@ -324,9 +328,12 @@ export function groundPose({time=0,phase=0,amount=0,run=0,ground=null,action=nul
  if(terrain)terrain.run=run
  const legs=targets.map(target=>footTarget(target,ground,travel,terrain,fit))
  const side=-sway*(7.15-4.7*run)+.91*breath+(body.t?.[0]||0)/S
- const fore=(8+12*run)*w
+ // A crouch or reclining pose rotates around the pelvis, rather than
+ // moving it with the chest. The sole targets stay in the floor frame.
+ const fulcrum=posture?.hip||0
+ const fore=(8+12*run)*w+97*fulcrum*root[1][2]
  const strideHeight=-w*mix(11.3,32.5,run)+bounce*mix(9.5,16.5,run)
- let high=537.7+1.14*breath+strideHeight-sink+min(0,(body.t?.[1]||0)/S)
+ let high=537.7+1.14*breath+strideHeight-sink+min(0,(body.t?.[1]||0)/S)-97*fulcrum*(1-root[1][1])
  if(terrain){
    const {level,slope}=terrain
    const ahead=slope>0?.205:.142-.055*run
@@ -338,7 +345,7 @@ export function groundPose({time=0,phase=0,amount=0,run=0,ground=null,action=nul
    // Anchor the sole laterally. When the leg leans, the ankle sits
    // a little nearer the hip than the point directly under the boot.
    const support=b[1]-leg.floor-leg.lift
-   b[0]=mix(b[0],a[0],support/max(support,high+a[1]-leg.floor-leg.lift))
+   b[0]=mix(b[0],a[0],(1-(leg.plane||0))*support/max(support,high+a[1]-leg.floor-leg.lift))
    const limit=sqrt(max(.1,(leg.length+shin-1.83)**2-(a[0]-b[0])**2-(a[2]-b[2])**2))+b[1]-a[1]
    const diff=high-limit
    high=.5*(high+limit-Math.hypot(diff,2.5+36*abs(terrain?.slope||0)))

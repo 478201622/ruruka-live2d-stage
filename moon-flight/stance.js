@@ -4,6 +4,7 @@ import {attachHands,solveArm,turnPalm,turnBasis,relative,quaternion,upperLength,
 import {add,blend,clamp,mix,smooth,unit} from './sim.js'
 import {reachTarget} from './flight.js'
 import {handPoses} from './handpose.js'
+export {stances} from './motion/postures.js'
 const {sin,cos,PI}=Math
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0)
 const project=(v,n)=>unit(add(v,n,-dot(v,n)))

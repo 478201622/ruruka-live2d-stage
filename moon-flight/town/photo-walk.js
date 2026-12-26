@@ -3,7 +3,7 @@ import {FieldGuide,aimSubject} from '../photo/field-guide.js'
 import {sights} from '../photo/sights.js'
 import {stepBook} from '../photo/book.js'
 import {bySeason,seasons} from '../atmosphere/seasons.js'
-import {bySky,skies,fee,weatherAt,nextWeather} from '../atmosphere/weather.js'
+import {bySky,skies,weatherAt,nextWeather,saveFairSky} from '../atmosphere/weather.js'
 import {angle,flat} from '../sim.js'
 import {TrackBar,viewpoint,gestureFor} from './track.js'
 
@@ -62,12 +62,13 @@ export class PhotoWalk{
    return !this.env.inAir()&&flat(this.w.p,p)<2.7&&Math.abs(this.w.p[2]-p[2])<1.2
  }
  weatherPage(){
-   const {weather,coins}=this.data,now=Date.now(),key=weatherAt(weather,now),held=weather.until>now
+   const {weather}=this.data,now=Date.now(),choice=this.market.preference
+   const key=weatherAt(weather,now,choice),fixed=this.market.fixedSky,held=!choice&&weather.until>now
    const nearby=this.nearBell,current=bySky[key]
    const rows=skies.map(s=>{
      const active=s.id===key,seen=weather.seen.includes(s.id)
-     const label=active&&held?'已锁定':!seen&&!active?'尚未遇见':'锁定 · 30 星币'
-     const disabled=active&&held||!seen&&!active||coins<fee
+     const disabled=active&&fixed
+     const label=disabled?'已选中':active?'保持此刻':'切换天象'
      return `<li class="${active?'current':''}"><span>${active?'✦':seen?'◇':'·'}</span><div><b>${s.name}</b><small>${s.desc}</small></div>
        ${nearby?item('weather:'+s.id,label,false,disabled):'<em>'+(active?'此刻':seen?'已见':'待遇见')+'</em>'}</li>`
    }).join('')
@@ -78,10 +79,10 @@ export class PhotoWalk{
    const action=!nearby?item('gate','去风月间北门',true):
      !weather.seen.includes(key)?item('weather:observe','记下此刻天象',true):''
    return `<section class="weatherBell"><div class="weatherLead"><div><b>${current.name}</b>
-     <small>${held?'锁定至':'自然轮换于'} ${clock(nextWeather(weather,now))}　·　${coins} 星币</small></div>${decor}${action}${held?item('weather:release','解除锁定'):''}</div>
+     <small>${fixed?'保持至下次切换':(held?'祈愿至 ':'自动轮换于 ')+clock(nextWeather(weather,now,choice))}　·　免费</small></div>${decor}${action}${held||fixed?item('weather:release','恢复自动'):''}</div>
      <div class="seasonRow"><div><b>祭典日历　·　${season.name}</b><small>${season.note}</small></div>
         <div>${pages||'<small>到风月间免费换季</small>'}</div></div>
-      <ul>${rows}</ul><p><button class="lotBtn" type="button" data-fu="bag/streets">东岸唤潮与拾星砂</button>　每 25 分钟轮换一次。逛摊消费、求签或拍照会记下天象。到风月间北门，可花 30 星币锁定一种见过的天象 30 分钟。</p></section>`
+      <ul>${rows}</ul><p><button class="lotBtn" type="button" data-fu="bag/streets">东岸唤潮与拾星砂</button>　在首页或北门免费切换天象和祭典季。自动模式每 25 分钟轮换。拍照、求签或逛摊消费可记下天象。</p></section>`
  }
  bag(section,embedded=false){
    const body=section==='sky'?this.weatherPage():section==='cards'?this.post.bag():this.guide.bag()
@@ -117,14 +118,21 @@ export class PhotoWalk{
      return this.tea.run('bag/sky')
    }
    if(k==='weather'){
-     if(!this.nearBell&&id!=='release')return
-     this.tea.busy=true
-     try{
-       if(!await this.tea.commit({type:'purse',op:'weather',id,at:Date.now(),until:this.data.weather.until}))return
-     }finally{this.tea.busy=false}
+     const release=id==='release'
+     if(!release&&(!this.nearBell||id!=='observe'&&!Object.hasOwn(bySky,id)))return
+     if(id==='observe'||this.data.weather.lock){
+       this.tea.busy=true
+       try{
+         const op=id==='observe'?id:'release'
+         if(!await this.tea.commit({type:'purse',op:'weather',id:op,at:Date.now(),until:this.data.weather.until}))return
+       }finally{this.tea.busy=false}
+     }
      if(id==='observe')return this.tea.run('bag/sky')
+     const saved=saveFairSky({mode:release?'auto':id,season:this.data.season})
+     this.market.sync()
      this.env.close()
-     this.env.say(id==='release'?'天象恢复自然轮换。':bySky[id].name+' · 已锁定 30 分钟，花费 30 星币。',3400)
+     const text=release?'天象恢复自动轮换':bySky[id].name+' · 保持至下次切换'
+     this.env.say(text+(saved?'':' · 仅本页有效'),3400)
    }
  }
  go(s){
@@ -195,6 +203,7 @@ export class PhotoWalk{
  async save(shot,id){
    if(!shot)return ''
    shot.photoId=id
+   this.out.chat?.photo(sights.find(s=>s.id===shot.entries[0]?.id)?.name||'一张留影')
    const before=this.data,event={type:'purse',op:'snap',shot,post:shot.post}
    const improve=stepBook(before,event)!==before
    const remember=!before.weather.seen.includes(shot.weather)

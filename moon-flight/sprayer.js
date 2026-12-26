@@ -248,7 +248,7 @@ export function sprayer(g,city,sound,town){
    const h=f.hero
    if(active&&!f.photo?.landscape&&!h.gait?.action?.weight&&(h.gait||!h.recital)){
      const k=actor.kit,draw=gear.dip
-     const facing=f.photo?.facing
+     const facing=f.photo?.bodyYaw||f.photo?.facing
      if(!f.photo||!aim)aim=request?.target||stance||((held||tap)&&guide?.(auto?null:uv))||aimPoint(city,f.cam,h,uv,kits[k].range,innerWidth/innerHeight,raise?targets(town,h):[],rack?.near(h.p)?rack:null)
      const level=facing?0:smooth(raise)
      const desired=level?angle(h.p,aim):h.yaw

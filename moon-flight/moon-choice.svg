@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 68" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#fff0c5"/><stop offset=".45" stop-color="#ffdc8e"/><stop offset="1" stop-color="#a36838"/></linearGradient>
+  <g id="flourish">
+   <path d="M10 34 27 17 45 7H143 M10 34 27 51 45 61H143 M21 34 32 23 26 34 32 45Z" stroke-width=".8"/>
+   <path d="M23 17Q29 7 49 7C39 15 34 21 28 19Q43 8 63 7M23 51Q29 61 49 61C39 53 34 47 28 49Q43 60 63 61"/>
+   <path d="M33 34Q37 34 40 28 40 34 47 34 40 34 40 40 37 34 33 34Z" fill="url(#edge)" stroke="none"/>
+  </g>
+ </defs>
+ <g stroke="url(#edge)" fill="none">
+  <path d="M1 34 22 13Q26 1 48 1H352Q374 1 378 13L399 34 378 55Q374 67 352 67H48Q26 67 22 55Z" stroke-width="2"/>
+  <path d="M7 34 31 10 40 5H360L369 10 393 34 369 58 360 63H40L31 58Z"/>
+  <use href="#flourish"/><use href="#flourish" transform="translate(400) scale(-1 1)"/>
+ </g>
+</svg>

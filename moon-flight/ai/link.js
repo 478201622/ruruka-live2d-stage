@@ -1,0 +1,120 @@
+// Optional private connection for one GitHub Pages project. No endpoint is read
+// from shared links, model output, localStorage or world saves.
+export function privateOrigin(input){
+ const m=/^(?:https:\/\/)?([a-z\d][a-z\d-]{0,62}\.[a-z\d][a-z\d-]{0,62}\.ts\.net)(?::8443)?\/?$/i.exec(String(input).trim())
+ return m?'https://'+m[1].toLowerCase()+':8443':''
+}
+
+export function offerLink(chat){
+ if(location.origin!=='https://478201622.github.io'||!location.pathname.startsWith('/ruruka-live2d-stage/moon-flight/')||window!==top)return
+ const wrap=document.createElement('div')
+ wrap.className='mcTools homeLink'
+ wrap.innerHTML='<input type="text" maxlength="152" aria-label="本机的 Tailscale 地址" placeholder="粘贴家中电脑的 .ts.net 地址" spellcheck="false" autocomplete="off"><span hidden></span><button type="button">连接电脑</button>'
+ chat.log.before(wrap)
+ const field=wrap.querySelector('input'),label=wrap.querySelector('span'),btn=wrap.querySelector('button')
+ label.setAttribute('aria-live','polite')
+ const idle='聊天可选。仅填写自己电脑的 Tailscale 地址，其他玩法可直接体验。'
+ const client=chat.client
+ const original={health:client.health.bind(client),fetch:client.fetch,url:client.url}
+ let current=null,seq=0
+ function drop(note='',leave=false){
+   const c=current
+   if(!c)return
+   current=null
+   clearInterval(c.watch)
+   clearTimeout(c.limit)
+   removeEventListener('message',c.hello)
+   chat.cancel()
+   client.finish()
+   if(!leave)client.newTopic()
+   for(const r of c.waiting.values())r.reject(Error('已断开'))
+   c.waiting.clear()
+   if(c.channel){
+     c.channel.postMessage({type:'bye'})
+     c.channel.close()
+   }
+   // Once approved, the child has disowned its opener. It closes itself
+   // on "bye". Trying to navigate or close it here is blocked by Chromium.
+   if(!c.channel&&!c.peer.closed)c.peer.close()
+   client.fetch=original.fetch
+   client.url=original.url
+   field.hidden=false
+   label.hidden=true
+   btn.textContent='连接电脑'
+   chat.check=null
+   chat.health={available:false,static:true,reason:idle}
+   chat.status(note||(c.channel?'已断开，重新连接将开启新话题。':idle))
+   chat.controls()
+ }
+ client.health=()=>current?.channel?original.health():Promise.resolve({available:false,static:true,reason:current?'请在新窗口确认。':idle})
+ function send(c,init={}){
+   const id=++seq
+   const msg=init.body?{type:'chat',body:JSON.parse(init.body),id}:{type:'health',id}
+   if((current!==c&&!msg.body?.end)||!c.channel)return Promise.reject(Error('closed'))
+   if(msg.body?.end){
+     c.channel.postMessage(msg)
+     return Promise.resolve()
+   }
+   return new Promise((resolve,reject)=>{
+     if(init.signal?.aborted)return reject(Error('cancelled'))
+     const cancel=()=>{
+       c.waiting.delete(id)
+       c.channel.postMessage({type:'cancel',id})
+       reject(Error('cancelled'))
+     }
+     init.signal?.addEventListener('abort',cancel,{once:true})
+     c.waiting.set(id,{reject,done:r=>{
+       init.signal?.removeEventListener('abort',cancel)
+       resolve({ok:r.status===200,text:async()=>r.text})
+     }})
+     c.channel.postMessage(msg)
+   })
+ }
+ btn.addEventListener('click',event=>{
+   if(!event.isTrusted)return
+   if(current){drop();return}
+   const home=privateOrigin(field.value)
+   if(!home){chat.status('请填写自己电脑的完整私网主机名，格式为 电脑名.网络名.ts.net。');field.focus();return}
+   const peer=window.open(home+'/connect','_blank','popup,width=470,height=550')
+   if(!peer){chat.status('请允许本游戏打开授权窗口后再试。');return}
+   field.hidden=true;label.hidden=false;label.title=home
+   label.textContent='等待确认 · '+new URL(home).hostname
+   btn.textContent='取消连接'
+   const c=current={home,peer,waiting:new Map()}
+   c.hello=e=>{
+     if(e.origin!==home||e.source!==peer||current!==c||c.channel||peer.closed)return
+     if(e.data?.type==='moon-hello-v1'){
+       peer.postMessage({type:'moon-game-v1'},home)
+       return
+     }
+     if(e.data?.type!=='moon-link-v1'||!e.ports[0])return
+     removeEventListener('message',c.hello)
+     clearTimeout(c.limit)
+     c.channel=e.ports[0]
+     c.channel.onmessage=({data})=>{
+       if(current!==c||!data)return
+       if(data.type==='bye'){drop();return}
+       const r=c.waiting.get(data.id)
+       if(!r||typeof data.text!=='string')return
+       c.waiting.delete(data.id)
+       r.done(data)
+     }
+     const draft=chat.input.value
+     chat.newPage()
+     chat.input.value=draft
+     client.url=home+'/api/chat'
+     client.fetch=(url,init)=>send(c,init)
+     chat.mode='text'
+     label.textContent='私人连接 · '+new URL(home).host
+     label.title=home
+     btn.textContent='断开'
+     if(chat.active){chat.connect(); chat.input.focus()}
+   }
+   addEventListener('message',c.hello)
+   c.limit=setTimeout(()=>{if(current===c)drop('授权超时，请检查私网地址。')},90000)
+   c.watch=setInterval(()=>{if(peer.closed&&current===c)drop('私网窗口已经关闭。')},650)
+   chat.status('请在新窗口确认。首次连接默认仅发文字。')
+ })
+ chat.dropLink=()=>drop('',true)
+ if(chat.active)chat.connect()
+}

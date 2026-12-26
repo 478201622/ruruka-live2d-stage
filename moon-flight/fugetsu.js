@@ -6,6 +6,8 @@ import {tankLink} from './town/pond-view.js'
 import {atTea,teaPoints} from './teahouse.js'
 import {SceneEditor,btn} from './scene-editor.js'
 import {readAsset} from './scene-assets.js'
+import {exportMemory,importMemory} from './ai/memory.js'
+import {readFairSky} from './atmosphere/weather.js'
 import {flat,angle,coords,wrap,clamp,smooth} from './sim.js'
 import {sign,openBag,gameMenu,token,playToken} from './satchel.js'
 import {Friends} from './friends.js'
@@ -220,7 +222,8 @@ export class Fugetsu{
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
      `<div class="fuPanel"><h3>${this.open?'北门已开 · '+lights[this.tea.light]:this.hasFlower?'樱枝在手':'未送花'}</h3>
      <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。夜市已捞到 ${this.world.data.pond.seq} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
-     <p>备份含鱼袋、鱼缸和放生记录、风车之约、归灯游记、茶室进度、旅伴回忆和导入素材。八景手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
+     <p>备份含天象、祭典季、夜市与茶室进度、旅伴回忆和场景素材。手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
+      <label class="mcBackup"><input type="checkbox" id="withMemory" checked>一并导出游记和记忆卡（不含对话原文与截图）</label>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
      <input type="file" accept="application/json,.json" id="worldFile" hidden>
      <small>本机存档按浏览器和端口区分。导出文件保留相框位置与纸船上的照片编号，原图和录像留在本机相册。</small>${journal(this.world.data.events)}</div>
@@ -249,7 +252,11 @@ export class Fugetsu{
    }else if(!await this.world.commit(e))return false
    this.out.pond.sync()
    this.out.range.sync()
-   this.out.market.sync()
+   this.out.market.afterWorldChange(e)
+   const highlight={take:'在北门拾起了樱枝',gift:'送出樱枝，打开北门',place:'摆放了一件新布景',
+      wall:'调整了茶室照片墙','window-rest':'在茶室窗边休息'}[e.type]||
+      (e.type==='pond'&&{release:'在河畔放生金鱼',feed:'在鱼缸喂鱼'}[e.op])
+   if(highlight)this.out.chat?.note(highlight)
    publishNight(this.world,before,e)
    this.env.sky.tea.sync(e.type==='gift')
    if(['wall','reset','undo','import'].includes(e.type))this.env.sky.wall.update()
@@ -375,7 +382,13 @@ export class Fugetsu{
        env.sound.play('bell');this.talk(true);return
      case 'store':return this.store()
      case 'export':{
-       const json=await packWorld(this.world.data),link=document.createElement('a')
+       const extras={fairSky:readFairSky()}
+       if(el('withMemory').checked){
+         await this.out.chat?.flush()
+         extras.memory=await exportMemory()
+         if(!extras.memory)throw Error('暂时无法读取游记。取消勾选后可以单独导出世界。')
+       }
+       const json=await packWorld(this.world.data,extras),link=document.createElement('a')
        link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}))
        link.download='月读星轨_世界存档_v1.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
        return
@@ -383,15 +396,29 @@ export class Fugetsu{
      case 'import':el('worldFile').value='';el('worldFile').click();return
      case 'loadFile':
        this.pending=null
-       this.pending=await unpackWorld(files,readAsset)
+       this.extras={}
+       this.pending=await unpackWorld(files,readAsset,this.extras)
        if(!el('nightPage').open||el('nightPage').dataset.tab!=='store')return
        this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆和场景素材。备份中有 '+this.pending.items.length+' 件素材、'+this.pending.pond.seq+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
      case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
      case 'undo':case 'reset':case 'replace':{
        const dialog=el('nightPage'),panel=dialog.firstElementChild
-       if(!await this.commit(k==='replace'?{type:'import',data:this.pending}:{type:k}))return
+       const restore=k==='replace'&&el('restoreMemory')?.checked&&this.extras.memory
+       const choice=readFairSky()
+       const rollback=k==='undo'&&this.extraUndo?.rev===this.world.revision?this.extraUndo:null
+       const event=k==='replace'?{type:'import',data:this.pending,fairSky:this.extras.fairSky}:{type:k}
+       if(rollback)event.fairSky=rollback.fairSky
+       if(!await this.commit(event))return
+       this.extraUndo=k==='undo'?null:{rev:this.world.revision,fairSky:choice}
        this.pending=null
-       const note=this.world.warning||'已更新世界，八景和飞行记录保持原状。'
+       this.extras=null
+       let note=this.world.warning||'已更新世界，八景和飞行记录保持原状。'
+       if(restore){
+         await this.out.chat?.leave()
+         const saved=await importMemory(restore)
+         this.out.chat?.enter()
+         note=saved?'已导入世界、游记和记忆卡。':'已导入世界。游记写入失败，请检查本机存储。'
+       }
        if(dialog.open&&dialog.firstElementChild===panel)this.store(note)
        else if(!dialog.open)this.env.say(note)
        return
@@ -402,7 +429,9 @@ export class Fugetsu{
    finally{this.busy=false}
  }
  confirm(k,msg){
-   this.env.page('store',heading('确认更改')+'<div class="fuPanel"><p>'+msg+' 可撤回一步，手帐、相册与飞行记录不受影响。</p>'+
+   const memory=k==='import'&&this.extras?.memory
+   const option=memory?'<label class="mcBackup"><input type="checkbox" id="restoreMemory">用备份替换本机的游记、记忆卡和记忆开关（'+memory.trips.length+' 篇 · '+memory.facts.length+' 张）。此项单独保存，无法随世界撤回。</label>':''
+   this.env.page('store',heading('确认更改')+'<div class="fuPanel"><p>'+msg+' 世界可撤回一步，手帐、相册与飞行记录不受影响。</p>'+option+
     row(btn('store','取消')+btn(k==='reset'?'reset':'replace',k==='reset'?'确认重置':'确认导入','smallGold'))+'</div>'+notice)
  }
 }

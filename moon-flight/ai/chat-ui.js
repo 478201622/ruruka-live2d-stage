@@ -1,0 +1,457 @@
+import {ChatAdapter} from './client.js'
+import {snapshot,WalkContext} from './context.js'
+import {FrameRequest,visionModes,wantsVision} from './vision.js'
+import {exportMemory,changeMemory,clearMemory,saveMemory,compactMemory} from './memory.js'
+import {dayKey} from '../stalls/omikuji.js'
+
+const moon=`<svg viewBox="0 0 40 40" aria-hidden="true">
+ <path d="M19 3 34 12v16l-15 9-15-9V12Z" fill="none" stroke="currentColor" opacity=".46"/>
+ <path d="M20 8a11 11 0 1 0 10 16A11 11 0 0 1 20 8Zm6 0 1.7 5.2L33 15l-5.3 1.8L26 22l-1.8-5.2L19 15l5.2-1.8Z" fill="currentColor"/>
+</svg>`
+const panel=`<div class="mcBar">
+ ${moon}<div class="mcTitle"><strong id="mcTitle">露露卡</strong><span id="mcPlace"></span></div>
+ <button data-chat-do="memory" aria-controls="mcJournal" aria-expanded="false">记忆</button>
+ <button data-chat-do="topic">开启新话题</button>
+ <button data-chat-do="close" aria-label="收起聊天" title="收起聊天 · Esc">×</button>
+</div>
+<div id="mcJournal" hidden>
+ <div id="mcArchive"></div>
+ <div class="mcTools">
+  <button data-chat-do="pause"></button>
+  <button data-chat-do="erase">清空记忆</button>
+  <button data-chat-do="back">回到聊天</button>
+ </div>
+</div>
+<div id="mcChat">
+ <div id="mcLog" role="log" aria-live="polite" aria-label="本次对话"></div>
+ <div class="mcStatus"><span id="mcStatus" role="status"></span><button data-chat-do="retry" hidden>重试</button></div>
+ <div class="mcTools">
+  <span>眼前画面</span>
+  <div role="group" aria-label="附带游戏画面">${Object.entries(visionModes).map(([k,v])=>`<button data-chat-mode="${k}">${v}</button>`).join('')}</div>
+  <button data-chat-do="voice" title="系统朗读 · 仅本机离线语音" aria-pressed="false">朗读</button>
+ </div>
+ <div class="mcEdit">
+  <textarea id="mcText" rows="2" placeholder="想和我聊些什么？" aria-label="给露露卡的话" maxlength="1200" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+  <button data-chat-do="send"></button>
+ </div>
+ <div class="mcFoot"><span id="mcPlan"></span><span>Enter 发送　Esc 收起</span></div>
+</div>`
+
+function line(parent,text,tag='p'){
+ const child=document.createElement(tag)
+ child.textContent=text
+ parent.append(child)
+ return child
+}
+function caption(parent,{zh,ja}){
+ line(parent,zh)
+ if(ja)line(parent,ja,'small').lang='ja'
+}
+function localVoice(){
+ const voices=window.speechSynthesis?.getVoices().filter(v=>v.localService===true)||[]
+ return voices.find(v=>/^zh(-|$)/i.test(v.lang))||voices.find(v=>/^ja(-|$)/i.test(v.lang))
+}
+
+export class MoonChat{
+ constructor(walk,{clearInput=()=>{},react=q=>walk.motion?.react(q)}={}){
+   this.walk=walk
+   this.env=walk.env
+   this.clearInput=clearInput
+   this.react=react
+   this.client=new ChatAdapter()
+   this.shot=new FrameRequest()
+   this.mode='auto'
+   const root=this.root=document.createElement('aside')
+   root.id='moonChat'
+   root.hidden=true
+   root.setAttribute('aria-labelledby','mcTitle')
+   root.setAttribute('role','dialog')
+   root.setAttribute('aria-modal','true')
+   const shade=this.shade=document.createElement('div')
+   shade.id='mcCurtain'
+   shade.hidden=true
+   shade.addEventListener('click',e=>{e.stopPropagation();this.close()})
+   this.env.stage.append(shade)
+   root.innerHTML=panel
+   const echo=this.echo=document.createElement('div')
+   echo.id='moonChatEcho'
+   echo.hidden=true
+   this.env.stage.append(root,echo)
+   this.input=this.find('#mcText')
+   this.log=this.find('#mcLog')
+   new ResizeObserver(()=>{
+     if(this.active&&!this.journal)this.log.scrollTop=this.log.scrollHeight
+   }).observe(this.log)
+   root.addEventListener('click',e=>{
+     e.stopPropagation()
+     const button=e.target.closest('button')
+     if(button&&!button.disabled)this.command(button.dataset)
+   })
+   for(const event of ['pointerdown','pointerup','wheel','keyup'])root.addEventListener(event,e=>e.stopPropagation())
+   root.addEventListener('keydown',e=>{
+     e.stopPropagation()
+     if(e.isComposing||e.keyCode===229)return
+     if(e.key==='Tab'){
+       const nodes=[...root.querySelectorAll('button:not(:disabled),textarea')].filter(n=>n.getClientRects().length)
+       const first=nodes[0],last=nodes.at(-1)
+       if(e.target===(e.shiftKey?first:last)){
+         e.preventDefault()
+         const other=e.shiftKey?last:first
+         other.focus()
+       }
+     }
+     if(e.key==='Escape'){
+       e.preventDefault()
+       if(this.journal)this.showMemory(false)
+       else this.close()
+     }else if(e.target===this.input&&e.key==='Enter'&&!e.shiftKey){
+       e.preventDefault()
+       if(!e.repeat)this.send()
+     }
+   })
+   document.addEventListener('keydown',e=>{
+     if(this.active&&e.key==='Escape'&&!e.isComposing&&!e.defaultPrevented){
+       e.preventDefault()
+       e.stopPropagation()
+       this.close()
+     }
+   })
+   this.input.addEventListener('input',()=>this.controls())
+   addEventListener('pagehide',e=>{this.resume=e.persisted&&!!this.visit;this.leave()})
+   addEventListener('pageshow',e=>{if(e.persisted&&this.resume)this.enter()})
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
+ }
+ get active(){return !this.root.hidden}
+ find(s){return this.root.querySelector(s)}
+ button(k){return this.find('[data-chat-do="'+k+'"]')}
+ enter(){
+   if(this.visit)return
+   const id=this.client.newTopic()
+   const visit=this.visit={id,date:dayKey(),state:new WalkContext(),next:0}
+   this.newPage()
+   this.memory=undefined
+   this.resume=false
+   this.loading=exportMemory().then(data=>{if(this.visit===visit)this.memory=data})
+ }
+ leave(){
+   if(!this.visit)return Promise.resolve()
+   this.close()
+   this.hideEcho()
+   this.stopVoice()
+   this.dropLink?.()
+   this.client.finish()
+   const pending=this.flush()
+   this.visit=null
+   this.find('#mcArchive').replaceChildren()
+   this.log.replaceChildren()
+   this.input.value=''
+   this.reply=null
+   this.memory=undefined
+   return pending
+ }
+ flush(note){
+   const v=this.visit
+   if(!v||this.memory?.enabled===false)return Promise.resolve()
+   const text=v.state.summary()
+   if(!note&&(!text||text===v.saved))return v.pending||this.loading
+   v.saved=text
+   const trip=text?{id:v.id,date:v.date,text}:null
+   v.pending=saveMemory({trip,note}).then(data=>{
+     if(this.visit!==v)return
+     this.memory=data
+   })
+   return v.pending
+ }
+ note(text){this.visit?.state.note(text);this.flush()}
+ photo(name){this.visit?.state.photo(name);this.flush()}
+ sample(){
+   const v=this.visit
+   const state=v.state.update(snapshot(this.walk))
+   if(this.active){
+     const where=state.roof||state.place,el=this.find('#mcPlace')
+     if(el.textContent!==where)el.textContent=where
+   }
+   return state
+ }
+ onFrame(){
+   const v=this.visit
+   if(!v)return
+   this.shot.render(this.env.canvas)
+   const now=performance.now()
+   if(now<v.next)return
+   v.next=now+750
+   this.sample()
+   this.flush()
+   if(this.active)this.controls()
+ }
+ toggle(){this.active?this.close():this.open()}
+ open(){
+   if(this.active){this.input.focus();return}
+   this.enter()
+   this.clearInput()
+   this.hideEcho()
+   this.shade.hidden=this.root.hidden=false
+   this.env.stage.dataset.chat='open'
+   this.sample()
+   this.showMemory(false)
+   this.connect()
+   // Keep online play independent of optional personal chat. No probe,
+   // network address or authorization dialog on the title or during entry.
+   if(!this.client.url&&!this.linkRequested&&location.protocol==='https:'){
+     this.linkRequested=true
+     import('./link.js').then(({offerLink})=>offerLink(this)).catch(()=>{
+       this.linkRequested=false
+       if(this.active)this.status('私人聊天暂时无法使用，可收起聊天继续游玩。')
+     })
+   }
+ }
+ close(){
+   if(!this.active)return
+   const echo=!this.pending&&!this.journal&&this.reply&&Date.now()-this.reply.at<15000
+   this.cancel()
+   this.client.cancel()
+   this.check=null
+   this.journal=false
+   // Chromium can dispatch the next key to the hidden textarea before
+   // the next paint (Esc followed immediately by N or a movement key).
+   if(this.root.contains(document.activeElement))document.activeElement.blur()
+   this.shade.hidden=this.root.hidden=true
+   delete this.env.stage.dataset.chat
+   this.clearInput()
+   this.stopVoice()
+   if(echo){
+     this.echo.replaceChildren()
+     caption(this.echo,this.reply)
+     this.echo.hidden=false
+     this.echoTimer=setTimeout(()=>this.hideEcho(),5000)
+     this.reply=null
+   }
+ }
+ hideEcho(){clearTimeout(this.echoTimer);this.echo.hidden=true;this.echo.replaceChildren()}
+ newPage(){
+   this.reply=null
+   this.hideEcho()
+   this.log.replaceChildren()
+   this.input.value=''
+   this.greeting=this.row('intro')
+   line(this.greeting,'聊聊刚才的风景吧。','strong')
+   line(this.greeting,this.client.url&&!this.dropLink?
+     '发送时，本机服务会收到你的文字和游戏状态。首条会带上已启用的记忆，模型可能联网。':
+     '游玩无需登录。连接自己的电脑后，发送时会附上游戏状态，首条会带上已启用的记忆，并使用那台电脑的模型额度。')
+   line(this.greeting,'自动模式在问到景物、刚登上屋顶或拍到风物时，附一张当前游戏画面。切到「仅文字」可关闭。')
+ }
+ async connect(){
+   const check=this.check={}
+   this.health=null
+   this.status(this.dropLink?'正在确认私人连接…':this.client.url?'正在查看本机服务…':'聊天为可选功能。')
+   this.controls()
+   const result=await this.client.health()
+   if(this.check!==check||!this.active)return
+   this.health=result
+   this.check=null
+   this.status(result.available?(result.vision?'':'当前服务只支持文字。'):result.reason)
+   this.controls()
+ }
+ row(kind){
+   const el=line(this.log,'','div')
+   el.className='mcEntry '+kind
+   return el
+ }
+ status(text){
+   this.find('#mcStatus').textContent=text
+   this.button('retry').hidden=!!(this.health?.available||this.health?.static||this.check)
+ }
+ get image(){
+   return this.health?.vision&&wantsVision(this.mode,this.input.value,this.visit?.state.recentUntil>Date.now())
+ }
+ controls(){
+   const busy=!!this.pending,ok=this.health?.available
+   const send=this.button('send')
+   send.disabled=!busy&&(!ok||!this.input.value.trim())
+   send.textContent=busy?'取消':'发送'
+   this.input.readOnly=busy
+   this.button('memory').disabled=busy
+   this.button('voice').disabled=!ok||busy
+   for(const b of this.root.querySelectorAll('[data-chat-mode]')){
+     b.disabled=busy||!this.health?.vision
+     b.setAttribute('aria-pressed',b.dataset.chatMode===(this.health?.vision?this.mode:'text'))
+   }
+   const plan=this.find('#mcPlan')
+   const text=busy?'露露卡正在想…':!ok?(this.client.url?'等待聊天服务':'未连接 · 游玩不受影响'):this.image?'下条将附游戏画面':'下条不附画面'
+   if(plan.textContent!==text)plan.textContent=text
+   this.root.classList.toggle('mcImage',!!this.image)
+ }
+ cancel(){
+   const task=this.pending
+   if(!task)return
+   this.pending=null
+   this.shot.cancel()
+   this.client.cancel()
+   task.row.remove()
+   task.thinking.remove()
+   this.react(null)
+   this.status('已停止等待，原话仍在输入框。')
+   this.controls()
+ }
+ async send(){
+   const message=this.input.value.trim()
+   if(!this.active||this.journal||this.pending||!message||!this.health?.available)return
+   // Freeze the choice displayed before pressing send. An unseen change of
+   // scenery during the request must not attach a picture retroactively.
+   const include=this.root.classList.contains('mcImage')
+   const context=this.sample()
+   const task=this.pending={row:this.row('user'),thinking:this.row('thinking')}
+   line(task.row,message)
+   line(task.thinking,'•••')
+   this.stopVoice()
+   this.react({emotion:'think',pose:'keep'})
+   this.status('')
+   this.controls()
+   this.log.scrollTop=this.log.scrollHeight
+   try{
+     const image=include?await this.shot.take():''
+     if(this.pending!==task)return
+     const v=this.visit
+     let memory
+     if(!this.client.turn){
+       // Another tab may just have cleared or paused memory.
+       await (v.pending||this.loading)
+       if(this.pending!==task)return
+       const data=await exportMemory()
+       if(this.pending!==task)return
+       this.memory=data
+       memory=compactMemory(data,v.id)
+     }
+     if(include&&!image)this.status('画面暂时不可用，这次只发文字。')
+     line(task.row,image?'已附游戏画面':'未附画面','small')
+     this.log.scrollTop=this.log.scrollHeight
+     v.state.recentUntil=0
+     const result=await this.client.send({message,context,image,memory})
+     if(this.pending!==task)return
+     this.pending=null
+     this.input.value=''
+     this.greeting.remove()
+     task.thinking.remove()
+     this.reply={at:Date.now(),zh:result.zh,ja:result.ja}
+     caption(this.row('reply'),this.reply)
+     this.log.scrollTop=this.log.scrollHeight
+     this.flush(result.memory_note)
+     this.controls()
+     this.react({emotion:result.emotion,pose:result.pose})
+     this.speak(this.reply)
+     this.input.focus()
+   }catch(e){
+     if(this.pending!==task)return
+     this.cancel()
+     if(e.code==='service')this.health={available:false}
+     this.status(e.message)
+     this.controls()
+   }
+ }
+ command({chatDo:k,chatMode:mode}){
+   if(mode){this.mode=mode;this.controls();this.input.focus();return}
+   if(k==='send')return this.pending?this.cancel():this.send()
+   if(k==='close')return this.close()
+   if(k==='retry')return this.connect()
+   if(k==='voice'){
+     const active=!!this.voice
+     this.stopVoice()
+     this.voice=active?null:localVoice()
+     this.button('voice').setAttribute('aria-pressed',!!this.voice)
+     this.status(active?'':this.voice?'已开启本机系统朗读 · '+this.voice.lang:'此设备没有可用的本机中日语音，继续显示文字。')
+   }
+   if(k==='topic'){
+     this.cancel()
+     this.stopVoice()
+     this.react(null)
+     this.client.finish()
+     this.client.newTopic()
+     this.newPage()
+     this.showMemory(false)
+     this.connect()
+   }
+   if(k==='back'||k==='memory')this.showMemory(k==='memory'&&!this.journal)
+   if(k==='erase'||k==='pause')this.editMemory(k)
+ }
+ stopVoice(){
+   if(this.speaking)window.speechSynthesis?.cancel()
+   this.speaking=null
+ }
+ speak(reply){
+   if(!this.voice?.localService)return
+   const text=/^ja(-|$)/i.test(this.voice.lang)?reply.ja:reply.zh
+   if(!text)return
+   const speech=this.speaking=new SpeechSynthesisUtterance(text)
+   speech.voice=this.voice
+   speech.lang=this.voice.lang
+   speech.onend=speech.onerror=()=>{if(this.speaking===speech)this.speaking=null}
+   window.speechSynthesis.speak(speech)
+ }
+ async showMemory(show){
+   this.journal=show
+   if(!show)this.find('#mcArchive').replaceChildren()
+   this.find('#mcChat').hidden=show
+   this.find('#mcJournal').hidden=!show
+   this.button('memory').setAttribute('aria-expanded',show)
+   this.eraseArmed=false
+   if(!show){
+     this.controls()
+     this.log.scrollTop=this.log.scrollHeight
+     this.input.focus()
+     return
+   }
+   this.showJournal()
+   const visit=this.visit
+   await this.flush()
+   const data=await exportMemory()
+   if(this.visit!==visit||!this.journal||this.editing)return
+   this.memory=data
+   this.showJournal()
+ }
+ showJournal(){
+   const data=this.memory,body=this.find('#mcArchive')
+   body.replaceChildren()
+   const erase=this.button('erase'),pause=this.button('pause')
+   pause.disabled=erase.disabled=!data
+   erase.textContent=this.eraseArmed?'确认清空':'清空记忆'
+   pause.textContent=data?.enabled?'暂停记忆':'开启记忆'
+   if(!data){
+     line(body,data===undefined?'正在翻阅游记…':'浏览器存储不可用，本次不保留记忆。')
+     return
+   }
+   line(body,this.eraseArmed?'这会删除所有游记和事实，暂停记忆，并开启新话题。':
+     data.enabled?'仅保留出游摘要与短事实。新话题首条会附上精选事实和最近五次游记。':
+     '已暂停记录。开启新话题后，不会附带以前的记忆。','p')
+   line(body,'记得的小事 · '+data.facts.length,'strong')
+   if(!data.facts.length)line(body,'还没有留下小事。','small')
+   for(const fact of data.facts.slice().reverse())line(body,fact)
+   line(body,'月读游记 · '+data.trips.length,'strong')
+   for(const {id,date,text} of data.trips.slice(-6).reverse()){
+     line(body,id===this.visit.id?date+' · 本次出游':date,'small')
+     line(body,text)
+   }
+   body.scrollTop=0
+ }
+ async editMemory(k){
+   if(!this.memory||this.editing)return
+   if(k==='erase'&&!this.eraseArmed){
+     this.eraseArmed=true
+     this.showJournal()
+     return
+   }
+   const v=this.visit
+   this.editing=true
+   const data=k==='erase'?await clearMemory():await changeMemory(!this.memory.enabled)
+   this.editing=false
+   if(this.visit!==v)return
+   this.memory=data
+   this.eraseArmed=false
+   if(data){
+     v.state=new WalkContext()
+     v.saved=''
+     this.sample()
+     if(k==='erase'){this.client.finish();this.client.newTopic();this.newPage()}
+   }
+   this.showJournal()
+ }
+}

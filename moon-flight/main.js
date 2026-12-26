@@ -36,7 +36,8 @@ export async function start(stage,progress){
  if(free&&params.get('flight')==='1'&&params.get('walk')!=='1')returnFromTour(pilot,true)
  stage.dataset.flight=free?'free':'challenge'
  const trip=excursion({stage,sky,pilot,canvas,sound,toggleSound:()=>command('sound'),
-   free:()=>free,setFree:()=>switchMode(true),
+   free:()=>free,setFree:()=>switchMode(true),clearAir:()=>{keys.clear();ui.reset();response.clear()},
+   airHint:(...args)=>ui.say(...args),
    flyFrom:w=>!free||pilot.takeoff(w),
    useAir:({spot,choice,name})=>{
      pilot.event={spot,from:pilot.p.slice(),yaw:pilot.yaw,age:0,count:choice,choice,noteIndex:0}
@@ -48,7 +49,7 @@ export async function start(stage,progress){
      if(race.done&&!movie)plan()
    }
  })
- const ui=airControls({stage,canvas,pilot,sound,active:()=>free&&!trip.active&&!modal.open,
+ const ui=airControls({stage,canvas,pilot,sound,sky,active:()=>free&&!trip.active&&!trip.chat.active&&!modal.open,
    dispatch:(name,x,y)=>{
      if(name==='tap'){
        if(trip.adventures.active)return
@@ -228,6 +229,7 @@ export async function start(stage,progress){
    }
    if(free){
      if(key==='greet'){
+       if(pilot.motion.active){pilot.motion.gesture('wave');return}
        if(grip==='staff')ui.say('按 T 暂时收起手持，再和她打招呼')
        else if(pilot.action||pilot.speed>1.5)ui.say('先按 Esc 悬停，再按 G 打招呼')
        else response.play(pilot.time)
@@ -242,7 +244,7 @@ export async function start(stage,progress){
        if(new URLSearchParams(location.search).get('walk')==='1'&&trip.direct){
          trip.enter(0);return
        }
-       if(pilot.land())ui.say('正在就近落地',1)
+       if(pilot.land())ui.say(pilot.landing.roof?'落向'+pilot.landing.roof.name+' · 小步移动 / B 离顶':'正在就近落地',1.85)
        else ui.say('下方没有通畅步道，移向岸边或按 R 回参道',3.4)
        return
      }
@@ -361,7 +363,7 @@ export async function start(stage,progress){
  function wake(){sound.unlock()}
  document.addEventListener('pointerdown',wake,{capture:true,passive:true})
  stage.addEventListener('click',e=>{
-   if(trip.active||e.target.closest('#moonTools,#airHud,#outfitPanel'))return
+   if(trip.active||trip.chat.active||e.target.closest('#moonTools,#airHud,#outfitPanel,#moonChat,#mcCurtain'))return
    const b=e.target.closest('button')
    if(!b||b.disabled)return
    if(e.detail>0)b.blur()
@@ -445,7 +447,7 @@ export async function start(stage,progress){
  const shortcuts={b:'walk',p:'photo',' ':'launch',c:'link',r:'replay',g:'greet',h:'help',m:'sound',v:'overview',f:'home',z:'undo',Escape:'stop',Tab:'targets'}
  function type(e){
    const k=e.key.length===1?e.key.toLowerCase():e.key
-   if(free||trip.active||e.ctrlKey||e.metaKey||e.altKey||modal.open)return
+   if(free||trip.active||trip.chat.active||e.ctrlKey||e.metaKey||e.altKey||modal.open)return
    if((e.target.nodeName==='BUTTON'||e.target.nodeName==='A')&&(k===' '||k==='Enter'))return
    if(e.target.nodeName==='INPUT'&&k.startsWith('Arrow'))return
    if(k==='Tab'&&e.shiftKey)return

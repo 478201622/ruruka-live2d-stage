@@ -24,13 +24,13 @@ export function maskMatrix(model,pose,skin){
 
 // Advance only with the actor's clock. Mirrors, frozen photos and all
 // exposure samples share the wrist and its fitted fist, even as water moves.
-export function carryFan(frame,closet,busy){
+export function carryFan(frame,closet,busy,held=null){
  const {hero:h,walk,photo}=frame
- if(busy||!walk||walk.audition||frame.trial||photo?.landscape||
-    closet.grip!=='free'||!h.gait||h.flight||h.gait.landing||h.gait.action?.weight)return null
- const {time:t=0,phase=0,turn=0,armMotion}=h.gait
- const {amount=0,run=0}=armMotion||h.gait
- const key=visitorPose(h,closet.id,'free')
+ if(busy||walk?.audition||frame.trial||photo?.landscape||closet.grip!=='free'||
+    !held&&(!walk||!h.gait||h.flight||h.gait.landing||h.gait.action?.weight))return null
+ const {time:t=h.poseTime||0,phase=0,turn=0,armMotion}=h.gait||{}
+ const {amount=0,run=0}=armMotion||h.gait||{}
+ const key=held||visitorPose(h,closet.id,'free')
  const step=-cos(TAU*phase-.08+.52*run),walkWeight=smooth(amount)
  // The elbow lifts on the approach. A softer return of the wrist pauses
  // for a moment before the next pair of strokes.

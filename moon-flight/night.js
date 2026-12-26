@@ -1,5 +1,6 @@
 // Isolated night-walk prototype. Reuse the game's ground, scene and shutter.
 // Only a confirmed print goes into the normal local photo album.
+import {readFairSky,weatherAt} from './atmosphere/weather.js'
 import {loadSky,project} from './sky.js'
 import {moonSeal} from './tarot-art.js'
 import {Stroll} from './grounds.js'
@@ -57,6 +58,11 @@ export async function start(stage,progress){
  stage.innerHTML=panel
  const canvas=el('world'),night=el('night'),photos=album(),book=el('keepsakes')
  const [sky,saved]=await Promise.all([loadSky(canvas,progress),photos.all()])
+ const {world}=sky
+ const preference=readFairSky()
+ let weather=weatherAt(world.data.purse.weather,Date.now(),preference),forecastCheck=0
+ sky.setWeather(weather)
+ sky.setSeason(world.data.purse.season)
  const trip=new Stroll(sky),pages=booklet(saved.items),sound=chimes(initialSound(),false)
  const slider=el('instant'),main=el('advance'),marker=el('lantern'),cue=el('cue')
  const quality=el('wishQuality'),prefs=readSettings()
@@ -202,6 +208,7 @@ export async function start(stage,progress){
    try{
      await frames()
      exposure=await develop(lens.snap(prefs.photo),target.name,scene.title)
+     exposure.weather=weather
      previewURL=URL.createObjectURL(exposure.photo)
      const print=el('print')
      print.querySelector('img').src=previewURL
@@ -218,7 +225,15 @@ export async function start(stage,progress){
    const entry={...exposure,series,spot:target.id,roll:pages[0]?.roll||exposure.id,again:!!scene.again}
    const saved=await photos.add(entry)
    if(!saved)entry.temporary=true
-   else window.dispatchEvent(new CustomEvent('moon:clear',{detail:{mode:'night',id:entry.spot,title:scene.title,stars:1}}))
+   else{
+     // The album is authoritative. Retaking or leaving a proof never marks a sighting.
+     const w=world.data.purse.weather
+     if(!w.seen.includes(entry.weather)){
+       try{await world.commit({type:'purse',op:'weather',id:'observe',observed:entry.weather,at:Date.now(),until:w.until})}
+       catch{set('messageLine','照片已保存，天象记录暂未更新。')}
+     }
+     window.dispatchEvent(new CustomEvent('moon:clear',{detail:{mode:'night',id:entry.spot,title:scene.title,stars:1}}))
+   }
    pages[index]=entry
    discard()
    sound.play(index===scenes.length-1?'finish':'ready')
@@ -268,6 +283,11 @@ export async function start(stage,progress){
    if(lens){
      if(phase()==='pick')sky.render(lens.frame(),lens.time)
      return
+   }
+   if(trip.time>=forecastCheck){
+     forecastCheck=trip.time+1
+     const now=weatherAt(world.data.purse.weather,Date.now(),preference)
+     if(now!==weather)sky.setWeather(weather=now)
    }
    const report=trip.tick(dt)
    if(phase()==='walk'){

@@ -1,5 +1,6 @@
 import {angle,clamp,clear,coords,dist,flat,tilt} from './sim.js'
 import {groundPivot} from './gait.js'
+import {rooftops} from './rooftops.js'
 import {freeCell} from './grounds.js'
 import {bindStrokes} from './revel/strokes.js'
 import {skills,skillFor} from './arcana.js'
@@ -50,9 +51,14 @@ export function cityTools(env,walk,blocked){
  const {stage,root,pilot,sky,sound}=env,{town}=sky,city=town.paths
  const dock=document.createElement('aside')
  dock.id='cityDock';dock.hidden=true
- dock.innerHTML='<div class="cityRow"><button type="button" data-city="programme" title="查看附近和全城演出 [N]">'+symbol+'巡演表 <kbd>N</kbd></button></div>'+
+ dock.innerHTML='<div class="cityRow"><button type="button" data-city="programme" title="查看全城演出与屋顶观景位 [N]">'+symbol+'巡演表 <kbd>N</kbd></button></div>'+
    '<button type="button" id="cityJoin" data-city="join" hidden><span></span><b></b><kbd>V</kbd><small hidden></small></button>'
  stage.append(dock)
+ const chat=document.createElement('button')
+ chat.type='button';chat.id='openChat';chat.dataset.city='chat'
+ chat.title='和露露卡聊天 [/]';chat.setAttribute('aria-controls','moonChat')
+ chat.innerHTML='聊天 <kbd>/</kbd>'
+ dock.firstChild.append(chat)
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')
  const note=document.createElement('button')
@@ -62,6 +68,8 @@ export function cityTools(env,walk,blocked){
    !sky.seating.active&&!sky.skyDraw.active&&!document.hidden
  const visible=()=>allowed()&&(env.inAir()||walk.tea.words.hidden)&&
    (!walk.adventures?.active||walk.adventures.mode==='play')
+ const canChat=()=>!!walk.chat&&!walk.adventures?.active&&(env.inAir()||stage.dataset.moon==='walk')&&
+   !pilot.landing&&!pilot.ascent&&!stage.dataset.chiming&&visible()
  const spray=sprayControls(env,dock,visible)
  const cast=document.createElement('button')
  cast.type='button';cast.dataset.city='cast';cast.hidden=true
@@ -98,6 +106,7 @@ export function cityTools(env,walk,blocked){
  function update(){
    dock.hidden=!visible()
    if(dock.hidden){spray.reset();sight.reset();resetStroke();return}
+   chat.hidden=!canChat()
    spray.update();spell();sight.update()
    const s=walk.adventures?.active?null:town.current
    const friend=walk.adventures?.active||walk.trip.destination||sky.water.active?null:walk.tea.street.follow()
@@ -143,11 +152,21 @@ export function cityTools(env,walk,blocked){
  function programme(tab='shows'){
    if(!town.active)return
    const {street}=town
-   const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots],people:['街巷旅人',corners]}
+   const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots],people:['街巷旅人',corners],roofs:['屋顶',rooftops]}
    if(!Object.hasOwn(sections,tab))tab='shows'
    const encore=!!walk.adventures?.record?.done.koi
    const p=who(),list=tab==='people'?[]:sections[tab][1].slice().sort((a,b)=>dist(a.p,p)-dist(b.p,p))
    const tabs=Object.entries(sections).map(([id,[name,items]])=>'<button data-city="tab/'+id+'" aria-pressed="'+(tab===id)+'">'+name+' '+(items.length+Number(!!encore&&id==='shows'))+'</button>').join('')
+   if(tab==='roofs'){
+     walk.hideTray();walk.tea.dismiss()
+     root.hidden=false
+     const cards=list.map(s=>'<button type="button" data-city="roof/'+s.id+'">'+
+       '<img alt="" width="512" height="288" src="fair/views/roof-'+s.id+'.jpg">'+
+       '<small>'+km(dist(s.p,p))+'</small><strong>'+s.name+'</strong><span>飞到上空　›</span></button>').join('')
+     return env.page('programme',heading('屋顶观景','close','N 收起')+
+       '<nav class="cityTabs">'+tabs+'</nav><p class="cityIntro roofGuide">选一处飞到檐边上空。按 <b>B</b> 落稳，按 <b>E</b> 悬腿坐。<b>P</b> 摄影，<b>/</b> 聊天。</p>'+
+       '<div class="roofCards">'+cards+'</div>')
+   }
    const opener=encore&&tab==='shows'?'<button type="button" data-trip="encore/koi" style="--glow:#a6e3ff"><i>花</i><span><small>海上舞殿 · 邀约返场</small><strong>星糖汽水蓝开场</strong><em>点播烟花 · P 合影</em></span><b>›</b></button>':''
    const rows=list.map(s=>{
      const art=s.act?'<img loading="lazy" src="revel/bill/'+s.id+'.webp" alt="">':'<i>'+(s.route?.glyph||s.name[0])+'</i>'
@@ -205,6 +224,18 @@ export function cityTools(env,walk,blocked){
    sound.unlock()
    if(sky.seating.active&&['kit','water','switch','tool','use','cast'].includes(cmd))return env.say('按 E 起身后再使用道具。')
    if(['kit','water','switch','tool','use'].includes(cmd))spray.run(cmd,arg)
+   if(cmd==='chat'&&canChat())walk.chat.open()
+   if(cmd==='roof'){
+     const site=rooftops.find(s=>s.id===arg)
+     if(!site||walk.adventures?.active)return
+     // The chosen viewpoint starts three metres above the measured roof.
+     // B still checks support, headroom and the complete collision path.
+     const [x,y,z]=site.p
+     env.launch([x,y,z+3],site.yaw,12)
+     pilot.orbit(145,0)
+     env.airHint(site.name+' · 按 B 落到檐边，再按 E 坐下',5)
+     return
+   }
    if(cmd==='cast')fire()
    if(cmd==='extras'){root.hidden=false;walk.tea.run('bag/gear')}
    if(cmd==='join')answer()
@@ -225,6 +256,11 @@ export function cityTools(env,walk,blocked){
  addEventListener('keydown',e=>{
    if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target.closest('select,input,textarea,[contenteditable]'))return
    const k=e.key.toLowerCase()
+   if((k==='/'||e.code==='Slash')&&canChat()){
+     e.stopImmediatePropagation();e.preventDefault()
+     if(!e.repeat)run('chat')
+     return
+   }
    if(k==='n'&&dialog.open&&dialog.dataset.tab==='programme'){
      e.stopImmediatePropagation();e.preventDefault()
      if(!e.repeat)env.close()

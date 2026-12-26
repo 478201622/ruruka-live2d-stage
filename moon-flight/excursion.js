@@ -1,5 +1,6 @@
 import {roamingSpeech} from './roam-voice.js'
 import {cityTools} from './city-tools.js'
+import {MoonChat} from './ai/chat-ui.js'
 import {el} from './hud.js'
 import {mount,heading} from './nightui.js'
 import {Vignettes} from './social/vignettes-ui.js'
@@ -17,12 +18,14 @@ const moves=['w','s','a','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Shi
 const walkKeys={Escape:'back',x:'skyDraw',b:'back',p:'photo',f:'face',e:'act',c:'talk',i:'bag',m:'book',g:'greet',h:'help',l:'album'}
 const photoKeys={Escape:'back',x:'skyDraw',p:'back',d:'scene',r:'record',o:'spin',h:'minimal',g:'grid',l:'album',' ':'shoot','+':'in','=':'in','-':'out'}
 const code=e=>e.key.length===1?e.key.toLowerCase():e.key
-export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir}){
+export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir,clearAir,airHint}){
  const root=mount(stage),dialog=el('nightPage'),toast=el('moonToast')
  const keys=new Set(),points=new Map()
  let walking=false,timer=null,stick=null,folioKey=null
+ let launchAfterRise=false
  let direct=new URLSearchParams(location.search).get('walk')==='1'
- const env={stage,root,pilot,canvas,sound,toggleSound,sky,say,page,close,useAir,
+ const env={stage,root,pilot,canvas,sound,toggleSound,sky,say,page,close,useAir,airHint,
+   flightPhoto:()=>!!camera.view?.base.free,
    inAir:()=>!!free?.()&&!walking&&!camera.view,enterWalk:()=>{close();enter(0)}}
  const camera=new Camera(env),walk=new Outing(env)
  const trail=new ChimeRun(walk)
@@ -39,7 +42,12 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    pilot.place(p,yaw);pilot.pitch=pitch
    resume()
  }
- const tools=cityTools(env,walk,()=>dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
+ const chat=walk.chat=new MoonChat(walk,{clearInput:()=>{
+   clear();clearAir();walk.hideTray();sky.water.release();sky.town.hush();say()
+   if(walking)walk.trip.stop(true)
+   else pilot.stop()
+ }})
+ const tools=cityTools(env,walk,()=>chat.active||dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
  env.tools=tools
  walk.vignettes=new Vignettes(walk,sky.town.vignetteSites,encounterActions(walk,camera,back))
  env.returnToFoot=(p,yaw)=>{
@@ -79,6 +87,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(!walking&&!camera.view)root.hidden=true
  }
  function page(name,content){
+   chat.close()
    sky.skyDraw.close()
    walk.pond.disposePanel()
    camera.clear();clear();say();sky.town.hush();sky.water.release()
@@ -90,6 +99,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    dialog.scrollTop=0
  }
  function mode(name,keepMovement=false){
+   chat.close()
    // The viewfinder freezes the walk. Remember only movement keys that
    // were held on entry. Key-up, blur and dialogs still release them.
    if(keepMovement)releasePointers()
@@ -134,6 +144,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      if(walking){mode('walk',true);walk.show();return}
    }else if(!el('gestures').hidden){walk.hideTray();return}
    else if(walking){
+     if(walk.motion.holding){
+       walk.motion.release();launchAfterRise=true
+       return
+     }
      if(flyFrom&&!flyFrom(walk.trip)){say('上方空间不足，走到稍开阔的地方再起飞');return}
      walk.trip.stop()
    }
@@ -159,7 +173,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }
    if(sky.skyDraw.drawing&&!['back','close'].includes(key))return
    if(key==='playRecord')return playRecord()
-   if(key==='back'||key==='close')return back()
+   if(key==='back'||key==='close'){
+     if(walking&&!camera.view&&walk.trip.roof)walk.hideTray()
+     return back()
+   }
    if(key==='album'&&camera.recording)return say('先停止录像，再打开相册。')
    if(['album','print','remove','erase','save'].includes(key))return camera.gallery(key,arg)
    if(camera.view)camera.opt(key,arg)
@@ -180,6 +197,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(e.clientX<rect.left||e.clientY<rect.top||e.clientX>rect.right||e.clientY>rect.bottom)close()
  })
  function keyboard(e){
+   if(chat.active)return
    if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
    const k=code(e)
    if(k==='r'&&e.shiftKey&&(walking||free?.())&&!dialog.open&&!walk.tea.editing&&
@@ -210,6 +228,11 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(e.target.nodeName==='SELECT'&&!['Escape','h','p','l','g'].includes(k)||
       e.target.nodeName==='INPUT'&&k.startsWith('Arrow')||
       e.target.nodeName==='BUTTON'&&(k===' '||k==='Enter'))return
+   if(walking&&!camera.view&&k===' '&&walk.motion.active){
+     e.preventDefault();e.stopImmediatePropagation()
+     if(!e.repeat){walk.motion.release();walk.hideTray()}
+     return
+   }
    const action=(camera.view?photoKeys:walkKeys)[k]
    if(!action&&(camera.view||!moves.includes(k)))return
    e.preventDefault();e.stopImmediatePropagation()
@@ -245,7 +268,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    stick=null;wheel.firstElementChild.style.transform=''
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(type,letGo)
- const blocked=()=>!active()||dialog.open||camera.busy
+ const blocked=()=>chat.active||!active()||dialog.open||camera.busy
  function zoom(k){
    if(camera.view){camera.view.dolly(k);camera.update()}
    else if(adventures.active)adventures.orbitBy(0,0,k)
@@ -298,6 +321,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    const side=stick?.side??(down('d','ArrowRight')-down('a','ArrowLeft'))
    const forward=stick?.forward??(down('w','ArrowUp')-down('s','ArrowDown'))
    walk.tick(dt,{side,forward,sprint:stick?.sprint||keys.has('Shift')})
+   if(launchAfterRise&&!walk.motion.holding){launchAfterRise=false;back()}
  }
  function panel(name,playCard){
    root.hidden=false
@@ -309,16 +333,23 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      page('help',heading('自由飞行')+'<div class="visitText">'+
        '<p><b>W A S D</b> 移动，按住 <b>Shift</b> 加速。空格或 E 上升，Q 或 Ctrl 下降。拖动转向，滚轮调整距离。手机用左侧摇杆，拖到外圈加速。</p>'+
        '<p>点下方六张飞行卡或按 <b>1 – 6</b>，随时换牌或重复使用。按 <b>L</b> 翻看牌面和飞行轨迹。弦月可按 X 改方向，<b>Esc</b> 打断动作并悬停。</p>'+
-       '<p><b>B</b> 落地漫步，再按一次从脚下起飞。下方是屋顶或水面时，移向步道或按 <b>R</b> 回表参道。</p>'+
+       '<p>按 <b>N → 屋顶</b> 选观景位，或自己飞到平顶和缓坡上方。<b>B</b> 落下，<b>E</b> 面向檐边坐下。移动或空格起身，再按 <b>B</b> 起飞。</p>'+
        '<p><b>J</b> 打开造型，<b>Y</b> 换装，<b>T</b> 收起或取出手持。<b>P</b> 摄影，<b>G</b> 打招呼，<b>I</b> 物品栏。</p>'+
        '<p>日常装起飞会展开纸飞机。黑杖施放星雨，白杖施放星耀。轻点 <b>K</b> 快放，按住 <b>K</b> 或鼠标右键瞄准，松开施放，<b>Esc</b> 取消。也能把技能图标拖向目标。</p>'+
        '<p>按 <b>P</b> 摄影。<b>D</b> 切换静帧和环境动态，<b>O</b> 环绕，空格拍照，<b>R</b> 录制取景画面。<b>Shift + R</b> 直接录制游玩过程，再按一次停止。在摄影中按 <b>L</b> 打开相册。</p>'+
        '<p><b>U</b> 拿出或收起水枪，<b>Z</b> 换枪。按住 <b>K</b> 向准星喷水，也可以按住鼠标右键对准目标。按 <b>O</b> 使用配件，物品栏里可以换枪、换配件。</p>'+
        '<p>按 <b>F2</b> 或点「台词」切换随行配音、仅字幕和关闭。飞一段再悬停，或换件装备听听她怎么说。</p>'+
-       '<p>巡演就在城里。靠近演员按 <b>V</b> 回应，按 <b>N</b> 查看全城节目或选点前往。</p>'+
+       '<p>按 <b>V</b> 回应近处的演员，按 <b>N</b> 查看全城节目。点「动作」可空中侧坐。按 <b>/</b> 和露露卡聊天，发送前可选「仅文字」。</p>'+
        '<p>要点亮飞星灯，请进入「航线挑战」。自由飞行保留你的挑战进度。</p></div>')
    }else walk.tea.run(name)
  }
- function capture(){if(!camera.view&&camera.recording)camera.sampleRecording()}
- return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,market:walk.market,range:walk.range,get direct(){return direct},get active(){return active()}}
+ function capture(){
+   if(!camera.view&&camera.recording)camera.sampleRecording()
+   // Must run synchronously after sky.render(), before the WebGL buffer is cleared.
+   if((walking||env.inAir())&&!dialog.open&&!camera.view&&!camera.busy){
+     chat.enter()
+     chat.onFrame()
+   }
+ }
+ return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,chat,market:walk.market,range:walk.range,get motion(){return walk.motion},get direct(){return direct},get active(){return active()}}
 }

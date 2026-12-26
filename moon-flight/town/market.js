@@ -2,7 +2,7 @@ import {flat,blend,wrap,smooth,mix,dist} from '../sim.js'
 import {marketSites,marketHit,marketCamera,marketSamples} from '../stalls/registry.js'
 import {dailySign,dayKey,signCost,CAPSULE_COST} from '../stalls/omikuji.js'
 import {meal} from '../fair/tray.js'
-import {weatherAt} from '../atmosphere/weather.js'
+import {weatherAt,readFairSky,saveFairSky} from '../atmosphere/weather.js'
 import {byId,canUse,dyes} from '../trinkets/catalog.js'
 import {SnackCounter} from './snack-counter.js'
 import {lotPanel,revealHand} from './lot-view.js'
@@ -42,6 +42,18 @@ export class StreetMarket{
    rememberNight(this.tea.world)
    bindMarket(this)
  }
+ // Keep the calendar in sync after either of the two in-town season menus.
+ // A newly called tide gets its normal expiry instead of a permanent lock.
+ afterWorldChange(event){
+   if(event.type==='purse'){
+     if(event.op==='tide')saveFairSky(null)
+     if(event.op==='season'&&this.preference)saveFairSky({...this.preference,season:this.data.season})
+   }else if(event.type==='undo'&&Object.hasOwn(event,'fairSky'))saveFairSky(event.fairSky)
+   else if(event.type==='undo'&&this.preference){
+     saveFairSky(this.data.weather.lock?null:{...this.preference,season:this.data.season})
+   }else if(event.type==='reset'||event.type==='import')saveFairSky(event.fairSky||null)
+   this.sync()
+ }
  get active(){return !!this.key}
  get data(){return this.tea.world.data.purse}
  get site(){return this.sites[this.key]}
@@ -49,7 +61,11 @@ export class StreetMarket{
  sync(){
    const p=this.data
    this.day=dayKey()
-   const weather=weatherAt(p.weather)
+   this.preference=readFairSky()
+   const weather=weatherAt(p.weather,Date.now(),this.preference)
+   this.fixedSky=this.preference&&this.preference.mode!=='auto'
+   this.sky.setWeather?.(weather)
+   this.sky.setSeason?.(p.season)
    if(weather!==this.weather)this.weatherHidden=false
    else if(weather==='fox_rain'&&this.applied?.hand&&!p.hand||
            weather==='tears'&&this.applied?.aura&&!p.aura)this.weatherHidden=true
@@ -87,8 +103,6 @@ export class StreetMarket{
    if(air&&!this.wasAir&&wardrobe.id==='daily')town.sightPulse?.({key:'crane_chase',p})
    this.wasAir=air
    this.dress()
-   this.sky.setWeather?.(this.weather)
-   this.sky.setSeason?.(this.data.season)
    town.setSights({form:wardrobe.id,held:!water.active&&wardrobe.grip==='free'&&!wardrobe.showing(this.data.hand)?this.data.food.held?.id||'':'',
      fortune:this.sign,weather:this.weather||'clear',season:this.data.season,hasGuest:this.hasGuest,p,air})
    this.out.field?.track(p,air)
@@ -207,7 +221,7 @@ export class StreetMarket{
    if(this.time>=(this.midnightCheck||0)){
      this.midnightCheck=this.time+1
      const nextDay=this.day!==dayKey()
-     if(nextDay||this.weather!==weatherAt(this.data.weather)){
+     if(nextDay||this.weather!==weatherAt(this.data.weather,Date.now(),this.preference)){
        this.sync()
        const renew=nextDay&&this.key==='fortune'&&!this.sign
        if(renew)this.phase='ready'

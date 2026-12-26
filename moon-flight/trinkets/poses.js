@@ -149,22 +149,22 @@ function release(hold,goal,t){
  parts.cape=parts.cape.map((v,i)=>mix(v,goal.cape[i],w))
  hold.recital={...k,...parts}
 }
-export function carryObject(f,closet,prizes,bite,busy=false,bagAfter=null){
+export function carryObject(f,closet,prizes,bite,busy=false,bagAfter=null,held=null){
  const {hero:h,walk,photo}=f,{hand:id,food}=prizes
  if(busy||(!bite&&!food&&!id)||walk?.audition||f.trial||photo?.landscape||
-    closet.grip!=='free'||h.gait?.landing||h.gait?.action?.weight)return null
+    closet.grip!=='free'||h.gait?.landing||!held&&h.gait?.action?.weight)return null
  const flying=!walk&&f.free&&id==='glow_pinwheel'&&!food&&!bite&&!h.gait
- if(!flying&&(!walk||!h.gait||h.flight))return null
+ if(!held&&!flying&&(!walk||!h.gait||h.flight))return null
  if(!food&&!bite&&id==='festival_fan'){
-   const fan=carryFan(f,closet,false)
+   const fan=carryFan(f,closet,false,held)
    return fan&&{...fan,id}
  }
  const {time:t=h.poseTime||0,armMotion,phase=0}=h.gait||{}
  const {amount=0,run=0}=armMotion||h.gait||{},w=smooth(amount)
  const step=-w*cos(TAU*phase-.08+.52*run),breath=sin(t*1.76)
- const key=flying?stance(airborne({...h.cues,time:t,flight:h.flight,bank:h.bank,turn:h.turn,
+ const key=held||(flying?stance(airborne({...h.cues,time:t,flight:h.flight,bank:h.bank,turn:h.turn,
     drive:h.drive,lean:h.lean,carry:false}),'free',{time:t},smooth(((h.flight||0)-.04)/.55)):
-    visitorPose(h,closet.id,'free')
+    visitorPose(h,closet.id,'free'))
  if(!key?.joints?.Left)return null
  if(food||bite){
    const hold=carryFood(key,food,bite,step,w,breath)

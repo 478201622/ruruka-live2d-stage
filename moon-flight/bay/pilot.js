@@ -62,6 +62,10 @@ const vert=[
  'uniform ivec3 armParts;',
  'uniform vec3 skirt;',
  'uniform float seated;',
+ 'uniform vec3 restSurface;',
+ 'uniform vec4 lapFold;',
+ 'uniform float paperSeat;',
+ 'uniform float puff;',
  'uniform vec4 bench;',
  'uniform vec2 seatForward;',
  'uniform ivec3 faceParts;',
@@ -111,6 +115,15 @@ const vert=[
  '    float a=cos(angle),b=sin(angle);',
  '    normal.yz=mat2(a,b,-b,a)*normal.yz;',
  '  }',
+ // Keep the blushing layer in register as the cheeks expand. The eyes,
+ // ear jewellery and forehead are outside this local softness mask.
+ '  if(puff>0.&&j>=faceParts.y&&j<=faceParts.z){',
+ '    mat4 h=part[faceParts.x];',
+ '    vec3 q=transpose(mat3(h))*((part[j]*local).xyz-h[3].xyz)/.00192;',
+ '    float k=puff*smoothstep(11.,35.,abs(q.x))*smoothstep(5.,31.,q.y)*(1.-smoothstep(37.,49.,q.y))*smoothstep(1.,29.,q.z);',
+ '    local.x+=.007*k*sign(q.x);local.z+=.003*k;',
+ '    if(j==faceParts.z){local.x*=.65;local.y=local.y*.45-.001*abs(local.x);}',
+ '  }',
  '  if(j==faceParts.z&&smile>0.){',
  '    float edge=smoothstep(.001,.011,abs(local.x));',
  '    local.y+=.0022*smile*edge;local.x*=1.+.145*smile;',
@@ -130,6 +143,32 @@ const vert=[
   '  }',
  '  vec4 w=g*local;',
  '  N=normalize(mat3(g)*normal);',
+ // In low poses let the front pleats follow the diagonal of the lap.
+ // Draw the rear train away from the returning heel on one-knee rests.
+ '  if(cloth&&dot(lapFold,vec4(1.))>0.){',
+ '    vec3 q=(part[j]*local).xyz;',
+ '    float u=smoothstep(-.07,.24,q.z),v=smoothstep(.015,.21,q.z);',
+ '    vec3 delta=vec3(u*dot(lapFold,vec4(.131,-.052,.132,0.)),v*dot(lapFold,vec4(.199,.295,.07,0.)),v*.069*lapFold.y);',
+ '    float side=lapFold.w*(1.-smoothstep(-.04,.093,q.z))*smoothstep(.036,.163,-local.y);',
+ '    delta.x+=side*.146*clamp(21.*q.x,-1.,1.);',
+ '    delta.y+=side*.149;',
+ '    float palms=min(1.,lapFold.y)*(1.-smoothstep(-.125,.008,q.z));',
+ '    float inset=max(0.,abs(q.x)-.142);',
+ '    delta.x-=palms*sign(q.x)*inset*inset/(inset+.032);',
+ '    delta.y+=paperSeat*(1.-smoothstep(.11,.29,q.z))*max(0.,.783-q.y);',
+ '    w.xyz+=mat3(model)*delta;',
+ '  }',
+ // Spread the trailing locks and train across the ground. Only the cloth
+ // behind the seat rests on an actual ledge; its front is free to fall.
+ '  if(restSurface.y+restSurface.z>0.&&(cloth||j==int(drape.x)||j==int(drape.y))){',
+ '    vec3 q=(part[j]*local).xyz;',
+ '    float k=restSurface.y+restSurface.z*(1.-smoothstep(-.018,.063,q.z));',
+ '    float d=restSurface.x+.012-w.z;',
+ '    float tuck=.5*(d+sqrt(d*d+.00039));',
+ '    vec2 spread=(model[0].xy*q.x-model[2].xy*.23);',
+ '    w.xy+=k*spread*tuck*(cloth?1.24:1.93);w.z+=k*tuck;',
+ '    N=normalize(mix(N,vec3(0.,0.,1.),.54*k*smoothstep(-.021,.063,d)));',
+ '  }',
  // Below the shoulder line let the loose curls flow over the back edge.
  // During the approach the moving fabric can also rest on the cushion.
  '  if(bench.w>0. && (cloth||j==int(drape.x))){',
@@ -536,6 +575,13 @@ export function pilotDraw(g,data){
           g.uniform4fv(u.gesture,o.gesture||[0,0,0,0])
    g.uniform3f(u.skirt,skirt,skirtEnd,live?.hem||0)
     g.uniform1f(u.seated,live?.seated||0)
+    const surface=live?.floorRest
+    if(surface)g.uniform3f(u.restSurface,surface.height,surface.spread,surface.edge)
+    else g.uniform3f(u.restSurface,0,0,0)
+    g.uniform1f(u.puff,live?.puff||0)
+    if(live?.lap)g.uniform4fv(u.lapFold,live.lap)
+    else g.uniform4f(u.lapFold,0,0,0,0)
+    g.uniform1f(u.paperSeat,live?.paperSeat||0)
     const bench=live?.bench
     if(bench){
       g.uniform4f(u.bench,...bench.top,bench.width)

@@ -61,6 +61,7 @@ export function stepPurse(p,ev){
  if(ev.op==='snap'&&(ev.type!=='purse'||!validShot(ev.shot)))return p
  const next=apply(p,ev)
  if(ev.op==='snap')return observeWeather(next,ev.shot?.weather)
+ if(ev.op==='season'||ev.op==='weather')return next
  return next!==p&&ev.sky?observeWeather(next,ev.sky):next
 }
 function apply(p,ev){

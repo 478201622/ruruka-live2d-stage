@@ -102,7 +102,7 @@ export class StreetGuide{
    const time=w.time
    if(!force&&time>=this.last&&time-this.last<.24&&this.change===tea.world.data)return
    this.last=time;this.change=tea.world.data
-   bar.hidden=tea.editing||!!w.actor.aboard||!tea.words.hidden||!!env.sky.seating.active||!!env.sky.skyDraw.active
+   bar.hidden=!!w.roof||tea.editing||!!w.actor.aboard||!tea.words.hidden||!!env.sky.seating.active||!!env.sky.skyDraw.active
    if(bar.hidden){this.toggle(false);return}
    const item=this.current(),{act}=item
    const here=act==='fortune'&&market.focus()?.key==='fortune'||

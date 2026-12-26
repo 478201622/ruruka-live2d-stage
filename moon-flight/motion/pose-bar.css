@@ -1,0 +1,43 @@
+#walkFocus #gestures,#airPoses.poseTray{
+  display:grid;width:min(322px,90vw);min-width:0;max-height:calc(100dvh - 168px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;
+  grid-template-columns:minmax(0,1fr);gap:6px;padding:13px 14px 12px;
+  color:var(--milk);border:1px solid #edc884ad;border-radius:15px;
+  background:linear-gradient(155deg,#213454f7,#151c35fa 40%,#171d38f9);
+  box-shadow:0 13px 45px #050f25a1,inset 0 0 0 3px #fbc77f0d;
+}
+#airPoses{position:absolute;right:var(--edge);top:calc(var(--ground) + 105px);z-index:6}
+@media(min-width:1100px) and (min-height:610px) and (hover:hover){
+  #stage #airHud #airTools [data-air=posture]{
+    grid-row:2;grid-column:-8/span 2;height:var(--strip);width:calc(var(--slot) - 3px);
+    min-width:0;padding:0;gap:.35em;border-radius:4px;font-size:clamp(12px,.95vw,17px);
+    border:1px solid #f0d79f80;color:#ffe7bf;background:#191631cb;box-shadow:0 1px 6px #0c071a7a;
+  }
+  #airPoses{top:calc(var(--top) + var(--cab) + var(--strip) + 26px)}
+}
+.poseTray .poseChoice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.poseTray .poseChoice:has(>button:nth-child(9):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.poseTray .poseChoice:has(>button:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+.poseTray .poseTitle,.poseTray .poseFoot{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.poseTray .poseTitle strong{font:600 14px/1.6 var(--serif,serif);letter-spacing:1px;color:var(--gold)}
+.poseTray .poseTitle strong:before{content:'✧';margin-right:6px;color:#f7d18d}
+.poseTray .poseTitle small{color:#bfcae0;font-size:11px}
+#stage :is(#walkFocus #gestures,#airPoses) button{
+  appearance:none;height:33px;padding:0 2px;width:auto;min-width:0;justify-content:center;
+  border-radius:7px;border:1px solid #d4dcf32a;background:#89a7e912;
+  font-size:13px;color:#f3f1f4;white-space:nowrap;pointer-events:auto;
+}
+#stage :is(#walkFocus #gestures,#airPoses) button:is([data-air^="preview/"],[data-night^="preview/"]){font-size:12px}
+#stage :is(#walkFocus #gestures,#airPoses) button:is(:hover,:focus-visible){border-color:#f9dd9b91;background:#edcf9321}
+#stage :is(#walkFocus #gestures,#airPoses) button[aria-pressed=true]{
+  border-color:#f1ca81;color:#ffd893;background:#80604363;box-shadow:inset 0 -2px 0 #edc57857
+}
+#stage :is(#walkFocus #gestures,#airPoses) .poseFoot button{flex:1;background:transparent;border-color:transparent;color:#d6dcf2;height:26px}
+.poseTray .poseFoot{border-top:1px solid #fff0d02b;padding-top:6px}
+#stage #airPoses[hidden],#stage #walkFocus #gestures[hidden]{display:none}
+#finderPanel [data-night=eyes]{white-space:nowrap;flex:1.55}
+#finderPanel .dialRow:has(#slide-bodyYaw){margin:2px 0 5px}
+@media(max-height:620px){
+  #walkFocus #gestures,#airPoses.poseTray{max-height:calc(100dvh - 150px);gap:3px;padding:8px 12px}
+  #stage :is(#walkFocus #gestures,#airPoses) button{height:28px}
+}

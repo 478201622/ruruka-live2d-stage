@@ -13,6 +13,11 @@ export const responses=[
  ['thumb','点赞','Thumbs up',2.8,'握拳向前，抬起拇指并点头'],
  ['clap','鼓掌','Applause',3.4,'两手在胸前合拢三次，再自然落下']
 ]
+// The original eight have tracks in the supplied GLBs. Overlay-only
+// takes are solved live and never change the exported clip catalogue.
+export const liveGestures=[...responses,
+ ['cheek','托腮','Rest cheek',3.8,'掌心托着脸颊，另一只手轻扶手肘']
+]
 const {cos,sin,PI,min,max,abs,sqrt}=Math
 const clamp=x=>min(1,max(0,x)),ease=x=>.5-.5*cos(PI*clamp(x))
 const blend=(x,y,u)=>x+(y-x)*u
@@ -133,6 +138,14 @@ export function gesturePose(id,progress){
    left(w,[-54.8,-66.66,97.82],[-1,.06,-.32],[0,1,-1.45],[.85,.89,.88,.864,.825],w,w)
    tip=-.156*body;neck=.129*body-.193*ah;look=.14*body+.102*ah;lean=-.046*body
    blink=max(pulse(.414,.044),pulse(.594,.042));smile=ah
+   break
+ }
+ case 'cheek':{
+   const settle=hold(.025,.358,.744,.985)
+   right(settle,[-59,46,76],[.19,.89,-.41],[.97,-.07,-.21],[.62,.94,.90,.85,.76],r,settle)
+   left(l,[-54.8,-66.66,97.82],[-1,.13,-.23],[0,1,-1.45],[.78,.89,.84,.76,.69],l,l)
+   tip=.134*body;neck=.074*body;look=-.073*body;smile=.59*body
+   blink=max(pulse(.453,.055),pulse(.63,.038))
    break
  }
  case 'peace':{

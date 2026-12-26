@@ -3,19 +3,21 @@ import {icon as I} from './foil.js'
 import {flightCard} from './tarot.js'
 import {moonSeal} from './tarot-art.js'
 import {sign} from './satchel.js'
+import {poseButtons,syncPoses,choosePose} from './motion/pose-bar.js'
 
 const ids=Object.keys(cards)
 const key=e=>e.key.length===1?e.key.toLowerCase():e.key
 const moves=['w','s','d','a','e','q',' ','Control','Shift','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 const shortcuts={Escape:'stop',r:'home',b:'walk',p:'photo',g:'greet',m:'sound',f:'center',i:'bag',h:'guide',x:'side',l:'folio'}
 const btn=(id,icon,label,hint=label,cls='nightBtn')=>'<button class="'+cls+'" data-air="'+id+'" title="'+hint+'" aria-label="'+hint+'">'+icon+'<span>'+label+'</span></button>'
-export function airControls({stage,canvas,pilot,sound,active,dispatch}){
+export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
  const hud=document.createElement('div')
  hud.id='airHud'
  hud.innerHTML=`
    <div class="airBar">
      <div class="airTitle"><i><img alt="" src="${moonSeal()}"><span class="needle"></span></i><div><strong id="airTitle">自由飞行</strong><small id="airPlace"></small></div></div>
      <nav id="airTools" aria-label="飞行工具">
+        ${btn('posture',I('person',18),'动作','空中侧坐、表情、手势与试摆')}
        ${btn('bag',sign('bag'),'物品栏','物品栏 [I]')}
        ${btn('photo',I('camera',18),'摄影','定格摄影 [P]')}
        ${btn('sound',I('sound',18),'','声音 [M]')}
@@ -27,6 +29,7 @@ export function airControls({stage,canvas,pilot,sound,active,dispatch}){
      ${btn('challenge',I('map',18),'航线挑战','进入航线挑战，继续上次的规划')}
    </nav>
    <div id="airHint" role="status" hidden></div>
+   <div id="airPoses" class="poseTray" hidden>${poseButtons(true)}</div>
    <div id="airStick"><i></i></div>
    <div id="airLift">
      <button data-climb="1" aria-label="上升">${I('plus',20)}上升</button>
@@ -53,10 +56,12 @@ export function airControls({stage,canvas,pilot,sound,active,dispatch}){
  const music=hud.querySelector('[data-air=sound]')
  let on=null,cardId='',until=0,lastHit=0,lever=null,look=null
  const keys=new Set(),climb=new Map()
+ const poses=byId('airPoses')
  function say(msg,span=2.3){
    hint.textContent=msg;hint.hidden=!msg;until=pilot.time+span
  }
  function reset(){
+   poses.hidden=true
    keys.clear();climb.clear();lever=look=null
    stick.firstElementChild.style.transform=''
  }
@@ -64,6 +69,17 @@ export function airControls({stage,canvas,pilot,sound,active,dispatch}){
  function action(name,cardSide){
    if(!active())return
    sound.unlock()
+   if(name==='posture'){
+     poses.hidden=!poses.hidden;syncPoses(poses,pilot.motion)
+     return
+   }
+   const [kind,id]=name.split('/')
+   if(id){
+     say(choosePose(pilot.motion,kind,id,sky),1.36)
+     syncPoses(poses,pilot.motion)
+     return
+   }
+   poses.hidden=true
    if(ids.includes(name)){
      const dir=cardSide??(Number(keys.has('d'))-Number(keys.has('a')))
      if(name==='curl'&&dir){pilot.side=dir;sideName()}
@@ -98,7 +114,10 @@ export function airControls({stage,canvas,pilot,sound,active,dispatch}){
    e.preventDefault()
    if(e.repeat)return
    if(cmd)action(cmd)
-   else{sound.unlock();keys.add(k)}
+   else{
+     if(k===' '&&pilot.motion.active)pilot.motion.release()
+     sound.unlock();keys.add(k);poses.hidden=true
+   }
  }
  window.addEventListener('keydown',held)
  window.addEventListener('keyup',e=>keys.delete(key(e)))

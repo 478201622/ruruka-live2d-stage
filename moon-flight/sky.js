@@ -25,6 +25,8 @@ import {trailView} from './toys/chime-view.js'
 import {createSeating} from './toys/seating.js'
 import {catchPose} from './motion/catch.js'
 import {lanternGaze} from './toys/lantern-gaze.js'
+import {lensGaze} from './motion/lens-gaze.js'
+import {heldPose,seatedPlane,manner} from './motion/held-pose.js'
 import {SkyDraw} from './toys/sky-draw.js'
 import {weatherFx} from './atmosphere/fx.js'
 import {seasonFx} from './atmosphere/season-fx.js'
@@ -129,7 +131,7 @@ export async function loadSky(canvas,progress,sound){
  const water=town&&sprayer(g,city,sound,town)
  let ride=null,drawPlane=null,cast=null,delta=0,bag=null,drawBag=null
  const trinkets=attachments(),chew=snackClock()
- let prizes=selection(),drawPrize=null,fan=null
+ let prizes=selection(),drawPrize=null,fan=null,held=null
  function setPrizes(raw){
    prizes=selection(raw)
    chew.sync(prizes.food)
@@ -243,6 +245,7 @@ export async function loadSky(canvas,progress,sound){
      const grip=frame.trial?h.grip:water?.active&&(frame.walk||frame.free)?'free':closet.grip
      if(frame.catch){options.recital=frame.catch.recital;options.hidden=frame.catch.hidden}
      else if(frame.seat){options.recital=frame.seat.recital;options.hidden=frame.seat.hidden}
+     else if(held){options.recital=held.recital;options.hidden=held.hidden}
      else if(water?.rig)options.recital=water.rig.recital
      else if(ride)options.recital=ridePose(ride,grip,closet.accessory)
      else if(bag||fan){
@@ -265,12 +268,20 @@ export async function loadSky(canvas,progress,sound){
      }
      const yaw=water?.rig?.yaw??cast?.yaw??h.yaw
      const model=ride?ride.model(yaw):bodyMatrix(h.p,yaw,h.size||1.07)
-     if(ride)(drawPlane??=paperPlane(g))(s,ride,model)
+     if(ride)(drawPlane??=paperPlane(g))(s,ride,seatedPlane(model,held&&frame.stance))
      if(cast){
        const base=options.recital?.joints?options.recital:airborne({...options,carry:grip==='carry'})
        options.recital=spell=castPose(base,cast,model)
      }
      gaze.apply(frame,options)
+     const mood=frame.stance?.emotion||frame.stance?.face
+     if(!held&&mood&&!frame.seat&&!frame.catch&&!cast&&!water?.active){
+       options.recital=manner(options.recital||{...flightPose(options),twoHanded:true},mood)
+     }
+     if(frame.photo?.eyes){
+       const key=options.recital||{...flightPose(options),twoHanded:true}
+       options.recital=lensGaze(key,h.p,yaw,frame.cam.p,h.size||1.07)
+     }
      closet.draw(s,model,options)
      if(drawPrize){
        const {pose}=options.recital||flightPose(options)
@@ -321,8 +332,11 @@ export async function loadSky(canvas,progress,sound){
    const savedBag=world.data.pond?.bag
    const showing=closet.showing(prizes.hand)&&!chew.bite
    const fish=showing||prizes.food||chew.bite?null:savedBag,busy=water?.active||ride||cast||f.seat||f.catch
-   fan=drawPrize?carryObject(f,closet,showing?{...prizes,food:null}:prizes,chew.bite,fish||busy,savedBag):null
-   bag=drawBag===false?null:carryFish(f,closet,fish,busy)
+   const gear=showing?{...prizes,food:null}:prizes
+   if(f.stance?.preview)drawPrize??=accessoryDraw(g)
+   held=cast||water?.active?null:heldPose(f,closet,gear,chew.bite,ride)
+   fan=held?held.prop:drawPrize?carryObject(f,closet,gear,chew.bite,fish||busy,savedBag):null
+   bag=drawBag===false?null:carryFish(f,closet,fish,busy||held)
    gaze.prepare(f,step,busy||fan?.eating)
    if(drawPrize)trinkets.prepare(f,closet,prizes,fan,step,t)
    if(bag&&drawBag===null){

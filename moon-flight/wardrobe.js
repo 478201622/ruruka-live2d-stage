@@ -238,7 +238,7 @@ export function outfitControls(stage,api,{panelKey='j',toggleKey='t',bars=defaul
    if(!panel.hidden&&!e.target.closest('#outfitPanel,.outfitToggle'))open(false)
  },true)
  window.addEventListener('keydown',e=>{
-   if(stage.hidden||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea,[contenteditable]')||
+   if(stage.hidden||stage.hasAttribute('data-chat')||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea,[contenteditable]')||
       document.querySelector('dialog[open],#finderPanel[inert],#placeArt:not([hidden])'))return
    const k=e.key.toLowerCase()
    if(k==='escape'&&!panel.hidden)open(false)
