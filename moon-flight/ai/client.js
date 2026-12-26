@@ -34,7 +34,8 @@ export function parseReply(raw){
  return {zh,ja:clean(data.ja,400),
    emotion:emotions.has(data.emotion)?data.emotion:'calm',
    pose:poses.has(data.pose)?data.pose:'keep',
-   memory_note:clean(data.memory_note,60),rolled:data.rolled===true}
+   memory_note:clean(data.memory_note,60),rolled:data.rolled===true,
+   ...(typeof data.voiceId==='string'&&/^[0-9a-f]{32}$/.test(data.voiceId)?{voiceId:data.voiceId}:{})}
 }
 
 export class ChatAdapter{
@@ -45,6 +46,17 @@ export class ChatAdapter{
    this.id=''
  }
  cancel(){this.controller?.abort();this.controller=null}
+ async audio(voiceId,signal){
+   if(!this.url||!this.id||!this.fetch||!/^([a-f0-9]{32})$/.test(voiceId))throw problem('这句语音已过期。')
+   const id=this.id
+   const r=await this.fetch(this.url+'/voice',{method:'POST',mode:'same-origin',cache:'no-store',redirect:'error',
+     credentials:'omit',referrerPolicy:'no-referrer',signal,headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({sessionId:id,voiceId})})
+   if(!r.ok)throw problem(clean(readObject(await r.text())?.error,100)||'语音暂时不可用。','tts')
+   const data=await r.arrayBuffer()
+   if(this.id!==id||signal.aborted||!(data instanceof ArrayBuffer)||data.byteLength<256||data.byteLength>524288)throw problem('没有收到完整语音。')
+   return data
+ }
  finish(){
    this.cancel()
    if(this.sent&&this.url&&this.fetch){
@@ -68,7 +80,7 @@ export class ChatAdapter{
    try{
      const value=await this.exchange(null,4000)
      if(value?.available!==true)return {available:false,reason:clean(value?.reason,140)||trouble}
-     return {available:true,driver:clean(value.driver,36),vision:value.vision===true}
+     return {available:true,driver:clean(value.driver,36),vision:value.vision===true,voice:value.voice===true}
    }catch(e){return {available:false,reason:e.message}}
  }
  async send({message,context,memory,image}){

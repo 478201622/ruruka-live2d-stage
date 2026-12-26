@@ -6,7 +6,7 @@ const tones={
  bell:[988,1480,1976],ready:[880,1174,1760],finish:[587,740,880,1174,1480,1760,2349],spent:[440,370,294],stop:[294,220]
 }
 export function chimes(enabled,speech=true){
- let clip='',mouth=null,startAt=0
+ let clip='',mouth=null,startAt=0,chatEnd=null
  let ctx=null,master=null,started=false,wind=null,musicGain=null,voice=null,ticket=0,level=0
  const samples=new Map(),heard=new Set()
  function caption(key){
@@ -30,7 +30,9 @@ export function chimes(enabled,speech=true){
      voice.stop();voice.disconnect();voice=null
    }
    caption(null);level=0;clip='';mouth=null
+   const done=chatEnd;chatEnd=null
    ambience()
+   done?.()
  }
  // Use the existing two mouth layers. Sample speech energy in short
  // windows against the audio clock so pauses stay closed at any frame rate.
@@ -45,6 +47,19 @@ export function chimes(enabled,speech=true){
      level[i]=energy*4>(b-a)*.038**2?1:0
    }
    return level
+ }
+ // Dialogue joins the same mix as the authored lines. Samples are decoded
+ // by the chat controller, never exposed to the persistent voice library.
+ function dialogue(buffer,done){
+   if(!enabled||!ctx||ctx.state!=='running'||document.hidden)return false
+   silence()
+   const id=ticket,src=ctx.createBufferSource()
+   src.buffer=buffer;src.connect(master)
+   voice=src;level=Infinity;clip='dialogue';chatEnd=done
+   mouth=envelope(buffer);startAt=ctx.currentTime;ambience()
+   src.onended=()=>{if(id===ticket)silence()}
+   try{src.start()}catch{silence();return false}
+   return true
  }
  async function speak(key,priority=1,once=false,force=false){
    if(!lines[key]||document.hidden||!enabled||!ctx||(!speech&&!force)||(once&&heard.has(key))||level>priority)return
@@ -158,7 +173,7 @@ export function chimes(enabled,speech=true){
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else if(ctx)unlock()})
  addEventListener('pagehide',quiet)
- return {unlock,play,speak,silence,melody,onQuiet(fn){quietHooks.add(fn);return ()=>quietHooks.delete(fn)},
+ return {unlock,play,speak,silence,dialogue,melody,onQuiet(fn){quietHooks.add(fn);return ()=>quietHooks.delete(fn)},
    recordBus(){
      if(!enabled||!master||!ctx?.createMediaStreamDestination)return null
      const output=ctx.createMediaStreamDestination()

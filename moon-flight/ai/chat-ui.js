@@ -1,4 +1,5 @@
 import {ChatAdapter} from './client.js'
+import {ReplyAudio} from './speech.js'
 import {snapshot,WalkContext} from './context.js'
 import {FrameRequest,visionModes,wantsVision} from './vision.js'
 import {exportMemory,changeMemory,clearMemory,saveMemory,compactMemory} from './memory.js'
@@ -28,7 +29,7 @@ const panel=`<div class="mcBar">
  <div class="mcTools">
   <span>眼前画面</span>
   <div role="group" aria-label="附带游戏画面">${Object.entries(visionModes).map(([k,v])=>`<button data-chat-mode="${k}">${v}</button>`).join('')}</div>
-  <button data-chat-do="voice" title="系统朗读 · 仅本机离线语音" aria-pressed="false">朗读</button>
+  <button data-chat-do="voice" title="对话语音与 Tailscale 连接" aria-controls="mcAudioPane" aria-expanded="false">语音设置</button>
  </div>
  <div class="mcEdit">
   <textarea id="mcText" rows="2" placeholder="想和我聊些什么？" aria-label="给露露卡的话" maxlength="1200" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
@@ -46,10 +47,6 @@ function line(parent,text,tag='p'){
 function caption(parent,{zh,ja}){
  line(parent,zh)
  if(ja)line(parent,ja,'small').lang='ja'
-}
-function localVoice(){
- const voices=window.speechSynthesis?.getVoices().filter(v=>v.localService===true)||[]
- return voices.find(v=>/^zh(-|$)/i.test(v.lang))||voices.find(v=>/^ja(-|$)/i.test(v.lang))
 }
 
 export class MoonChat{
@@ -79,6 +76,7 @@ export class MoonChat{
    this.env.stage.append(root,echo)
    this.input=this.find('#mcText')
    this.log=this.find('#mcLog')
+   this.audio=new ReplyAudio(this)
    new ResizeObserver(()=>{
      if(this.active&&!this.journal)this.log.scrollTop=this.log.scrollHeight
    }).observe(this.log)
@@ -92,7 +90,7 @@ export class MoonChat{
      e.stopPropagation()
      if(e.isComposing||e.keyCode===229)return
      if(e.key==='Tab'){
-       const nodes=[...root.querySelectorAll('button:not(:disabled),textarea')].filter(n=>n.getClientRects().length)
+       const nodes=[...root.querySelectorAll('button:not(:disabled),textarea,input,a[href],summary')].filter(n=>n.getClientRects().length)
        const first=nodes[0],last=nodes.at(-1)
        if(e.target===(e.shiftKey?first:last)){
          e.preventDefault()
@@ -102,7 +100,8 @@ export class MoonChat{
      }
      if(e.key==='Escape'){
        e.preventDefault()
-       if(this.journal)this.showMemory(false)
+       if(this.audio.active)this.audio.view(false)
+       else if(this.journal)this.showMemory(false)
        else this.close()
      }else if(e.target===this.input&&e.key==='Enter'&&!e.shiftKey){
        e.preventDefault()
@@ -135,9 +134,10 @@ export class MoonChat{
  }
  leave(){
    if(!this.visit)return Promise.resolve()
+   this.cancel()
    this.close()
    this.hideEcho()
-   this.stopVoice()
+   this.audio.reset()
    this.dropLink?.()
    this.client.finish()
    const pending=this.flush()
@@ -194,7 +194,8 @@ export class MoonChat{
    this.env.stage.dataset.chat='open'
    this.sample()
    this.showMemory(false)
-   this.connect()
+   // A background reply still owns the request slot and its connection.
+   if(!this.pending)this.connect()
    // Keep online play independent of optional personal chat. No probe,
    // network address or authorization dialog on the title or during entry.
    if(!this.client.url&&!this.linkRequested&&location.protocol==='https:'){
@@ -207,9 +208,13 @@ export class MoonChat{
  }
  close(){
    if(!this.active)return
-   const echo=!this.pending&&!this.journal&&this.reply&&Date.now()-this.reply.at<15000
-   this.cancel()
-   this.client.cancel()
+   const latest=this.audio.current?.item.reply||this.reply
+   const echo=!this.pending&&!this.journal&&latest&&(this.audio.current||Date.now()-latest.at<15000)
+   if(!this.pending?.submitted||!this.audio.automatic){
+     this.cancel()
+     this.client.cancel()
+   }
+   this.audio.view(false)
    this.check=null
    this.journal=false
    // Chromium can dispatch the next key to the hidden textarea before
@@ -218,17 +223,22 @@ export class MoonChat{
    this.shade.hidden=this.root.hidden=true
    delete this.env.stage.dataset.chat
    this.clearInput()
-   this.stopVoice()
-   if(echo){
-     this.echo.replaceChildren()
-     caption(this.echo,this.reply)
-     this.echo.hidden=false
-     this.echoTimer=setTimeout(()=>this.hideEcho(),5000)
-     this.reply=null
+   if(echo)this.showEcho(latest)
+ }
+ showEcho(reply){
+   this.hideEcho()
+   caption(this.echo,reply)
+   this.echo.hidden=false
+   const finish=()=>{
+     if(this.audio.current)this.echoTimer=setTimeout(finish,1250)
+     else this.hideEcho()
    }
+   this.echoTimer=setTimeout(finish,5000)
+   this.reply=null
  }
  hideEcho(){clearTimeout(this.echoTimer);this.echo.hidden=true;this.echo.replaceChildren()}
  newPage(){
+   this.audio.reset()
    this.reply=null
    this.hideEcho()
    this.log.replaceChildren()
@@ -271,7 +281,7 @@ export class MoonChat{
    send.textContent=busy?'取消':'发送'
    this.input.readOnly=busy
    this.button('memory').disabled=busy
-   this.button('voice').disabled=!ok||busy
+   this.audio.refresh()
    for(const b of this.root.querySelectorAll('[data-chat-mode]')){
      b.disabled=busy||!this.health?.vision
      b.setAttribute('aria-pressed',b.dataset.chatMode===(this.health?.vision?this.mode:'text'))
@@ -303,7 +313,7 @@ export class MoonChat{
    const task=this.pending={row:this.row('user'),thinking:this.row('thinking')}
    line(task.row,message)
    line(task.thinking,'•••')
-   this.stopVoice()
+   this.audio.stop()
    this.react({emotion:'think',pose:'keep'})
    this.status('')
    this.controls()
@@ -326,20 +336,24 @@ export class MoonChat{
      line(task.row,image?'已附游戏画面':'未附画面','small')
      this.log.scrollTop=this.log.scrollHeight
      v.state.recentUntil=0
+     task.submitted=true
      const result=await this.client.send({message,context,image,memory})
      if(this.pending!==task)return
      this.pending=null
      this.input.value=''
      this.greeting.remove()
      task.thinking.remove()
-     this.reply={at:Date.now(),zh:result.zh,ja:result.ja}
-     caption(this.row('reply'),this.reply)
+     this.reply={at:Date.now(),zh:result.zh,ja:result.ja,voiceId:result.voiceId,emotion:result.emotion}
+     const row=this.row('reply')
+     caption(row,this.reply)
      this.log.scrollTop=this.log.scrollHeight
      this.flush(result.memory_note)
      this.controls()
      this.react({emotion:result.emotion,pose:result.pose})
-     this.speak(this.reply)
-     this.input.focus()
+     this.audio.attach(row,this.reply)
+     this.log.scrollTop=this.log.scrollHeight
+     if(!this.active)this.showEcho(this.reply)
+     else if(!this.audio.active)this.input.focus()
    }catch(e){
      if(this.pending!==task)return
      this.cancel()
@@ -353,16 +367,10 @@ export class MoonChat{
    if(k==='send')return this.pending?this.cancel():this.send()
    if(k==='close')return this.close()
    if(k==='retry')return this.connect()
-   if(k==='voice'){
-     const active=!!this.voice
-     this.stopVoice()
-     this.voice=active?null:localVoice()
-     this.button('voice').setAttribute('aria-pressed',!!this.voice)
-     this.status(active?'':this.voice?'已开启本机系统朗读 · '+this.voice.lang:'此设备没有可用的本机中日语音，继续显示文字。')
-   }
+   if(k==='voice')return this.audio.view(true)
    if(k==='topic'){
      this.cancel()
-     this.stopVoice()
+     this.audio.stop()
      this.react(null)
      this.client.finish()
      this.client.newTopic()
@@ -373,21 +381,8 @@ export class MoonChat{
    if(k==='back'||k==='memory')this.showMemory(k==='memory'&&!this.journal)
    if(k==='erase'||k==='pause')this.editMemory(k)
  }
- stopVoice(){
-   if(this.speaking)window.speechSynthesis?.cancel()
-   this.speaking=null
- }
- speak(reply){
-   if(!this.voice?.localService)return
-   const text=/^ja(-|$)/i.test(this.voice.lang)?reply.ja:reply.zh
-   if(!text)return
-   const speech=this.speaking=new SpeechSynthesisUtterance(text)
-   speech.voice=this.voice
-   speech.lang=this.voice.lang
-   speech.onend=speech.onerror=()=>{if(this.speaking===speech)this.speaking=null}
-   window.speechSynthesis.speak(speech)
- }
  async showMemory(show){
+   this.audio.view(false)
    this.journal=show
    if(!show)this.find('#mcArchive').replaceChildren()
    this.find('#mcChat').hidden=show

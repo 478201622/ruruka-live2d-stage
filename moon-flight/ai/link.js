@@ -13,7 +13,7 @@ export function offerLink(chat){
  chat.log.before(wrap)
  const field=wrap.querySelector('input'),label=wrap.querySelector('span'),btn=wrap.querySelector('button')
  label.setAttribute('aria-live','polite')
- const idle='聊天可选。仅填写自己电脑的 Tailscale 地址，其他玩法可直接体验。'
+ const idle='两台电脑都需在 Tailscale 客户端连接同一账号。'
  const client=chat.client
  const original={health:client.health.bind(client),fetch:client.fetch,url:client.url}
  let current=null,seq=0
@@ -25,6 +25,7 @@ export function offerLink(chat){
    clearTimeout(c.limit)
    removeEventListener('message',c.hello)
    chat.cancel()
+   chat.audio.reset()
    client.finish()
    if(!leave)client.newTopic()
    for(const r of c.waiting.values())r.reject(Error('已断开'))
@@ -47,9 +48,9 @@ export function offerLink(chat){
    chat.controls()
  }
  client.health=()=>current?.channel?original.health():Promise.resolve({available:false,static:true,reason:current?'请在新窗口确认。':idle})
- function send(c,init={}){
+ function send(c,init={},voice=false){
    const id=++seq
-   const msg=init.body?{type:'chat',body:JSON.parse(init.body),id}:{type:'health',id}
+   const msg=init.body?{type:voice?'voice':'chat',body:JSON.parse(init.body),id}:{type:'health',id}
    if((current!==c&&!msg.body?.end)||!c.channel)return Promise.reject(Error('closed'))
    if(msg.body?.end){
      c.channel.postMessage(msg)
@@ -63,9 +64,9 @@ export function offerLink(chat){
        reject(Error('cancelled'))
      }
      init.signal?.addEventListener('abort',cancel,{once:true})
-     c.waiting.set(id,{reject,done:r=>{
+     c.waiting.set(id,{reject,voice,done:r=>{
        init.signal?.removeEventListener('abort',cancel)
-       resolve({ok:r.status===200,text:async()=>r.text})
+       resolve({ok:r.status===200,text:async()=>r.text,arrayBuffer:async()=>r.audio})
      }})
      c.channel.postMessage(msg)
    })
@@ -95,7 +96,7 @@ export function offerLink(chat){
        if(current!==c||!data)return
        if(data.type==='bye'){drop();return}
        const r=c.waiting.get(data.id)
-       if(!r||typeof data.text!=='string')return
+       if(!r||(r.voice&&data.status===200?!(data.audio instanceof ArrayBuffer):typeof data.text!=='string'))return
        c.waiting.delete(data.id)
        r.done(data)
      }
@@ -103,7 +104,7 @@ export function offerLink(chat){
      chat.newPage()
      chat.input.value=draft
      client.url=home+'/api/chat'
-     client.fetch=(url,init)=>send(c,init)
+     client.fetch=(url,init)=>send(c,init,url===client.url+'/voice')
      chat.mode='text'
      label.textContent='私人连接 · '+new URL(home).host
      label.title=home
@@ -113,7 +114,7 @@ export function offerLink(chat){
    addEventListener('message',c.hello)
    c.limit=setTimeout(()=>{if(current===c)drop('授权超时，请检查私网地址。')},90000)
    c.watch=setInterval(()=>{if(peer.closed&&current===c)drop('私网窗口已经关闭。')},650)
-   chat.status('请在新窗口确认。首次连接默认仅发文字。')
+   chat.status('请在弹窗确认。超时请检查两端 Tailscale 是否已用同一账号连接。')
  })
  chat.dropLink=()=>drop('',true)
  if(chat.active)chat.connect()

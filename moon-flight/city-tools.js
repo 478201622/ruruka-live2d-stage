@@ -57,7 +57,9 @@ export function cityTools(env,walk,blocked){
  const chat=document.createElement('button')
  chat.type='button';chat.id='openChat';chat.dataset.city='chat'
  chat.title='和露露卡聊天 [/]';chat.setAttribute('aria-controls','moonChat')
- chat.innerHTML='聊天 <kbd>/</kbd>'
+ chat.setAttribute('aria-label','和露露卡聊天')
+ chat.setAttribute('aria-keyshortcuts','/')
+ chat.innerHTML='<span>聊天</span>'
  dock.firstChild.append(chat)
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')

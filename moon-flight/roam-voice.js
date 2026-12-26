@@ -77,7 +77,7 @@ export function roamingSpeech(env,walk){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){night.clear();pause(true)}})
  return function update(dt){
    if(!buttons.length)mount()
-   if(walk.chat?.active||walk.chat?.echo.hidden===false)return pause()
+   if(walk.chat?.active||walk.chat?.audio.current||walk.chat?.pending||walk.chat?.echo.hidden===false)return pause()
    if(night.tick())return pause()
    const foot=stage.dataset.moon==='walk'
    const air=env.inAir()
