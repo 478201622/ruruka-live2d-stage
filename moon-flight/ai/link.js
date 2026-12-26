@@ -10,7 +10,7 @@ export function offerLink(chat){
  const wrap=document.createElement('div')
  wrap.className='mcTools homeLink'
  wrap.innerHTML='<input type="text" maxlength="152" aria-label="本机的 Tailscale 地址" placeholder="粘贴家中电脑的 .ts.net 地址" spellcheck="false" autocomplete="off"><span hidden></span><button type="button">连接电脑</button>'
- chat.log.before(wrap)
+ chat.find('#mcFeed').before(wrap)
  const field=wrap.querySelector('input'),label=wrap.querySelector('span'),btn=wrap.querySelector('button')
  label.setAttribute('aria-live','polite')
  const idle='两台电脑都需在 Tailscale 客户端连接同一账号。'
@@ -109,7 +109,8 @@ export function offerLink(chat){
      label.textContent='私人连接 · '+new URL(home).host
      label.title=home
      btn.textContent='断开'
-     if(chat.active){chat.connect(); chat.input.focus()}
+     chat.connect()
+     if(chat.active&&chat.root.contains(document.activeElement))chat.input.focus()
    }
    addEventListener('message',c.hello)
    c.limit=setTimeout(()=>{if(current===c)drop('授权超时，请检查私网地址。')},90000)

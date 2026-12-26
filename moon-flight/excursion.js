@@ -18,7 +18,7 @@ const moves=['w','s','a','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Shi
 const walkKeys={Escape:'back',x:'skyDraw',b:'back',p:'photo',f:'face',e:'act',c:'talk',i:'bag',m:'book',g:'greet',h:'help',l:'album'}
 const photoKeys={Escape:'back',x:'skyDraw',p:'back',d:'scene',r:'record',o:'spin',h:'minimal',g:'grid',l:'album',' ':'shoot','+':'in','=':'in','-':'out'}
 const code=e=>e.key.length===1?e.key.toLowerCase():e.key
-export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir,clearAir,airHint}){
+export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,setFree,flyFrom,useAir,airHint}){
  const root=mount(stage),dialog=el('nightPage'),toast=el('moonToast')
  const keys=new Set(),points=new Map()
  let walking=false,timer=null,stick=null,folioKey=null
@@ -42,12 +42,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    pilot.place(p,yaw);pilot.pitch=pitch
    resume()
  }
- const chat=walk.chat=new MoonChat(walk,{clearInput:()=>{
-   clear();clearAir();walk.hideTray();sky.water.release();sky.town.hush();say()
-   if(walking)walk.trip.stop(true)
-   else pilot.stop()
- }})
- const tools=cityTools(env,walk,()=>chat.active||dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
+ const chat=walk.chat=new MoonChat(walk)
+ const tools=cityTools(env,walk,()=>dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
  env.tools=tools
  walk.vignettes=new Vignettes(walk,sky.town.vignetteSites,encounterActions(walk,camera,back))
  env.returnToFoot=(p,yaw)=>{
@@ -99,7 +95,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    dialog.scrollTop=0
  }
  function mode(name,keepMovement=false){
-   chat.close()
+   // Walking, takeoff and landing are one continuous visit.
+   if(name==='photo'||!name&&!free())chat.close()
    // The viewfinder freezes the walk. Remember only movement keys that
    // were held on entry. Key-up, blur and dialogs still release them.
    if(keepMovement)releasePointers()
@@ -197,7 +194,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(e.clientX<rect.left||e.clientY<rect.top||e.clientX>rect.right||e.clientY>rect.bottom)close()
  })
  function keyboard(e){
-   if(chat.active)return
+   if(chat.root.contains(e.target))return
    if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
    const k=code(e)
    if(k==='r'&&e.shiftKey&&(walking||free?.())&&!dialog.open&&!walk.tea.editing&&
@@ -268,7 +265,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    stick=null;wheel.firstElementChild.style.transform=''
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(type,letGo)
- const blocked=()=>chat.active||!active()||dialog.open||camera.busy
+ const blocked=()=>!active()||dialog.open||camera.busy
  function zoom(k){
    if(camera.view){camera.view.dolly(k);camera.update()}
    else if(adventures.active)adventures.orbitBy(0,0,k)
@@ -343,12 +340,13 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
        '<p>要点亮飞星灯，请进入「航线挑战」。自由飞行保留你的挑战进度。</p></div>')
    }else walk.tea.run(name)
  }
- function capture(){
+ function capture(frame){
+   if(chat.active&&(walk.market.active||walk.range.active||adventures.active||walk.tea.editing))chat.close()
    if(!camera.view&&camera.recording)camera.sampleRecording()
    // Must run synchronously after sky.render(), before the WebGL buffer is cleared.
    if((walking||env.inAir())&&!dialog.open&&!camera.view&&!camera.busy){
      chat.enter()
-     chat.onFrame()
+     chat.onFrame((walking?walk.frame:frame)?.hero)
    }
  }
  return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,chat,market:walk.market,range:walk.range,get motion(){return walk.motion},get direct(){return direct},get active(){return active()}}

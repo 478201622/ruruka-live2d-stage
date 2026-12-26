@@ -81,6 +81,7 @@ export class ReplyAudio{
    this.pane.hidden=!on
    this.chat.root.classList.toggle('mcAudioView',on)
    this.chat.button('voice').setAttribute('aria-expanded',on)
+   this.chat.display.sync()
    if(on){
      this.find('details').open=false
      this.pane.scrollTop=0

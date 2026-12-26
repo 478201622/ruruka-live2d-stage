@@ -59,7 +59,9 @@ export function cityTools(env,walk,blocked){
  chat.title='和露露卡聊天 [/]';chat.setAttribute('aria-controls','moonChat')
  chat.setAttribute('aria-label','和露露卡聊天')
  chat.setAttribute('aria-keyshortcuts','/')
- chat.innerHTML='<span>聊天</span>'
+ const chatLabel=document.createElement('span')
+ chatLabel.textContent='聊天'
+ chat.append(chatLabel)
  dock.firstChild.append(chat)
  const join=dock.querySelector('#cityJoin')
  const report=join.querySelector('b'),hint=join.querySelector('small')
@@ -109,6 +111,12 @@ export function cityTools(env,walk,blocked){
    dock.hidden=!visible()
    if(dock.hidden){spray.reset();sight.reset();resetStroke();return}
    chat.hidden=!canChat()
+   const badge=walk.chat?.pending?'回复中':walk.chat?.unread?'新回复':'聊天'
+   if(chatLabel.textContent!==badge){
+     chatLabel.textContent=badge
+     chat.setAttribute('aria-label',badge==='聊天'?'和露露卡聊天':'露露卡 · '+badge)
+     chat.classList.toggle('newReply',badge==='新回复')
+   }
    spray.update();spell();sight.update()
    const s=walk.adventures?.active?null:town.current
    const friend=walk.adventures?.active||walk.trip.destination||sky.water.active?null:walk.tea.street.follow()
@@ -221,12 +229,12 @@ export function cityTools(env,walk,blocked){
      history.replaceState(history.state,'',url)
    }
  }
- function run(action){
+ function run(action,focus=true){
    const [cmd,arg,id]=action.split('/')
    sound.unlock()
    if(sky.seating.active&&['kit','water','switch','tool','use','cast'].includes(cmd))return env.say('按 E 起身后再使用道具。')
    if(['kit','water','switch','tool','use'].includes(cmd))spray.run(cmd,arg)
-   if(cmd==='chat'&&canChat())walk.chat.open()
+   if(cmd==='chat'&&canChat())walk.chat.open(focus)
    if(cmd==='roof'){
      const site=rooftops.find(s=>s.id===arg)
      if(!site||walk.adventures?.active)return
@@ -251,7 +259,7 @@ export function cityTools(env,walk,blocked){
    const b=e.target.closest('[data-city]')
    if(!b)return
    b.blur();e.stopPropagation()
-   run(b.dataset.city)
+   run(b.dataset.city,e.detail===0)
  }
  dock.addEventListener('click',click)
  root.addEventListener('click',click,true)

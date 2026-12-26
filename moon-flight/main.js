@@ -36,7 +36,7 @@ export async function start(stage,progress){
  if(free&&params.get('flight')==='1'&&params.get('walk')!=='1')returnFromTour(pilot,true)
  stage.dataset.flight=free?'free':'challenge'
  const trip=excursion({stage,sky,pilot,canvas,sound,toggleSound:()=>command('sound'),
-   free:()=>free,setFree:()=>switchMode(true),clearAir:()=>{keys.clear();ui.reset();response.clear()},
+   free:()=>free,setFree:()=>switchMode(true),
    airHint:(...args)=>ui.say(...args),
    flyFrom:w=>!free||pilot.takeoff(w),
    useAir:({spot,choice,name})=>{
@@ -49,7 +49,7 @@ export async function start(stage,progress){
      if(race.done&&!movie)plan()
    }
  })
- const ui=airControls({stage,canvas,pilot,sound,sky,active:()=>free&&!trip.active&&!trip.chat.active&&!modal.open,
+ const ui=airControls({stage,canvas,pilot,sound,sky,active:()=>free&&!trip.active&&!modal.open,
    dispatch:(name,x,y)=>{
      if(name==='tap'){
        if(trip.adventures.active)return
@@ -61,6 +61,7 @@ export async function start(stage,progress){
  function switchMode(next){
    if(next===free||movie)return
    sky.water.stow()
+   if(!next)trip.chat.close()
    free=next
    if(modal.open)modal.close()
    stage.dataset.flight=free?'free':'challenge'
@@ -363,7 +364,7 @@ export async function start(stage,progress){
  function wake(){sound.unlock()}
  document.addEventListener('pointerdown',wake,{capture:true,passive:true})
  stage.addEventListener('click',e=>{
-   if(trip.active||trip.chat.active||e.target.closest('#moonTools,#airHud,#outfitPanel,#moonChat,#mcCurtain'))return
+   if(trip.active||e.target.closest('#moonTools,#airHud,#outfitPanel,#moonChat'))return
    const b=e.target.closest('button')
    if(!b||b.disabled)return
    if(e.detail>0)b.blur()
@@ -447,7 +448,7 @@ export async function start(stage,progress){
  const shortcuts={b:'walk',p:'photo',' ':'launch',c:'link',r:'replay',g:'greet',h:'help',m:'sound',v:'overview',f:'home',z:'undo',Escape:'stop',Tab:'targets'}
  function type(e){
    const k=e.key.length===1?e.key.toLowerCase():e.key
-   if(free||trip.active||trip.chat.active||e.ctrlKey||e.metaKey||e.altKey||modal.open)return
+   if(free||trip.active||e.ctrlKey||e.metaKey||e.altKey||modal.open)return
    if((e.target.nodeName==='BUTTON'||e.target.nodeName==='A')&&(k===' '||k==='Enter'))return
    if(e.target.nodeName==='INPUT'&&k.startsWith('Arrow'))return
    if(k==='Tab'&&e.shiftKey)return
@@ -515,7 +516,7 @@ export async function start(stage,progress){
  function loop(now){
    if(!document.hidden){
      const dt=lastTime?clamp((now-lastTime)*.001,0,.085):.016
-     lastTime=now;frame(dt);trip.capture();trip.tools.update();trip.remarks(dt)
+     lastTime=now;frame(dt);trip.capture(f);trip.tools.update();trip.remarks(dt)
    }
    requestAnimationFrame(loop)
  }

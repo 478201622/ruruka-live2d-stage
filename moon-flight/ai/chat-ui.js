@@ -1,3 +1,4 @@
+import {ChatView} from './chat-view.js'
 import {ChatAdapter} from './client.js'
 import {ReplyAudio} from './speech.js'
 import {snapshot,WalkContext} from './context.js'
@@ -9,8 +10,9 @@ const moon=`<svg viewBox="0 0 40 40" aria-hidden="true">
  <path d="M19 3 34 12v16l-15 9-15-9V12Z" fill="none" stroke="currentColor" opacity=".46"/>
  <path d="M20 8a11 11 0 1 0 10 16A11 11 0 0 1 20 8Zm6 0 1.7 5.2L33 15l-5.3 1.8L26 22l-1.8-5.2L19 15l5.2-1.8Z" fill="currentColor"/>
 </svg>`
-const panel=`<div class="mcBar">
+const panel=`<div class="mcBar" title="拖动标题栏移动，双击复位">
  ${moon}<div class="mcTitle"><strong id="mcTitle">露露卡</strong><span id="mcPlace"></span></div>
+ <button data-chat-do="layout">画面内</button>
  <button data-chat-do="memory" aria-controls="mcJournal" aria-expanded="false">记忆</button>
  <button data-chat-do="topic">开启新话题</button>
  <button data-chat-do="close" aria-label="收起聊天" title="收起聊天 · Esc">×</button>
@@ -24,7 +26,10 @@ const panel=`<div class="mcBar">
  </div>
 </div>
 <div id="mcChat">
- <div id="mcLog" role="log" aria-live="polite" aria-label="本次对话"></div>
+ <div id="mcFeed">
+  <button data-chat-do="expand" hidden>看全文 ↗</button>
+  <div id="mcLog" role="log" aria-live="polite" aria-label="本次对话"></div>
+ </div>
  <div class="mcStatus"><span id="mcStatus" role="status"></span><button data-chat-do="retry" hidden>重试</button></div>
  <div class="mcTools">
   <span>眼前画面</span>
@@ -35,7 +40,7 @@ const panel=`<div class="mcBar">
   <textarea id="mcText" rows="2" placeholder="想和我聊些什么？" aria-label="给露露卡的话" maxlength="1200" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
   <button data-chat-do="send"></button>
  </div>
- <div class="mcFoot"><span id="mcPlan"></span><span>Enter 发送　Esc 收起</span></div>
+ <div class="mcFoot"><span id="mcPlan"></span><span>/ 接话　Enter 发送　Esc 收起</span></div>
 </div>`
 
 function line(parent,text,tag='p'){
@@ -50,10 +55,9 @@ function caption(parent,{zh,ja}){
 }
 
 export class MoonChat{
- constructor(walk,{clearInput=()=>{},react=q=>walk.motion?.react(q)}={}){
+ constructor(walk,{react=q=>walk.motion?.react(q)}={}){
    this.walk=walk
    this.env=walk.env
-   this.clearInput=clearInput
    this.react=react
    this.client=new ChatAdapter()
    this.shot=new FrameRequest()
@@ -62,13 +66,7 @@ export class MoonChat{
    root.id='moonChat'
    root.hidden=true
    root.setAttribute('aria-labelledby','mcTitle')
-   root.setAttribute('role','dialog')
-   root.setAttribute('aria-modal','true')
-   const shade=this.shade=document.createElement('div')
-   shade.id='mcCurtain'
-   shade.hidden=true
-   shade.addEventListener('click',e=>{e.stopPropagation();this.close()})
-   this.env.stage.append(shade)
+   root.setAttribute('role','region')
    root.innerHTML=panel
    const echo=this.echo=document.createElement('div')
    echo.id='moonChatEcho'
@@ -77,50 +75,59 @@ export class MoonChat{
    this.input=this.find('#mcText')
    this.log=this.find('#mcLog')
    this.audio=new ReplyAudio(this)
+   this.display=new ChatView(this)
    new ResizeObserver(()=>{
-     if(this.active&&!this.journal)this.log.scrollTop=this.log.scrollHeight
+     if(this.active&&!this.journal)this.display.latest()
    }).observe(this.log)
    root.addEventListener('click',e=>{
      e.stopPropagation()
      const button=e.target.closest('button')
      if(button&&!button.disabled)this.command(button.dataset)
+     if(e.detail&&button===document.activeElement)button.blur()
    })
-   for(const event of ['pointerdown','pointerup','wheel','keyup'])root.addEventListener(event,e=>e.stopPropagation())
+   for(const event of ['pointerdown','pointerup','wheel'])root.addEventListener(event,e=>e.stopPropagation())
    root.addEventListener('keydown',e=>{
      e.stopPropagation()
      if(e.isComposing||e.keyCode===229)return
-     if(e.key==='Tab'){
-       const nodes=[...root.querySelectorAll('button:not(:disabled),textarea,input,a[href],summary')].filter(n=>n.getClientRects().length)
-       const first=nodes[0],last=nodes.at(-1)
-       if(e.target===(e.shiftKey?first:last)){
-         e.preventDefault()
-         const other=e.shiftKey?last:first
-         other.focus()
-       }
-     }
      if(e.key==='Escape'){
        e.preventDefault()
-       if(this.audio.active)this.audio.view(false)
-       else if(this.journal)this.showMemory(false)
-       else this.close()
+       if(!e.repeat)this.back()
      }else if(e.target===this.input&&e.key==='Enter'&&!e.shiftKey){
        e.preventDefault()
        if(!e.repeat)this.send()
      }
    })
-   document.addEventListener('keydown',e=>{
-     if(this.active&&e.key==='Escape'&&!e.isComposing&&!e.defaultPrevented){
-       e.preventDefault()
-       e.stopPropagation()
-       this.close()
-     }
-   })
+   // Return movement to the game on any click outside the chat. Key-up
+   // must reach the game even if a held movement key was released here.
+   window.addEventListener('pointerdown',e=>{
+     if(this.active&&!root.contains(e.target))this.releaseFocus()
+   },true)
+   window.addEventListener('keydown',e=>{
+     if(!this.active||e.key!=='Escape'||e.isComposing||e.defaultPrevented||root.contains(e.target)||
+       document.querySelector('dialog[open],#outfitPanel:not([hidden])'))return
+     e.preventDefault()
+     e.stopImmediatePropagation()
+     if(!e.repeat)this.back()
+   },true)
    this.input.addEventListener('input',()=>this.controls())
    addEventListener('pagehide',e=>{this.resume=e.persisted&&!!this.visit;this.leave()})
    addEventListener('pageshow',e=>{if(e.persisted&&this.resume)this.enter()})
    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
  }
  get active(){return !this.root.hidden}
+ get typing(){return this.active&&this.root.contains(document.activeElement)&&document.activeElement.matches('textarea,input')}
+ get pauseRemarks(){
+   return this.typing||this.audio.current||this.pending||!this.echo.hidden||
+     (this.active&&this.reply&&Date.now()-this.reply.at<8000)
+ }
+ back(){
+   if(this.audio.active)this.audio.view(false)
+   else if(this.journal)this.showMemory(false)
+   else this.close()
+ }
+ releaseFocus(){
+   if(this.root.contains(document.activeElement))document.activeElement.blur()
+ }
  find(s){return this.root.querySelector(s)}
  button(k){return this.find('[data-chat-do="'+k+'"]')}
  enter(){
@@ -142,6 +149,7 @@ export class MoonChat{
    this.client.finish()
    const pending=this.flush()
    this.visit=null
+   this.unread=false
    this.find('#mcArchive').replaceChildren()
    this.log.replaceChildren()
    this.input.value=''
@@ -173,10 +181,11 @@ export class MoonChat{
    }
    return state
  }
- onFrame(){
+ onFrame(hero){
    const v=this.visit
    if(!v)return
    this.shot.render(this.env.canvas)
+   this.display.project(hero)
    const now=performance.now()
    if(now<v.next)return
    v.next=now+750
@@ -185,17 +194,22 @@ export class MoonChat{
    if(this.active)this.controls()
  }
  toggle(){this.active?this.close():this.open()}
- open(){
-   if(this.active){this.input.focus();return}
+ open(focus=true){
+   if(this.active){
+     if(!focus)return
+     if(this.audio.active)this.audio.view(false)
+     if(this.journal)this.showMemory(false)
+     this.input.focus({preventScroll:true})
+     return
+   }
    this.enter()
-   this.clearInput()
    this.hideEcho()
-   this.shade.hidden=this.root.hidden=false
-   this.env.stage.dataset.chat='open'
+   this.root.hidden=false
+   this.unread=false
    this.sample()
-   this.showMemory(false)
+   this.showMemory(false,focus)
    // A background reply still owns the request slot and its connection.
-   if(!this.pending)this.connect()
+   if(!this.pending&&!this.check)this.connect()
    // Keep online play independent of optional personal chat. No probe,
    // network address or authorization dialog on the title or during entry.
    if(!this.client.url&&!this.linkRequested&&location.protocol==='https:'){
@@ -210,19 +224,12 @@ export class MoonChat{
    if(!this.active)return
    const latest=this.audio.current?.item.reply||this.reply
    const echo=!this.pending&&!this.journal&&latest&&(this.audio.current||Date.now()-latest.at<15000)
-   if(!this.pending?.submitted||!this.audio.automatic){
-     this.cancel()
-     this.client.cancel()
-   }
+   // Hiding the UI never cancels a screenshot, model request or voice.
    this.audio.view(false)
-   this.check=null
    this.journal=false
-   // Chromium can dispatch the next key to the hidden textarea before
-   // the next paint (Esc followed immediately by N or a movement key).
-   if(this.root.contains(document.activeElement))document.activeElement.blur()
-   this.shade.hidden=this.root.hidden=true
+   this.releaseFocus()
+   this.root.hidden=true
    delete this.env.stage.dataset.chat
-   this.clearInput()
    if(echo)this.showEcho(latest)
  }
  showEcho(reply){
@@ -240,6 +247,7 @@ export class MoonChat{
  newPage(){
    this.audio.reset()
    this.reply=null
+   this.unread=false
    this.hideEcho()
    this.log.replaceChildren()
    this.input.value=''
@@ -256,7 +264,7 @@ export class MoonChat{
    this.status(this.dropLink?'正在确认私人连接…':this.client.url?'正在查看本机服务…':'聊天为可选功能。')
    this.controls()
    const result=await this.client.health()
-   if(this.check!==check||!this.active)return
+   if(this.check!==check)return
    this.health=result
    this.check=null
    this.status(result.available?(result.vision?'':'当前服务只支持文字。'):result.reason)
@@ -279,7 +287,9 @@ export class MoonChat{
    const send=this.button('send')
    send.disabled=!busy&&(!ok||!this.input.value.trim())
    send.textContent=busy?'取消':'发送'
-   this.input.readOnly=busy
+   const hint=busy?'等待回复中，可以先写下一句…':this.display.inline?'按 / 接话，或点这里输入':'想和我聊些什么？'
+   if(this.input.placeholder!==hint)this.input.placeholder=hint
+   send.classList.toggle('mcCancel',busy)
    this.button('memory').disabled=busy
    this.audio.refresh()
    for(const b of this.root.querySelectorAll('[data-chat-mode]')){
@@ -287,7 +297,7 @@ export class MoonChat{
      b.setAttribute('aria-pressed',b.dataset.chatMode===(this.health?.vision?this.mode:'text'))
    }
    const plan=this.find('#mcPlan')
-   const text=busy?'露露卡正在想…':!ok?(this.client.url?'等待聊天服务':'未连接 · 游玩不受影响'):this.image?'下条将附游戏画面':'下条不附画面'
+   const text=busy?'正在回复 · 可继续游玩':!ok?(this.client.url?'等待聊天服务':'未连接 · 游玩不受影响'):this.image?'下条将附游戏画面':'下条不附画面'
    if(plan.textContent!==text)plan.textContent=text
    this.root.classList.toggle('mcImage',!!this.image)
  }
@@ -299,9 +309,20 @@ export class MoonChat{
    this.client.cancel()
    task.row.remove()
    task.thinking.remove()
-   this.react(null)
-   this.status('已停止等待，原话仍在输入框。')
+   this.respond(task,null)
+   if(!this.input.value)this.input.value=task.draft
+   this.status(this.input.value===task.draft?'已停止等待，原话仍在输入框。':'已停止等待，保留了正在写的下一句。')
    this.controls()
+ }
+ respond(task,result){
+   // A late response must not stop a newer walk, cast, landing or player pose.
+   const m=task.motion
+   if(m&&m.emotion!=='think')return
+   if(m&&m!==this.walk.motion){m.emotion='';return}
+   const pilot=this.env.pilot
+   const moving=this.env.inAir()?pilot.action||pilot.ascent||pilot.landing||pilot.speed>.1:this.walk.trip.amount>.03
+   const busy=moving||m?.action||m?.holding||this.env.sky.rod.active||!this.active
+   this.react(result?{emotion:result.emotion,pose:busy?'keep':result.pose}:null)
  }
  async send(){
    const message=this.input.value.trim()
@@ -310,14 +331,16 @@ export class MoonChat{
    // scenery during the request must not attach a picture retroactively.
    const include=this.root.classList.contains('mcImage')
    const context=this.sample()
-   const task=this.pending={row:this.row('user'),thinking:this.row('thinking')}
+   const task=this.pending={row:this.row('user'),thinking:this.row('thinking'),draft:this.input.value,motion:this.walk.motion}
+   this.input.value=''
    line(task.row,message)
-   line(task.thinking,'•••')
+   line(task.thinking,'正在想…')
    this.audio.stop()
+   this.releaseFocus()
    this.react({emotion:'think',pose:'keep'})
    this.status('')
    this.controls()
-   this.log.scrollTop=this.log.scrollHeight
+   this.display.latest()
    try{
      const image=include?await this.shot.take():''
      if(this.pending!==task)return
@@ -334,26 +357,26 @@ export class MoonChat{
      }
      if(include&&!image)this.status('画面暂时不可用，这次只发文字。')
      line(task.row,image?'已附游戏画面':'未附画面','small')
-     this.log.scrollTop=this.log.scrollHeight
+     this.display.latest()
      v.state.recentUntil=0
      task.submitted=true
      const result=await this.client.send({message,context,image,memory})
      if(this.pending!==task)return
      this.pending=null
-     this.input.value=''
      this.greeting.remove()
      task.thinking.remove()
      this.reply={at:Date.now(),zh:result.zh,ja:result.ja,voiceId:result.voiceId,emotion:result.emotion}
      const row=this.row('reply')
      caption(row,this.reply)
-     this.log.scrollTop=this.log.scrollHeight
      this.flush(result.memory_note)
      this.controls()
-     this.react({emotion:result.emotion,pose:result.pose})
+     this.respond(task,result)
      this.audio.attach(row,this.reply)
-     this.log.scrollTop=this.log.scrollHeight
-     if(!this.active)this.showEcho(this.reply)
-     else if(!this.audio.active)this.input.focus()
+     this.display.latest()
+     if(!this.active){
+       this.unread=true
+       this.showEcho(this.reply)
+     }
    }catch(e){
      if(this.pending!==task)return
      this.cancel()
@@ -364,6 +387,7 @@ export class MoonChat{
  }
  command({chatDo:k,chatMode:mode}){
    if(mode){this.mode=mode;this.controls();this.input.focus();return}
+   if(k==='layout'||k==='expand')return this.display.switch()
    if(k==='send')return this.pending?this.cancel():this.send()
    if(k==='close')return this.close()
    if(k==='retry')return this.connect()
@@ -381,9 +405,10 @@ export class MoonChat{
    if(k==='back'||k==='memory')this.showMemory(k==='memory'&&!this.journal)
    if(k==='erase'||k==='pause')this.editMemory(k)
  }
- async showMemory(show){
+ async showMemory(show,focus=true){
    this.audio.view(false)
    this.journal=show
+   this.display.sync()
    if(!show)this.find('#mcArchive').replaceChildren()
    this.find('#mcChat').hidden=show
    this.find('#mcJournal').hidden=!show
@@ -391,8 +416,8 @@ export class MoonChat{
    this.eraseArmed=false
    if(!show){
      this.controls()
-     this.log.scrollTop=this.log.scrollHeight
-     this.input.focus()
+     this.display.latest()
+     if(focus)this.input.focus({preventScroll:true})
      return
    }
    this.showJournal()
