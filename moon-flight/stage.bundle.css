@@ -460,6 +460,15 @@ em{font-style:normal;font-family:"Segoe UI",sans-serif;color:var(--cyan)}
 .split button,#lensSet button{height:29px;border-radius:8px;flex:1;font-size:12px;color:#d8e3f9;border:1px solid transparent;min-width:0}
 #lensSet{margin:5px 0 9px}
 #lensSet button{background:#b0d7ff10;font-size:13px}
+#finderPanel .viewKeys{margin-bottom:8px}
+#finderPanel .viewKeys button{color:var(--gold);background:#ffe3af0d}
+#finderPanel [data-night=restoreView]{width:100%;margin:0 0 8px}
+#nightPage[data-tab=viewCode]{width:min(510px,94vw)}
+.viewShare #shareString{width:100%;padding:11px 14px;border:1px solid #e6ca8a6b;border-radius:10px;color:#fff6de;background:#091329b5;font:14px monospace}
+.viewShare #shareHint{white-space:pre-line;color:#ffdfaa}
+.viewShare>div{display:flex;gap:10px;flex-wrap:wrap}
+.viewShare>div button{flex:auto}
+.viewShare small{color:#b5c5dc}
 .toggleRow{gap:7px;margin-bottom:9px}
 .chip,.smallBtn,.smallGold{font-size:12px;height:33px;padding:0 10px;box-shadow:none;gap:5px}
 .chip{flex:1;border-color:#becfe342}
@@ -3722,6 +3731,101 @@ canvas.spellAiming{cursor:none}
 }
 #teaWords[data-ramble=question] .fuRow button[data-fu^="companion/pick"]:hover{background:#514256}
 @media(max-width:850px){#walkHud #rambleTag{bottom:calc(var(--ground) + 162px);font-size:13px;padding:6px 8px}}
+#lastOuting{
+ position:absolute;left:var(--edge);bottom:calc(var(--ground) + var(--cab,58px) + 2vh + clamp(96px,7.5vw,139px));
+ padding:11px 17px;pointer-events:auto;cursor:pointer;background:#162742ee;color:#ffe6ad;border:1px solid #cea778;
+ font:600 16px var(--serif);box-shadow:inset 0 0 0 4px #182b45,inset 0 0 0 5px #d6b46b6b;border-radius:5px
+}
+#lastOuting[hidden],#pairMoment[hidden]{display:none}
+#nightPage:is([data-tab=rambleCard],[data-tab=rambleShelf]){width:min(1100px,95vw)}
+.ramblePaperDesk{display:grid;gap:12px}
+#ramblePaper{display:block;width:min(100%,calc((96vh - 255px)*1.579));min-width:min(440px,100%);margin:auto;height:auto;box-shadow:0 6px 20px #02081f80}
+.rambleWrite,.ramblePrint,.rambleShelfBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rambleWrite label{font:600 16px var(--serif);color:#ffe2ad}
+.rambleWrite input{flex:1;min-width:205px;background:#0b1930cc;border:1px solid #b89f77a8;border-radius:5px;padding:9px;color:#fff1d6;font:500 16px var(--serif)}
+.ramblePrint span,.rambleShelfBar p{color:#c6d7ec;flex:1;font:15px/1.52 var(--serif);margin:0}
+.rambleShelfBar{margin-bottom:15px}
+.rambleShowcase{display:grid;grid-template-columns:1.68fr 1fr;gap:20px;align-items:start}
+.rambleTokens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#nightPage .rambleToken{
+ position:relative;cursor:pointer;display:grid;align-items:center;align-content:center;justify-items:start;grid-template-columns:46px 1fr;min-height:75px;gap:4px;
+ appearance:none;padding:7px 3px 9px;min-width:0;border:1px solid #ead0a144;border-bottom:3px double #c0a27282;
+ background:linear-gradient(#101e35,#23344e);color:#c9d5e9;border-radius:4px;font:15px/1.3 var(--serif)
+}
+#nightPage .rambleToken.earned{color:#ffe5aa;background:radial-gradient(ellipse at 50% 20%,#82543187,transparent 66%),#26344a}
+#nightPage .rambleToken:is([aria-pressed=true],:hover,:focus-visible){border-color:#ecc685;box-shadow:inset 0 0 0 3px #142238,inset 0 0 0 4px #eac17c7a;color:#ffe8ba}
+.rambleToken small{font-size:13px;opacity:.83}
+.rambleToken svg{grid-row:span 2;justify-self:center;width:34px;height:34px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55;opacity:.6}
+.rambleToken.earned svg{opacity:1;fill:#ffdf9d44}
+.rambleNotes{background:linear-gradient(145deg,#fff2d8,#ead9b8);padding:24px;color:#18273f;outline:1px solid #b48c5c;outline-offset:-6px;font:16px/1.62 var(--serif)}
+.rambleNotes :is(h3,p){color:inherit;margin:.35em 0 .65em}
+.rambleNotes h3{font-size:22px}
+.rambleNotes small{color:#755033;display:block;margin:.22em 0}
+.rambleNotes section{padding-top:10px;border-top:1px solid #91623977}
+.rambleNotes .rambleGold{color:#923b29}
+@media(max-width:900px){.rambleShowcase{grid-template-columns:1fr}.rambleTokens{grid-template-columns:repeat(auto-fit,minmax(163px,1fr))}}
+
+#partySlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#partySlots section{display:grid;gap:9px;justify-items:center;align-items:center;padding:15px 3px;border:1px solid #c8ac704f;border-radius:9px;background:linear-gradient(#30727721,#08162940);min-height:130px}
+#partySlots small,.partyPick label{font-size:13px;color:#c6cee0}
+#partySlots b{color:var(--gold);font:600 17px var(--serif);max-width:95%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#nightPage .partyPick{align-items:center;margin:15px 0 4px}
+#partyWho{flex:1;min-width:90px;background:#152340;color:#ffe7b4;font-size:14px;padding:7px 12px;border:1px solid #e8cd9580;border-radius:8px}
+#partyAnswer{display:flex;flex-wrap:wrap;gap:7px;align-items:center;color:#ffe1a4;font-size:14px;min-height:38px}
+#partyAnswer span{flex:auto}
+#nightPage .partyGo{border-top:1px solid #ffe2aa50;padding-top:14px}
+#walkHud #partyBubble{position:absolute;z-index:4;display:grid;text-align:left;max-width:min(304px,73vw);gap:3px;transform:translate(-50%,-100%);color:#ffefd2;padding:11px 15px;border:1px solid #e7c285aa;border-radius:13px;box-shadow:0 5px 13px #0003;background:#12213bee;pointer-events:auto;white-space:normal;font-size:14px;line-height:1.55}
+#walkHud #partyBubble[hidden]{display:none}
+#partyBubble b{font:600 13px var(--serif);color:#ffd691}
+#partyBubble::after{position:absolute;content:"";height:10px;width:10px;bottom:-6px;left:49%;background:#12213b;border:solid #e7c285aa;border-width:0 1px 1px 0;transform:rotate(45deg)}
+
+/* social/focus.css */
+/* Leave the stage rendering while sitting. The small exit button is the
+   only visible, focusable control until the ticket or a manual exit. */
+#stage[data-focusing]>:not(#world,#moonTools),#stage[data-focusing] #moonTools>:not(#quietNow){display:none!important}
+#quietNow{
+ position:fixed;bottom:var(--ground,24px);right:var(--edge,24px);padding:9px 17px;
+ color:#e6e2daae;background:#12192d9e;border:1px solid #f3dab04f;border-radius:30px;
+ cursor:pointer;font:500 15px/1.3 system-ui;font-variant-numeric:tabular-nums
+}
+#quietNow:hover,#quietNow:focus-visible{color:#ffe7b7;background:#12192deb}
+#walkFocus [data-night=focus][hidden]{display:none}
+@media(min-width:1100px) and (min-height:610px) and (hover:hover){
+ #stage #walkHud .nearRight [data-night=soundscape]{
+  grid-column:-9/span 2;grid-row:2;width:calc(var(--slot) - 3px);justify-self:end;
+  height:var(--strip);padding:0;min-width:0;gap:.36em;font-size:clamp(12px,.95vw,17px);
+  color:#ffe7bf;border-radius:3px;border:1px solid #f0d79f80;background:#191631cb;pointer-events:auto
+ }
+}
+#nightPage:is([data-tab=focus],[data-tab=soundscape],[data-tab=focusTickets],[data-tab=focusTicket]){width:min(615px,94vw)}
+.quietPage{padding:0 4px;color:#ffedcb}
+.quietPage p{line-height:1.6;margin:14px 0}
+.quietChoice{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quietPage input{accent-color:#f3cc86;cursor:pointer}
+.quietChoice label,.quietBar label{cursor:pointer}
+.quietChoice label{padding:11px 0;display:flex;align-items:center;gap:4px;justify-content:center;border:1px solid #fae3be47;border-radius:5px}
+.quietChoice label:has(:checked){color:#ffe6b0;background:#fff1c31c;border-color:#f6d488}
+.quietBar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:15px 0}
+.quietBar>:first-child:not(button){margin-right:auto}
+.quietBar small,.quietPage>small{color:#c4d5ea;line-height:1.5}
+.mixRows label{display:grid;grid-template-columns:8.2em minmax(60px,1fr) minmax(4em,auto);gap:13px;align-items:center;font-size:15px;padding:8px 0}
+.mixRows input{width:100%;margin:0}
+.mixRows output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px;color:#ffd594}
+.mixRows .mixLocked,.mixLocked output{color:#adbcd5}
+.mixLocked input{opacity:.55;cursor:auto}
+.soundBank{border-top:1px solid #ffe09d55;margin-top:16px}
+.nightTicket{margin:1em 0;padding:18px 21px 15px;border:1px solid #efca89a6;outline:1px solid #efca895e;outline-offset:-6px;
+ background:linear-gradient(117deg,#172846,#302438);overflow-wrap:anywhere;border-radius:6px}
+.nightTicket div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nightTicket small{color:#f8d697}
+.nightTicket strong{font:400 29px/1.3 Georgia,serif;color:#ffdf9f;font-variant-numeric:tabular-nums}
+.nightTicket p{border-top:1px dashed #ffdf9f59;margin:10px 0 0;padding-top:10px}
+@media(max-width:580px){
+ .quietChoice{grid-template-columns:repeat(2,1fr)}
+ .mixRows label{grid-template-columns:7em 1fr;gap:5px;font-size:13px}
+ .mixRows output{grid-column:2}
+ .mixLocked input{display:none}
+}
 
 /* social/vignettes.css */
 /* A small note beside the real prop. It never consumes the walk interaction

@@ -91,11 +91,15 @@ function hint(){
    $('notice').textContent=game.dataset.place+'　·　'+via+'　·　Esc 返回'
    return
  }
+ if($('tourLink').matches(':hover,:focus-visible')){
+   $('notice').textContent='听露露卡讲一晚的故事，随时可以跳章。'
+   return
+ }
  const flying=plane.matches(':hover')||plane.matches(':focus-visible')&&!$('start').matches(':hover')
  const walking=$('start').matches(':hover,:focus-visible')
  $('notice').textContent=flying?'用六张飞行牌穿越鸟居，随时落地漫步。':walking?'和旅伴一起放灯，收集八景的 16 件信物。':$('pondGo').matches(':hover,:focus-visible')?intro:suggested
 }
-for(const a of [$('pondGo'),...$('depart').children]){
+for(const a of [$('pondGo'),$('tourLink'),...$('depart').children]){
  for(const event of ['pointerenter','pointerleave','focus','blur'])a.addEventListener(event,hint)
 }
 
@@ -297,6 +301,9 @@ if(game){
  // Keep ordinary title links for separate destinations out of this frame.
  const base=create('base',{target:'_top'})
  document.head.append(base)
+ // Leave the paused map and its private conversation in their original tab.
+ $('tourLink').target='_blank'
+ $('tourLink').rel='noopener'
  const here=from==='flight'?plane:$('start')
  here.replaceChildren(here.firstElementChild,'继续游玩',here.lastElementChild)
  here.setAttribute('aria-label','继续游玩，返回'+game.dataset.place)
@@ -309,7 +316,7 @@ if(game){
    }
  }
 }
-const doors=[...document.querySelectorAll('#depart a,#activities>*'),$('pondGo')]
+const doors=[...document.querySelectorAll('#depart a,#activities>*'),$('pondGo'),$('tourLink')]
 const landing=game?doors[0]:from==='streets'?$('games'):from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
  games.some(([id])=>id===from)?$('games'):$('start')
 // Arrow keys move real focus. Enter follows the focused link natively,
@@ -346,7 +353,7 @@ window.addEventListener('keydown',e=>{
  if(!items.length)return
  const current=items.indexOf(e.target)
  let i=current<0?(panel?0:doors.indexOf(landing)):current
- if(!panel&&(up||down))i=(up?[5,0,1,1,1,1]:[1,2,0,0,0,0])[i]
+ if(!panel&&(up||down))i=(up?[5,0,6,6,6,6,1]:[1,6,0,0,0,0,2])[i]
  else if(panel===$('arcade')&&(up||down)&&i<games.length&&getComputedStyle($('gamesList')).display==='grid')i=(i+5)%games.length
  else i=(i+(left||up?-1:1)+items.length)%items.length
  e.preventDefault()

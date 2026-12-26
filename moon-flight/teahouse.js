@@ -47,7 +47,7 @@ export function teaGround(city,{where,NX},world,promenade){
      const view=frame.board?.city.teaView
      const amount=!open?0:started===null?1:smooth((performance.now()-started)/1100)
      a.gardenDoor=view?Number(!view.open):1-amount
-     a.daylight=skyMix[view?.light??world.data.tea.light]
+     a.daylight=skyMix[frame.photo?.light??view?.light??world.data.tea.light]
    }
  }
 }

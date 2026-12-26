@@ -45,7 +45,7 @@ export class Friends{
      </button>`
    }).join('')
    env.page('friends',heading('八景旅伴','close','已收集 '+this.total+' / 16 段回忆')+
-     this.companion.panel()+this.stay.card()+'<button class="fuBook" data-city="tab/people"><b>街巷旅人</b><span>交谈、邀逛与街边演出</span><small>相遇地点 ›</small></button><div class="friendsGrid">'+cards+'</div><p class="castNote">和旅人交谈时选「一起逛逛」。按 P 合影，点同行名牌可以选路或告别。</p>'+
+     this.companion.panel()+this.tea.party.link()+this.companion.desk.link()+this.stay.card()+'<button class="fuBook" data-city="tab/people"><b>街巷旅人</b><span>交谈、邀逛与街边演出</span><small>相遇地点 ›</small></button><div class="friendsGrid">'+cards+'</div><p class="castNote">和旅人交谈时选「一起逛逛」。按 P 合影，点同行名牌可以选路或告别。</p>'+
      '<div class="fuRow">'+btn('findHost','去风月间见店主','smallGold')+btn('adventure','旅伴邀约')+btn('parade','移动试演')+
      (this.stay.record.current?btn('stay/preview','3D 旅客'):'')+btn('art','布置自己的旅人')+
      btn('home','风月间')+'</div><p class="fuError" role="status"></p>')

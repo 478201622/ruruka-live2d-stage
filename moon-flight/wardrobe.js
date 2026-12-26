@@ -67,8 +67,8 @@ function preferredProp(){
  }catch{}
  return 'auto'
 }
-export function wardrobe(g,data,forms,small=false){
- let grip=savedGrip(),id=document.body.dataset.outfit||'white',prop='auto',request=null
+export function wardrobe(g,data,forms,small=false,preview=false){
+ let grip=preview?'free':savedGrip(),id=document.body.dataset.outfit||'white',prop='auto',request=null
  let preferredGrip=grip,shownHand=''
  const rigs=new Map()
  function build(rig){
@@ -107,8 +107,8 @@ export function wardrobe(g,data,forms,small=false){
          rigs.delete(key);rigs.set(key,entry)
        }
        let saved=true
-       if(id!==skin)saved=setLook(skin,forms[skin])
-       if(!temporary&&prop!==selection)try{localStorage.setItem(propKey,selection)}catch{saved=false}
+       if(!preview&&id!==skin)saved=setLook(skin,forms[skin])
+       if(!preview&&!temporary&&prop!==selection)try{localStorage.setItem(propKey,selection)}catch{saved=false}
        id=skin;prop=selection;request=null
        trim()
        api.refresh?.(saved?'':'本次选择仅在本页有效')
@@ -145,7 +145,7 @@ export function wardrobe(g,data,forms,small=false){
      grip=key
      if(!quiet)preferredGrip=key
      let saved=true
-     if(!quiet)try{localStorage.setItem(holdKey,key)}catch{saved=false}
+     if(!preview&&!quiet)try{localStorage.setItem(holdKey,key)}catch{saved=false}
      api.onGrip?.(key)
      api.refresh?.(saved?'':'本次选择仅在本页有效')
      return true
@@ -154,7 +154,7 @@ export function wardrobe(g,data,forms,small=false){
    equip(key){return update(request?.skin??id,key)},
    borrow(key){return update(id,key,true)}
  }
- const saved=preferredProp()
+ const saved=preview?'auto':preferredProp()
  if(saved!=='auto')api.equip(saved)
  return api
 }

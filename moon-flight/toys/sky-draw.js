@@ -1,6 +1,7 @@
 import {clamp,mix,rad,smooth,wrap} from '../sim.js'
 import {canvasPoint,clearHeading,planBloom,resampleInk,sampleInk,skyDistance} from './sky-draw-path.js'
 import {applause,inks,launch,paintBloom,peak} from './sky-draw-fx.js'
+import {duoBloom,paintDuoBloom} from '../social/duo-lights.js'
 
 const names={star:'五角星',heart:'爱心',free:'自由笔触'}
 const cooldown=3
@@ -254,7 +255,9 @@ export class SkyDraw{
    // A picture held for composition, on the other hand, is replaced.
    this.embers=this.bloom?.age>=cooldown?this.bloom:null
    this.bloom=q;this.wait=cooldown
-   this.notice('')
+   const friend=sky.decor?.companion
+   if(this.frame.free&&friend?.pause==='air')q.duo=duoBloom(q,friend.actor)
+   this.notice(q.duo?.closed?'与'+friend.actor.name+'合绘了一道星轨 · 双人星印':'')
  }
  prepare(f,dt=0){
    if(!this.panel)return
@@ -299,6 +302,7 @@ export class SkyDraw{
    if(this.bloom)effects.cast(view,draw=>{
      if(this.embers)paintBloom(this.embers,draw,this.calm)
      paintBloom(this.bloom,draw,this.calm)
+     paintDuoBloom(this.bloom,draw)
    })
  }
 }

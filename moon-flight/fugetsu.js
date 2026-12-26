@@ -1,3 +1,4 @@
+import {TeaMenu} from './social/tea-menu.js'
 import {friendButton} from './scene/invitations.js'
 import {heading} from './nightui.js'
 import {publishNight} from './town/events.js'
@@ -7,6 +8,7 @@ import {atTea,teaPoints} from './teahouse.js'
 import {SceneEditor,btn} from './scene-editor.js'
 import {readAsset} from './scene-assets.js'
 import {exportMemory,importMemory} from './ai/memory.js'
+import {storeMix,cleanMix} from './revel/soundscape-mixer.js'
 import {readFairSky} from './atmosphere/weather.js'
 import {flat,angle,coords,wrap,clamp,smooth} from './sim.js'
 import {sign,openBag,gameMenu,token,playToken} from './satchel.js'
@@ -49,6 +51,7 @@ export class Fugetsu{
    this.tag=el('teaTag');this.words=el('teaWords')
    this.homeward=new Homeward(this)
    this.street=new StreetFriends(this)
+   this.party=new TeaMenu(this)
    this.friends=new Friends(this)
    this.editor=new SceneEditor(out,e=>this.commit(e))
    this.editor.run=(k,files,kind)=>this.run(k,files,kind)
@@ -61,12 +64,14 @@ export class Fugetsu{
  }
  frame(f,ratio){
    const aim=this.target
-   if(aim&&this.words.hidden)f.walk.spots=[...this.w.list,aim]
    f.walk.flowers=this.open
    const {j,echo}=this.homeward
    if(j.trail.length&&!this.editing)f.walk.journey={trail:j.trail,echo,sites:this.w.list}
    observeRoom(this)
    this.decor.locate(this.w)
+   if(!this.editing)this.decor.table.frame(f,this.w.time)
+   if(aim&&this.words.hidden&&!f.party)f.walk.spots=[...this.w.list,aim]
+   if(f.party||this.party.arrival)this.party.frame(f)
    f.walk.figures=this.decor.figures
    if(!this.editing)this.decor.companion.frame(this.w,f,ratio)
    if(this.speaker&&!this.words.hidden)f.walk.speakerFoot=pos(this.speaker)
@@ -117,6 +122,7 @@ export class Fugetsu{
  // A greeting is armed again only after the player actually leaves. Closing
  // the speech bubble, changing the view or opening a menu does not re-arm it.
  approach(dt){
+   if(this.decor.table.current)return
    if(this.editing)return
    const {w}=this
    if(this.greeted&&!nearby(w,this.greeted,4.05))this.greeted=null
@@ -134,6 +140,7 @@ export class Fugetsu{
  engage(i){
    const {w}=this
    if(!i||this.editing)return
+   if(i.partySeat)return this.party.menu()
    if(i===this.decor.attractor.actor&&this.rare===i)return sayHello(this)
    if(i===this.decor.companion?.actor)return this.friends.talk(i)
    if(i.street)return this.street.talk(i)
@@ -198,6 +205,7 @@ export class Fugetsu{
    if(this.tag.lastElementChild.textContent!==note)this.tag.lastElementChild.textContent=note
    this.tag.classList.toggle('holding',this.hasFlower)
    this.friends.update()
+   this.party.update(this.out.frame)
  }
  go(point,direct=false){
    this.dismiss()
@@ -216,7 +224,7 @@ export class Fugetsu{
        <small>${this.open?'北门已开　/　'+this.next:'茶室邀约　/　'+(i+1)+' · 3'}</small>
        <h3>${titles[i]}</h3><p>${story[i]}</p>${row(primary)}
      </section><div class="fuSteps">${['摇落夜樱','带上樱枝','推开北门'].map((txt,k)=>'<span class="'+(k<i?'done':'')+'">'+(k<i?'✓ ':k+1+'　')+txt+'</span>').join('')}</div>
-     ${guestLink(this)}${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}
+     ${guestLink(this)}${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}${this.friends.companion.desk.link()}
      <div class="fuRow hostChoice">${this.open?'<button class="smallBtn" data-wall="jump">照片墙 · 祭典日历</button>':''}<button class="smallBtn" data-wild="gate">北门祈愿铃</button>${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
      ${row(btn('art','场景布置 · 图片 / Live2D')+btn('store','世界存档'))}${notice}`)
    this.error(this.world.warning||this.env.sky.decor.warning)
@@ -228,7 +236,7 @@ export class Fugetsu{
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
      `<div class="fuPanel"><h3>${this.open?'北门已开 · '+lights[this.tea.light]:this.hasFlower?'樱枝在手':'未送花'}</h3>
      <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。夜市已捞到 ${this.world.data.pond.seq} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
-     <p>备份含天象、祭典季、夜市与茶室进度、旅伴回忆和场景素材。手帐、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
+     <p>备份含天象、祭典季、夜市与茶室进度、旅伴回忆、同行进度、小聚邀约、专注票根、声景和场景素材。八景印记、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
       <label class="mcBackup"><input type="checkbox" id="withMemory" checked>一并导出游记和记忆卡（不含对话原文与截图）</label>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
      <input type="file" accept="application/json,.json" id="worldFile" hidden>
@@ -269,6 +277,7 @@ export class Fugetsu{
    if(['undo','reset','import'].includes(e.type)){
      this.w.stop();this.dismiss();this.decor.attractor.clear()
      this.street.reply=null
+     this.friends.companion.diary.reset()
      this.met=this.open&&flat(this.w.p,this.points.room.p)<8
      this.greeted=null
      if((this.w.city.cell(...this.w.p)>>10)<9)this.w.place(this.points.gate.p,180)
@@ -339,7 +348,10 @@ export class Fugetsu{
        return this.engage(i)
      }
      case 'answerGuest':return await answerGuest(this,a)
+     case 'party':return await this.party.action(a)
      case 'companion':return await this.friends.companion.action(a)
+     case 'journal':return await this.friends.companion.desk.command(a)
+     case 'remember':return this.friends.companion.desk.shelf(a)
      case 'bag':return openBag(this,a)
      case 'games':return gameMenu(this)
      case 'use':{
@@ -389,7 +401,7 @@ export class Fugetsu{
        env.sound.play('bell');this.talk(true);return
      case 'store':return this.store()
      case 'export':{
-       const extras={fairSky:readFairSky()}
+       const extras={fairSky:readFairSky(),soundscape:this.out.focus.mixer.state}
        if(el('withMemory').checked){
          await this.out.chat?.flush()
          extras.memory=await exportMemory()
@@ -406,17 +418,19 @@ export class Fugetsu{
        this.extras={}
        this.pending=await unpackWorld(files,readAsset,this.extras)
        if(!el('nightPage').open||el('nightPage').dataset.tab!=='store')return
-       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆和场景素材。备份中有 '+this.pending.items.length+' 件素材、'+this.pending.pond.seq+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
+       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆、专注票根和场景素材。'+(this.extras.soundscape?'同时恢复已收集的声景和混音。':'')+'备份中有 '+this.pending.items.length+' 件素材、'+this.pending.pond.seq+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
      case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
      case 'undo':case 'reset':case 'replace':{
        const dialog=el('nightPage'),panel=dialog.firstElementChild
        const restore=k==='replace'&&el('restoreMemory')?.checked&&this.extras.memory
-       const choice=readFairSky()
+       const choice=readFairSky(),mix=this.out.focus.mixer,previous=cleanMix(mix.state)
        const rollback=k==='undo'&&this.extraUndo?.rev===this.world.revision?this.extraUndo:null
        const event=k==='replace'?{type:'import',data:this.pending,fairSky:this.extras.fairSky}:{type:k}
        if(rollback)event.fairSky=rollback.fairSky
        if(!await this.commit(event))return
-       this.extraUndo=k==='undo'?null:{rev:this.world.revision,fairSky:choice}
+       const imported=k==='replace'?this.extras.soundscape:rollback?.soundscape
+       this.extraUndo=k==='undo'?null:{rev:this.world.revision,fairSky:choice,soundscape:imported?previous:null}
+       if(imported){mix.stop();mix.state=imported;storeMix(imported);mix.sync()}
        this.pending=null
        this.extras=null
        let note=this.world.warning||'已更新世界，八景和飞行记录保持原状。'

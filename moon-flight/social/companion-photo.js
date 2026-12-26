@@ -2,6 +2,53 @@ import {angle,blend,clamp,coords,flat,rad,wrap} from '../sim.js'
 import {pos} from '../npc.js'
 import {sharedLens} from '../town/snack-counter.js'
 import {landing} from './companion-walk.js'
+import {lensAt} from '../walkview.js'
+
+// A staged duet can be left outside the frame after a manual pan. Only
+// remember a shutter with both faces inside the selected aspect ratio.
+export function framedPair(f,i){
+ const d=f.base.walk?.duet
+ if(!i||i.obscured||f.landscape)return false
+ if(d?d.id!==i.id||!d.companion:!f.base.free||!i.floating)return false
+ const {cam,hero}=f.frame(),a=cam.yaw*rad,b=cam.pitch*rad,r=(cam.roll||0)*rad
+ const [w,h]=f.format.split(':').map(Number)
+ const inside=([x,y,z],lift)=>{
+   const dx=x-cam.p[0],dy=y-cam.p[1],dz=z+lift-cam.p[2]
+   const forward=dx*Math.sin(a)+dy*Math.cos(a),side=dx*Math.cos(a)-dy*Math.sin(a)
+   const depth=forward*Math.cos(b)+dz*Math.sin(b),up=dz*Math.cos(b)-forward*Math.sin(b)
+   const pad=depth*Math.tan(cam.fov*rad/2)-.07
+   return depth>.22&&Math.abs(side*Math.cos(r)+up*Math.sin(r))<pad*w/h&&
+     Math.abs(up*Math.cos(r)-side*Math.sin(r))<pad
+ }
+ const guest=d||i
+ return inside(hero.p,.53)&&inside([guest.x,guest.y,guest.z],guest.size*(guest.perched>.5?.58:.79))
+}
+
+// Perched friends keep their actual skeleton, ledge and heading. Move only
+// the lens toward open sky instead of staging a standing street portrait.
+function roofPortrait(c,finder){
+ const {actor:i,w}=c,base=finder.base
+ if(!i.floating||!w.roof||i.obscured)return
+ const duet={...spot(i,pos(i)),roofPair:true}
+ const walk={...base.walk,duet,casualPair:!c.request}
+ const seated=!!i.perched
+ let cam=base.cam
+ if(c.request||seated){
+   const center=blend(base.hero.p,pos(i),.5)
+   center[2]+=seated?.28:.54
+   const [x,y]=finder.format.split(':').map(Number)
+   const span=Math.max(i.body3D==='lady_koi'?3.64:3.21,(flat(base.hero.p,pos(i))+1.95)*1.4*y/x)
+   for(const angle of [0,21,-21]){
+     const view=lensAt(w.city,center,wrap(w.yaw+180+angle),8,span,43)
+     if(view.span>span*.9){cam=view;break}
+   }
+ }
+ finder.base={...base,walk,cam}
+ finder.reset()
+ finder.eyes=true
+ c.caption?.('和'+i.name+(seated?'并肩坐在屋檐上':'一起看屋顶上的夜景'))
+ return duet
+}
 
 const spot=(i,p)=>({...i,x:p[0],y:p[1],z:p[2],rhythm:null})
 const degrees=[90,-90,70,-70,110,-110,145,-145,40,-40,0,180]
@@ -64,7 +111,9 @@ export function pairPortrait(c,finder){
    finder.base={...base,walk:{...base.walk,duet:{...spot(guest,pos(guest)),special:c.special(guest.model)}}}
    return
  }
- if(!i||!w||c.pause)return
+ if(!i||!w)return
+ if(c.pause==='air'&&w.roof)return roofPortrait(c,finder)
+ if(c.pause)return
  if(!c.request&&(w.sky?.water?.active||w.sky?.rod?.active||c.onAssignment?.()))return
  const [x,y]=finder.format.split(':').map(Number)
  const aspect=x/y

@@ -23,6 +23,7 @@ export function mount(stage){
      <div class="nearRight">
        ${button('help','help','','漫步说明','nightBtn')}
        ${button('sound','sound','','声音','nightBtn')}
+       ${button('soundscape','moon','声景','城市声景混音','nightBtn')}
        ${button('album','album','','本地相册','nightBtn')}
        <button class="nightBtn" data-night="book" title="夜游手帐  [M]" aria-label="夜游手帐">${I('stamp',18)}<span>手帐</span><b id="visitCount">0 / 8</b></button>
        ${button('photo','camera','摄影','拍下此刻','goldBtn','P')}
@@ -44,6 +45,7 @@ export function mount(stage){
        ${poseButtons()}
      </div>
      <div class="walkRow">
+       ${button('focus','moon','静坐伴陪','静坐伴陪','nightBtn')}
        ${button('face','aim','','回正视角','nightBtn')}
        ${button('gesture','person','动作','持续姿态、表情、手势与试摆 · 按 G 轮换手势','nightBtn')}
        <button class="goldBtn" id="goSpot" data-night="act"><kbd>E</kbd><span></span>${I('next',16)}</button>
@@ -88,11 +90,14 @@ export function mount(stage){
      <div id="lensSet">
        ${['全身','半身','特写','背影'].map((s,i)=>button('preset/'+['wide','bust','close','back'][i],'',s)).join('')}
      </div>
+     <div class="split viewKeys">${button('copyView','','复制机位码')}${button('importView','','导入机位码')}</div>
+     <button type="button" data-night="restoreView" class="smallBtn" hidden>↶　返回原机位</button>
      <div class="toggleRow">
        ${pick('landscape','moon','纯景')}${pick('eyes','person','眼神看镜头')}${pick('route','star','航线')}
      </div>
      ${row('bodyYaw','人物转体',-180,180,1)}
      <div id="groundShots">
+       <button id="pairMoment" data-night="keepsakeB" class="smallBtn" hidden>纪念合拍 · B</button>
        <label class="lensRow" id="poseLabel">动作
          <select id="snapPose" aria-label="拍照动作">
            <option value="now">保留此刻</option><option value="stand">站立</option>

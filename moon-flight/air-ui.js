@@ -257,7 +257,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      focus.title=tip==='弦月选景'?'点此再点场景，自选弦月环飞的目标':tip
      focus.setAttribute('aria-label',focus.title)
    }
-   const label=(pilot.action?.around?'环飞':resting?'侧坐':'自由飞行')+' · '+
+   const label=(pilot.landing?'降落':pilot.time<pilot.passageUntil?'穿行':pilot.action?.around?'环飞':resting?'侧坐':'自由飞行')+' · '+
      (pilot.lookout?.name||pilot.p[2].toFixed(1)+' m')
    if(place.textContent!==label)place.textContent=label
    if(on!==sound.enabled){

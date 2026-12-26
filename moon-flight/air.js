@@ -7,6 +7,8 @@ import {cruise,glidePoint,fitArc,viewPoint} from './motion/cruise.js'
 import {groundPivot} from './gait.js'
 import {PoseTrack} from './motion/postures.js'
 import {rooftopAt,probeRoof} from './rooftops.js'
+import {nearbyLanding,landingCell} from './motion/nearby-landing.js'
+import {passage} from './motion/passage.js'
 const {hypot,max,min,abs,ceil,exp,sin}=Math
 const zero=()=>[0,0,0]
 const chase=(n,m,rate,dt)=>mix(n,m,1-exp(-dt*rate))
@@ -35,6 +37,7 @@ export class FreeFlight{
    this.amount=0;this.bank=0;this.rise=0;this.speed=0;this.last='feather'
    this.wings=1;this.rideView=0;this.viewShift=0
    this.blockedUntil=0;this.event=null;this.arrived=null
+   this.passageUntil=0
    this.stop()
    this.track=[this.p];this.lengths=[0];this.total=0
  }
@@ -69,10 +72,13 @@ export class FreeFlight{
  // the air. A roof over a valid street must not let B tunnel through.
  target(details=false,nearby=true){
    const {city,p}=this
-   if(!clear(city,p))return null
+   if(!clear(city,p)){
+     const safe=nearby?nearbyLanding(city,p):null
+     return details?safe:safe?.end||null
+   }
    const result=(q,roof=null)=>details?{end:q,roof}:q
    const at=(x,y)=>{
-     if((city.cell(x,y)>>10)<9)return
+     if(!landingCell(city,x,y))return
      const q=[x,y,stand(city,x,y)]
      if(p[2]<q[2]-.36||!path(city,p,q)||!clear(city,q))return
      return q
@@ -90,13 +96,8 @@ export class FreeFlight{
    if(down)return result(down)
    // Preview only a direct landing. The ground search is reserved for B.
    if(!nearby)return null
-   for(const r of [.65,1.45,2.6,4.1,6.25]){
-     for(const a of [0,45,-45,90,-90,135,-135,180]){
-       const q=at(...coords(p,this.yaw+a,r))
-       if(q)return result(q)
-     }
-   }
-   return null
+   const safe=nearbyLanding(city,p)
+   return details?safe:safe?.end||null
  }
  land(){
    if(this.landing)return true
@@ -105,7 +106,12 @@ export class FreeFlight{
    const {end,roof}=target
    this.motion.release()
    this.stop()
-   this.landing={start:this.p.slice(),end,roof,time:0,duration:clamp(.33+dist(this.p,end)*.081,.43,3.4),pitch:this.pitch,range:this.range}
+   this.blockedUntil=0
+   const reach=hypot(end[0]-this.p[0],end[1]-this.p[1]),span=dist(this.p,end)
+   // Coast across low water before touching down instead of diving into the quay.
+   const lift=reach>.45?min(5,reach*.23+max(0,end[2]-this.p[2])*.35):0
+   this.landing={start:this.p.slice(),end,roof,reach,lift,span,time:0,
+     duration:clamp(.33+span*.081,.43,4.8),pitch:this.pitch,range:this.range}
    return true
  }
  takeoff(w){
@@ -163,13 +169,31 @@ export class FreeFlight{
    if(this.rideView<.00001)this.rideView=0
    if(turn)this.orbit(turn*98*dt,0)
    const before=this.p
-   let ok=true
+   let ok=true,crossed=false
    if(this.ascent&&(up||forward||side))this.ascent=null
    const a=this.action,b=this.landing||this.ascent
    if(b){
      b.time+=dt
+     const point=t=>{
+       const u=smooth(t),p=blend(b.start,b.end,u)
+       if(b.lift)p[2]=min(62,p[2]+4*b.lift*u*(1-u))
+       return p
+     }
+     const t=clamp(b.time/b.duration,0,1)
+     ok=this.step(sub(point(t),this.p),false)
+     if(!ok&&this.landing){
+       const hit=passage(this.city,point,t,1.5*(b.span+4*b.lift))
+       if(!hit){
+         // A moving obstacle may have taken the selected spot since B.
+         this.landing=null
+         this.land()
+         return
+       }
+       this.p=hit.p
+       b.time=b.duration*hit.t
+       ok=crossed=true
+     }
      const v=smooth(b.time/b.duration)
-     ok=this.step(sub(blend(b.start,b.end,v),this.p),false)
      if(this.landing){
        this.range=mix(b.range,3.8,v);this.pitch=mix(b.pitch,9.6,v)
      }
@@ -197,13 +221,24 @@ export class FreeFlight{
      a.time+=dt
      const v=clamp(a.time/a.duration,0,1)
      const sample=t=>glidePoint(a,.25*t+.75*smooth(t))
-     const delta=sub(sample(v),sample(u))
-     // Rotate the remaining tangent with the camera. Re-aiming never
-     // teleports the pilot to another part of the curve.
+     const origin=sample(u)
      const theta=(this.yaw-a.move.yaw)*Math.PI/180,c=Math.cos(theta),s=sin(theta)
-     const [x,y,z]=delta
-     ok=this.step([x*c+y*s,y*c-x*s,z+dt*up*4.6],false,a.move.card==='tide')
-     if(v===1)this.action=null
+     const offset=t=>{
+       const [x,y,z]=sub(sample(t),origin)
+       const h=before[2]+z+(t-u)*a.duration*up*4.6
+       return [x*c+y*s,y*c-x*s,clamp(h,.94,62)-before[2]]
+     }
+     const id=a.move.card
+     ok=this.step(offset(v),false,id==='tide')
+     if(!ok&&id!=='curl'){
+       const hit=passage(this.city,t=>add(before,offset(t)),v,cruise[id].range*1.8,this.yaw)
+       if(hit){
+         this.p=hit.p
+         a.time=a.duration*hit.t
+         ok=crossed=true
+       }
+     }
+     if(a.time>=a.duration)this.action=null
    }else{
      const mag=max(1,hypot(side,forward)),speed=(fast?15:7.6)*boost/mag
      const desired=coords(zero(),this.yaw,forward*speed,side*speed,up*(fast?9:5.1)*(up>0&&updraft?1.08:1))
@@ -222,7 +257,8 @@ export class FreeFlight{
    }
    // Deployment continues if manual steering interrupts a takeoff.
    this.wings=this.arrived?0:this.landing?min(this.wings,(this.landing.duration-this.landing.time)/.32):min(1,this.wings+dt/.42)
-   const delta=sub(this.p,before),speed=norm(delta)/dt,xy=hypot(delta[0],delta[1])
+   if(crossed)this.passageUntil=this.time+.52
+   const delta=sub(this.p,before),speed=min(crossed?32:Infinity,norm(delta)/dt),xy=hypot(delta[0],delta[1])
    this.speed=chase(this.speed,speed,10,dt)
    const heading=this.lookout&&this.motion.id==='hover_sit'?angle(this.p,this.lookout.p):
      !b&&xy>.0003?angle(before,this.p):this.face
@@ -230,7 +266,7 @@ export class FreeFlight{
    if(turnBy)this.face=wrap(this.face+turnBy*(1-exp(-10*dt)))
    this.bank=chase(this.bank,clamp(turnBy*.012,-.38,.38),7,dt)
    this.amount=chase(this.amount,smooth(speed/4.7),speed>1?9:6,dt)
-   this.rise=chase(this.rise,delta[2]/dt,8,dt)
+   this.rise=chase(this.rise,crossed?clamp(delta[2]/dt,-9,9):delta[2]/dt,8,dt)
    if(this.event){
      this.event.age+=dt
      if(this.event.age>9.8)this.event=null

@@ -22,6 +22,18 @@ export function companionPose(i,face,walk,duet,reaction,speaking){
  face.gaze=face.gaze*(1-a)
  face.brow+=.22*cheer
  if(duet)face.left=face.right=1
+ if(duet?.keepsakeB){
+   face.smile=1;face.blush=.59;face.mouth=.19
+   switch(id){
+   case 'hiakari-inori':face.z=-7;face.left=0;pose.legs[1].arm=1.14;break
+   case 'kirishima-mio':face.z=8;face.right=0;arm(0,1.1,2.06);break
+   case 'arch':face.z=-8;face.bodyZ=-2.6;arm(1,-.56,-1.54);break
+   case 'ds':face.z=-9;face.right=0;arm(0,.82,1.21);break
+   case 'star_lan':face.z=-6;face.left=0;arm(1,-1.25,-2.43);break
+   case 'tml':face.z=9;face.bodyX=-5;arm(0,.53,1.83);break
+   }
+   return {walk:pose}
+ }
  if(duet&&!duet.special){
    face.z=5;face.bodyZ=1.5
    return {walk:pose}

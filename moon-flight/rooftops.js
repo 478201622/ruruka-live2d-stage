@@ -183,12 +183,29 @@ function tileLanding(city,x,y,start,hit){
  return best
 }
 
+// A bollard in the lagoon can support the standing footprint, but has
+// no room for a step. On unmapped water, require the same continuous
+// surface on both sides along at least one axis. Keep measured ledges
+// and the surveyed tile/ridge contacts independent of this check.
+function spansWater(city,x,y,z){
+ axis:for(let i=0;i<footprint.length;i+=2){
+   const [dx,dy]=footprint[i]
+   for(const d of [-.7,-.52,.52,.7]){
+     const h=top(city,x+d*dx,y+d*dy,z+.41,z-.41)
+     if(h==null||Math.abs(h-z)>Math.abs(d)*slope)continue axis
+   }
+   return true
+ }
+ return false
+}
+
 export function probeRoof(city,p){
  if(!city?.solid||!valid(p))return null
  const [x,y,start]=p,hit=top(city,x,y,start)
  if(hit==null)return null
- const direct=support(city,x,y,hit,.35)
+ let direct=support(city,x,y,hit,.35)
  if(direct?.site)return direct
+ if(direct&&city.g&&(city.cell(x,y)&1023)<=1&&!spansWater(city,x,y,direct.z))direct=null
  const lip=narrowRidge(city,x,y,start,hit)
  if(lip===false)return direct
  if(lip)return lip

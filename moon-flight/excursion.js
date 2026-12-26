@@ -1,6 +1,7 @@
 import {roamingSpeech} from './roam-voice.js'
 import {cityTools} from './city-tools.js'
 import {MoonChat} from './ai/chat-ui.js'
+import {CompanionFocus} from './social/companion-focus.js'
 import {el} from './hud.js'
 import {mount,heading} from './nightui.js'
 import {Vignettes} from './social/vignettes-ui.js'
@@ -25,6 +26,12 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  let launchAfterRise=false
  let direct=new URLSearchParams(location.search).get('walk')==='1'
  const env={stage,root,pilot,canvas,sound,toggleSound,sky,say,page,close,useAir,airHint,
+   freeMode:free,viewMode(air){
+     if(!air&&!walking){walk.course=0;walk.entered=true;walk.mark();walk.displaySound();walk.pond.start();walk.boats.enter()}
+     if(air&&walking)walk.trip.stop()
+     launchAfterRise=false;direct=false;walking=!air
+     sky.seating.cancel();trail.clear();walk.tea.dismiss();walk.hideTray()
+   },
    flightPhoto:()=>!!camera.view?.base.free,
    inAir:()=>!!free?.()&&!walking&&!camera.view,enterWalk:()=>{close();enter(0)}}
  const camera=new Camera(env),walk=new Outing(env)
@@ -43,7 +50,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    resume()
  }
  const chat=walk.chat=new MoonChat(walk)
- const tools=cityTools(env,walk,()=>dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
+ const focus=walk.focus=new CompanionFocus(walk,camera)
+ const tools=cityTools(env,walk,()=>focus.active||dialog.open||!!camera.view||!!document.querySelector('#modal[open],#outfitPanel:not([hidden])'))
  env.tools=tools
  walk.vignettes=new Vignettes(walk,sky.town.vignetteSites,encounterActions(walk,camera,back))
  env.returnToFoot=(p,yaw)=>{
@@ -149,9 +157,11 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      if(flyFrom&&!flyFrom(walk.trip)){say('上方空间不足，走到稍开阔的地方再起飞');return}
      walk.trip.stop()
    }
+   const surprise=departing&&walk.tea.friends.companion.diary.takeoff()
    sky.skyDraw.clear();sky.seating.cancel()
    walking=false;mode('');resume()
-   if(departing&&free())airHint(departing.name+(departing.floating?' · 跟着你飞':' · 在地面等你，落回步道就会合'),3.8)
+   if(surprise)airHint(surprise.title+' · '+surprise.lines.join(' '),6)
+   else if(departing&&free())airHint(departing.name+(departing.floating?' · 跟着你飞':' · 在地面等你，落回步道就会合'),3.8)
  }
  function playRecord(){
    if(camera.busy||sky.skyDraw.drawing)return
@@ -164,6 +174,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  function command(name){
    if(!active()||camera.busy)return
    const [key,arg]=name.split('/')
+   if(focus.active)return
+   if(walking&&!camera.view&&(key==='focus'||key==='soundscape'))return focus.command(key,arg)
    if(key==='skyDraw'){
      if(sky.skyDraw.drawing)return
      clear();walk.tea.dismiss()
@@ -196,6 +208,13 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(e.clientX<rect.left||e.clientY<rect.top||e.clientX>rect.right||e.clientY>rect.bottom)close()
  })
  function keyboard(e){
+   if(focus.active){
+     if(e.metaKey||e.altKey||e.ctrlKey)return
+     e.stopImmediatePropagation()
+     if(e.key==='Escape'&&!e.repeat){e.preventDefault();focus.end()}
+     else if(e.key!==' '&&e.key!=='Enter')e.preventDefault()
+     return
+   }
    if(chat.root.contains(e.target))return
    if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
    const k=code(e)
@@ -267,7 +286,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    stick=null;wheel.firstElementChild.style.transform=''
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(type,letGo)
- const blocked=()=>!active()||dialog.open||camera.busy
+ const blocked=()=>!active()||dialog.open||camera.busy||focus.active
  function zoom(k){
    if(camera.view){camera.view.dolly(k);camera.update()}
    else if(adventures.active)adventures.orbitBy(0,0,k)
@@ -343,6 +362,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }else walk.tea.run(name)
  }
  function capture(frame){
+   if(!camera.view)focus.sample(walking)
+   if(focus.active)return
    if(chat.active&&(walk.market.active||walk.range.active||adventures.active||walk.tea.editing))chat.close()
    if(!camera.view&&camera.recording)camera.sampleRecording()
    // Must run synchronously after sky.render(), before the WebGL buffer is cleared.
@@ -351,7 +372,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      chat.onFrame((walking?walk.frame:frame)?.hero)
    }
  }
- return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,chat,market:walk.market,range:walk.range,
+ return {enter,photo,tick,panel,tools,remarks,focus,adventures,capture,trail,chat,market:walk.market,range:walk.range,
    get motion(){return walk.motion},get direct(){return direct},get active(){return active()},
    get spot(){return walking?walk.motion.roof?.name||walk.name:pilot.lookout?.name||sky.locationTitle(pilot.p)},
    pauseControls(){clear();sky.water.release();chat.releaseFocus()},

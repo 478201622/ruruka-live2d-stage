@@ -1,4 +1,5 @@
 import {Finder} from './finder.js'
+import {ViewSharing} from './view-sharing.js'
 import {startClip,timecode,canRecord} from './recorder.js'
 import {develop,developClip} from './album.js'
 import {Gallery} from './gallery.js'
@@ -20,6 +21,7 @@ export class Camera extends Gallery{
  constructor(env){
    super(env)
    this.prefs=readSettings()
+   this.sharing=new ViewSharing(this)
    this.busy=false;this.view=null;this.recording=null
    this.available=canRecord(env.canvas)
    const badge=this.badge=document.createElement('button')
@@ -86,6 +88,7 @@ export class Camera extends Gallery{
    const f=this.view=new Finder(sky,frame,t,encounter?.where||where,this.format)
    if(frame.walk?.streetPortrait)f.pair()
    else if(!encounter)sky.decor?.companion?.compose(f)
+   f.outingKey=sky.decor?.companion?.diary?.active?.key
    el('photoTitle').querySelector('strong').textContent=f.where
    el('findHud').hidden=false
    el('finderPanel').scrollTop=0
@@ -93,6 +96,7 @@ export class Camera extends Gallery{
  }
  close(){
    const {sky,canvas}=this.env
+   this.sharing.end()
    this.view=null
    this.field?.update(null)
    el('findHud').hidden=true
@@ -108,7 +112,7 @@ export class Camera extends Gallery{
    const f=this.view
    f.tick(dt)
    this.env.sky.render(f.frame(),f.sceneTime)
-   this.field?.update(f)
+   this.field?.update(f.shared?null:f)
    this.sampleRecording()
  }
  sampleRecording(){
@@ -209,6 +213,8 @@ export class Camera extends Gallery{
    const root=el('findHud')
    root.classList.toggle('recording',on)
    for(const node of root.querySelectorAll('#opts-format button,#shutter,[data-night=album]'))node.disabled=on
+   group('restoreView',!!this.sharing.origin)
+   for(const b of root.querySelectorAll('.viewKeys button,[data-night=restoreView]'))b.disabled=on
    active('scene/live',f.live);active('scene/still',!f.live)
    active('record',on)
    group('playRecord',!!(f.base.walk||f.base.free)&&!on&&this.available)
@@ -224,6 +230,10 @@ export class Camera extends Gallery{
    group('route',!walk&&!f.base.free);group('eyes',!f.landscape)
    field('bodyYaw').parentElement.hidden=f.landscape
    el('groundShots').hidden=!walk&&!f.base.stance
+   const duet=walk?.duet,button=el('pairMoment')
+   button.hidden=!duet?.companion||duet.roofPair||!!f.base.seat||f.landscape||this.env.sky.decor?.companion?.diary?.log.done!==3
+   button.textContent=duet?.keepsakeB?'切回原合拍':'纪念合拍 · B'
+   button.setAttribute('aria-pressed',String(!!duet?.keepsakeB))
    el('poseLabel').hidden=f.landscape
    el('snapPose').value=f.pose
    field('p').parentElement.hidden=f.landscape||['now','stand'].includes(f.pose)
@@ -247,6 +257,7 @@ export class Camera extends Gallery{
  opt(k,arg){
    const f=this.view
    if(!f)return
+   if(this.sharing.run(k))return
    if(k==='record')return this.recording?this.stopRecording():this.startRecording()
    if(k==='quality'){
      const panel=el('qualitySet')
@@ -261,10 +272,25 @@ export class Camera extends Gallery{
      this.updateSettings()
      return
    }
+   if(k==='keepsakeB'&&!el('pairMoment').hidden){
+     const walk=f.base.walk,on=!walk.duet.keepsakeB
+     walk.duet={...walk.duet,keepsakeB:on}
+     if(on){
+       f.priorPairPose={pose:f.pose,p:f.p}
+       f.pose='peace';f.p=.52
+     }else Object.assign(f,f.priorPairPose)
+   }
    if(k==='scene')f.live=arg?arg==='live':!f.live
    if(k==='spin')f.spin=!f.spin
    if(k==='shoot')return this.shoot()
-   if(k==='format')f.format=this.format=arg
+   if(k==='format'){
+     f.format=this.format=arg
+     if(f.original&&f.base.walk?.duet?.roofPair&&f.roll===0&&f.fov===f.base.cam.fov){
+       const {ev,bloom,stop,pose,p,bodyYaw,eyes,landscape}=f
+       this.env.sky.decor.companion.compose(f)
+       Object.assign(f,{ev,bloom,stop,pose,p,bodyYaw,eyes,landscape})
+     }
+   }
    if(k==='stop')f.stop=+arg
    if(k==='autoFocus')f.focusAt=0
    if(k==='preset')f.preset(arg)
@@ -285,14 +311,15 @@ export class Camera extends Gallery{
      // Give the UI a frame to acknowledge the shutter before native sampling.
      await new Promise(inFrame)
      const c=f.snap(this.prefs.photo)
-     const shot=this.field?.capture(f)
+     const shot=f.shared?null:this.field?.capture(f)
      const gesture=responses.find(([k])=>k===f.pose)?.[1]
      const tag=f.landscape?'夜景':f.base.walk?(gesture||f.base.walk.event?.spot.verb||'漫步'):'飞行'
      const e=await develop(c,f.where,tag)
-     e.weather=shot?.weather||''
+     e.weather=f.shared?.weather||shot?.weather||''
      e.outfit=shot?.outfit||this.env.sky.wardrobe.id
-     e.site=f.base.walk?this.field?.w.nearby(4)?.id||'':''
+     e.site=f.base.walk&&!f.shared?this.field?.w.nearby(4)?.id||'':''
      const ok=await this.photos.add(e)
+     this.env.sky.decor?.companion?.diary?.capture(f,e.id,f.outingKey)
      const receipt=ok&&shot?await this.field.save(shot,e.id):''
      const size=e.w+' × '+e.h
      const note=receipt?receipt+'　·　'+size:'已存入相册 · '+size

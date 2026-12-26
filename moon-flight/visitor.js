@@ -169,14 +169,26 @@ export async function visitor(g,city,key,signal){
    },
    pose(f){
      const duet=actor.companion&&f.walk?.duet?.id===actor.id&&f.walk.duet
-      if(actor.street&&f.photo&&!f.photo.landscape&&(duet||f.walk?.streetPortrait===key)){
+     if(duet?.roofPair)return actor
+     const guest=f.party?.guests.find(q=>q.id===key)
+     if(guest&&!duet&&!f.walk.streetPortrait){
+       if(Math.hypot(f.walk.p[0]-guest.seat.base[0],f.walk.p[1]-guest.seat.base[1])<.63)return null
+       portrait??={...rig,matrices:new Float32Array(rig.matrices.length)}
+       const t=f.party.clock+guest.delay+(f.photo?.drift||0),speaking=f.party.line?.id===key
+       const at=guest.seat,model={...actor,partySeat:at,companion:false,hello:0,gift:0,show:0,carries:false,
+         look:.23*Math.sin(t*.85)+.09*Math.sin(t*.4),joy:speaking?.72:.19}
+       portrait.face=animate(portrait,model,{p:at.base,yaw:at.yaw},city,3,t,'meet')
+       return model
+     }
+     if(actor.street&&f.photo&&!f.photo.landscape&&(duet||f.walk?.streetPortrait===key)){
        // Keep portrait posing off the live skeleton so leaving the finder
        // restores the exact street pose, including any step in progress.
        portrait??={...rig,matrices:new Float32Array(rig.matrices.length)}
        const at=duet||actor
         const p=[at.x,at.y,at.z],yaw=angle(p,f.cam.p)
        const model={...actor,look:0,hello:duet&&!actor.keepsake?.88:0,gift:0,joy:.84,show:actor.keepsake?1:0}
-       if(key==='megan_fox')model.echo='wave'
+       if(duet?.keepsakeB)Object.assign(model,{hello:.12,gift:.35,joy:1,show:1,keepsakeB:true})
+       if(key==='megan_fox')model.echo=duet?.keepsakeB?'rally':'wave'
        portrait.face=animate(portrait,model,{p,yaw},city,3,.57+(f.photo.drift||0),'meet')
        return model
      }
@@ -185,7 +197,7 @@ export async function visitor(g,city,key,signal){
    draw(s,f,model=actor){
      if(model===actor)mesh.draw(s,f,actor,meeting?meeting.face:face)
      else mesh.draw(s,f,model,portrait.face,portrait.matrices)
-     if(wheel)wheel.draw(s,model.street?{wind:model.palm,yaw:model.yaw,held:true}:spot)
+     if(wheel&&!model.partySeat)wheel.draw(s,model.street?{wind:model.palm,yaw:model.yaw,held:true}:spot)
    }
  }
 }

@@ -28,6 +28,11 @@ export function hitWall(eye,ray,depth=Infinity){
  if(t<=0||t>depth+.075)return -1
  const u=.5-(eye[1]+ray[1]*t-board.y)/board.w,v=.5-(eye[2]+ray[2]*t-board.z)/board.h
  if(u<0||u>=1||v<0||v>=1)return -1
+ // Six photo frames above the narrow row of 21 keepsakes.
+ if(v>=837/916&&v<895/916){
+   const index=Math.round((u*1536-768)/54)+10
+   if(index>=0&&index<21)return 6+index
+ }
  return Math.floor(u*3)+3*Math.floor(v*2)
 }
 export function stillInfo(e){

@@ -66,6 +66,15 @@
 .split button,#lensSet button{height:29px;border-radius:8px;flex:1;font-size:12px;color:#d8e3f9;border:1px solid transparent;min-width:0}
 #lensSet{margin:5px 0 9px}
 #lensSet button{background:#b0d7ff10;font-size:13px}
+#finderPanel .viewKeys{margin-bottom:8px}
+#finderPanel .viewKeys button{color:var(--gold);background:#ffe3af0d}
+#finderPanel [data-night=restoreView]{width:100%;margin:0 0 8px}
+#nightPage[data-tab=viewCode]{width:min(510px,94vw)}
+.viewShare #shareString{width:100%;padding:11px 14px;border:1px solid #e6ca8a6b;border-radius:10px;color:#fff6de;background:#091329b5;font:14px monospace}
+.viewShare #shareHint{white-space:pre-line;color:#ffdfaa}
+.viewShare>div{display:flex;gap:10px;flex-wrap:wrap}
+.viewShare>div button{flex:auto}
+.viewShare small{color:#b5c5dc}
 .toggleRow{gap:7px;margin-bottom:9px}
 .chip,.smallBtn,.smallGold{font-size:12px;height:33px;padding:0 10px;box-shadow:none;gap:5px}
 .chip{flex:1;border-color:#becfe342}

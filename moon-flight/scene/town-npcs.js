@@ -76,11 +76,13 @@ export function streetStops(paths){
    return {...c,p,front,face,back,yaw:angle(p,front),id:'street.'+c.key}
  })
 }
-export function selectStops(stops,p,world,active,held,yaw,partner=null){
- const reserved=world.invitation.current
- const list=[]
+export function selectStops(stops,p,world,active,held,yaw,partner=null,party=[]){
+ // A scheduled guest can return after tea. Until then its slot is available
+ // for a seated visitor. A companion already on the list uses just one mesh.
+ const reserved=party.length?null:world.invitation.current
+ const list=[],invited=party.filter(k=>k!==partner).map(key=>stops.find(s=>s.key===key)).filter(Boolean)
  for(const s of stops){
-   if(s.key===reserved?.key||s.key===partner)continue
+   if(s.key===reserved?.key||s.key===partner||party.includes(s.key))continue
    const d=dist(s.front,p)
    if(d>(active.has(s.key)?52:45))continue
    // Do not decode far-away travellers behind the initial camera. Once
@@ -90,12 +92,13 @@ export function selectStops(stops,p,world,active,held,yaw,partner=null){
      [s.front,s.back,s.p].some(at=>flat(at,[i.x,i.y])<Math.max(.78,.35*i.size+.36)))
    if(!blocked)list.push({s,cost:s.key===held?-1:d})
  }
- return list.sort((a,b)=>a.cost-b.cost).slice(0,4-new Set([reserved?.key,partner].filter(Boolean)).size).map(q=>q.s)
+ const slots=4-new Set([reserved?.key,partner].filter(Boolean)).size
+ return [...invited,...list.sort((a,b)=>a.cost-b.cost).map(q=>q.s)].slice(0,slots)
 }
 
 export function streetDisplay(paths,world,load){
  const stops=streetStops(paths),live=new Map()
- let warning='',visible=[],pinned=null
+ let warning='',visible=[],pinned=null,shown=[]
  function release(k){
    const item=live.get(k)
    live.delete(k)
@@ -145,8 +148,8 @@ export function streetDisplay(paths,world,load){
      warning=stop.name+'暂时没能到场，请稍后再来'
    })
  }
- function locate(p,held,yaw){
-   const next=selectStops(stops,p,world.data,live,held,yaw,pinned)
+ function locate(p,held,yaw,party=[]){
+   const next=selectStops(stops,p,world.data,live,held,yaw,pinned,party)
    for(const k of live.keys())if(k!==pinned&&!next.some(s=>s.key===k))release(k)
    if(pinned)sync(live.get(pinned))
    for(const s of next){
@@ -156,6 +159,7 @@ export function streetDisplay(paths,world,load){
    }
  }
  function hit(point){
+   for(const i of shown)if(i.partySeat&&point[2]-i.z>.14&&point[2]-i.z<i.size+.12&&flat(point,[i.x,i.y])<.55)return i
    for(const {mesh} of live.values()){
      if(!mesh||mesh.actor.obscured)continue
      const i=mesh.actor,h=point[2]-i.z,fly=!!i.floating
@@ -164,6 +168,7 @@ export function streetDisplay(paths,world,load){
  }
  return {
    stops,locate,clear:reset,hit,pin,
+   settleEscort(p){live.get(pinned)?.mesh?.step(1/60,p)},
    get warning(){return warning},
    get actors(){return Array.from(live.values()).flatMap(u=>u.mesh?[u.mesh.actor]:[])},
    actor:key=>live.get(key)?.mesh?.actor,
@@ -194,8 +199,9 @@ export function streetDisplay(paths,world,load){
    frame(f){
      // A file completing while the shutter is open belongs to the next live frame.
      if(!f.photo)visible=Array.from(live.values(),v=>v.mesh).filter(Boolean)
-     return visible.filter(m=>!m.actor.obscured&&(!m.actor.companion||!f.photo?.landscape&&!f.watchTank&&
-       (!f.walk?.duet||f.walk.duet.id===m.actor.id))).map(mesh=>mesh.pose(f))
+     shown=visible.filter(m=>!m.actor.obscured&&(!m.actor.companion||!f.photo?.landscape&&!f.watchTank&&
+       (!f.walk?.duet||f.walk.duet.id===m.actor.id))).map(mesh=>mesh.pose(f)).filter(Boolean)
+     return shown
    },
    draw(s,f){for(const i of f.travellers||[])live.get(i.body3D)?.mesh?.draw(s,f,i)}
  }

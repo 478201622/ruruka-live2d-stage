@@ -104,6 +104,7 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  const {bones,rest,matrices}=rig,{size,body3D:key}=actor,stride=strides[actor.stride]
  const floating=key==='pixie'||key==='lady_koi'||key==='cat_moth',n=Math.floor(phase),u=phase-n
  const step=route==='escort'?actor.rhythm:null
+ const sitting=actor.partySeat?1:floating&&step?actor.perched||0:0
  const q=step?null:track(phase-.5,route)
  const yaw=step?step.hips*rad:spot.yaw*rad+q.yaw
  const [x,y]=step?[actor.x,actor.y]:coords(spot.p,spot.yaw,q.y,q.x),z=step?actor.z:city.height(x,y)
@@ -114,7 +115,7 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    const a=f.x-x,b=f.y-y
    return [(a*cos(yaw)-b*sin(yaw))/size,rest[sides[k]+'Foot'][1]+(f.z+f.lift-z)/size,-(a*sin(yaw)+b*cos(yaw))/size]
  })
- const meeting=!!step||route==='meet',glance=meeting?actor.look:0
+ const meeting=!!step||route==='meet',glance=meeting?actor.look*(1-.84*sitting):0
  const greeting=meeting?actor.hello:0,gift=meeting?actor.gift:0,happy=meeting?actor.joy:0
  const motion=step?step.amount:meeting?smooth(phase/.6)*smooth((3-phase)/.6):1
  const show=actor.street?actor.show||0:0
@@ -155,13 +156,15 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  // Normalise the small standing bend to each visitor's leg length. Keeping
  // the gait's lowest pelvis height after stopping produces a permanent squat.
  if(step&&!floating)height=blend(standing,height,smooth(motion))
- const swing=floating?.14*sin(seconds*3.1):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
+ if(actor.partySeat)height=(actor.partySeat.top[2]-ground+.085)/size-rest.leftUpperLeg[1]
+ else if(sitting)height=blend(height,(key==='pixie'?.061:.094)-rest.leftUpperLeg[1],sitting)
+ const swing=floating?.14*sin(seconds*3.1)*(1-sitting):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
  const transforms=[],links=[]
  for(const [j,{name,parent,p}] of bones.entries()){
    const prev=transforms[parent],base=prev?prev.r:I
    let pivot=prev?sum(apply(base,p),prev.t):p,r=base
    if(name==='hips'){
-     pivot=sum(p,[sway,height,0])
+     pivot=sum(p,[sway,height,-sitting*(key==='cat_moth'?.097:.025)])
      r=pelvis
    }else if(name==='spine'){
      r=product(base,product(ry(.14*strideWave-.28*heading-.3*glance),rx((floating?-.14:-.045)-bow)))
@@ -174,15 +177,15 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    }else if(name.startsWith('left')||name.startsWith('right')){
      const k=name.startsWith('left')?0:1,side=k?1:-1,limb=name.slice(sides[k].length)
      if(limb==='UpperLeg'){
-       if(floating)r=product(base,product(rx(-.19+.13*side*breath),rz(.05*side)))
+       if(floating||actor.partySeat)r=product(base,product(rx(blend(-.19+.13*side*breath,1.47+.015*side,sitting)),rz(.05*side)))
        else{
          links[k]=leg(p,rest[sides[k]+'LowerLeg'],rest[sides[k]+'Foot'],pivot,local[k],side)
          r=links[k].thigh
        }
      }else if(limb==='LowerLeg'){
-       r=floating?product(base,rx(-.33+.12*side*breath)):links[k].shin
+       r=floating||actor.partySeat?product(base,rx(blend(-.33+.12*side*breath,-1.52+(actor.partySeat?.018:.116)*side*sin(seconds*2.35),sitting))):links[k].shin
      }else if(limb==='Foot'){
-       r=floating?product(base,rx(-.31)):product(ry(yaw-feet[k].yaw),rx(feet[k].roll))
+       r=actor.partySeat?rx(-.08):floating?product(base,rx(-.31)):product(ry(yaw-feet[k].yaw),rx(feet[k].roll))
      }else if(limb==='UpperArm'){
        const right=side>0,holding=actor.carries&&right
        const wave=right?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
@@ -195,9 +198,9 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
        // Trace the shooting star above the face, offer a gift on two
        // palms, conduct the trick, or circle a floating lantern.
        const signal=right?.48*greet+1.5*high+1.13*guide:.16*greet+.27*high+.55*guide
-       const spread=opening+(right?.22:.08)*greet+guide*(right?.37:.19)-dance*.77
+       const spread=blend(opening+(right?.22:.08)*greet+guide*(right?.37:.19)-dance*.77,.19,sitting)
        const arc=signal+serve*(right?.95:.76)+dance*(right?1.23+beat:.64-beat)
-       r=product(base,product(rx(-.075-side*swing+lift+reach+arc),rz(-side*(PI/2-spread))))
+       r=product(base,product(rx(blend(-.075-side*swing+lift+reach+arc,.32+.022*breath,sitting)),rz(-side*(PI/2-spread))))
      }else if(limb==='LowerArm'){
        const wave=side>0?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
        const up=wave*(2.01+.32*sin(seconds*11))
@@ -205,14 +208,14 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
          .45*gift+(side>0?(actor.carries?.63:.46*catching):0)+.52*snow
        const fold=(side>0?.65:.14)*curtain+1.21*cheer
        const cup=(side>0?.55:.27)*greet+.69*serve+(side>0?.42:.17)*(guide+high+dance)
-       r=product(rx(.19+.25*Math.abs(swing)+bend+fold+cup),product(base,rz(up)))
+       r=product(rx(blend(.19+.25*Math.abs(swing)+bend+fold+cup,.79+.036*breath,sitting)),product(base,rz(up)))
      }else if(limb==='Hand'){
        r=product(base,rz(.045*side*breath+side*(.27*snow+.13*catching-.18*crane)))
      }
    }else if(name.endsWith('_Wing')){
      const side=name.includes('_L_')?-1:1
      const lag=name.startsWith('Lower')?.7:0
-     r=product(base,ry(side*(.23+(.41+.29*happy)*sin(10.8*seconds-lag))))
+     r=product(base,ry(side*(.23+(.41+.29*happy)*(1-.73*sitting)*sin(10.8*seconds-lag))))
    }else if(name.startsWith('Ear')||name.startsWith('Dynamic')){
      r=product(base,rx(.068*sin(cycle*2-.8)+.16*sin(seconds*10.5)*happy))
    }else if(fox&&name.startsWith('Tail')){
@@ -231,7 +234,7 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    matrices.set([r[0],r[3],r[6],0,r[1],r[4],r[7],0,r[2],r[5],r[8],0,...t,1],16*j)
  }
  const blink=Math.max(0,1-Math.abs(seconds%3.86-2.8)*10)
- const joy=meeting?.12+.79*happy:.08+.42*smooth((-cos(q.yaw)-.55)/.44)
+ const joy=meeting?Math.min(1,.12+.79*happy+.32*sitting):.08+.42*smooth((-cos(q.yaw)-.55)/.44)
  return [blink,joy*(1-blink)]
 }
 

@@ -1,4 +1,6 @@
 import {alongTheWay,answerFor,rambleStories,sharedScenes,travelerId} from './ramble.js'
+import {TravelDiary} from './travel-diary.js'
+import {RambleDesk} from './ramble-desk.js'
 import {seal} from '../scene/street-friends.js'
 import {flat} from '../sim.js'
 import {nearby} from '../npc.js'
@@ -33,6 +35,8 @@ export class CompanionMenu{
    this.tea=tea
    this.pending=new WeakMap()
    const c=this.walk=tea.decor.companion
+   this.diary=c.diary=new TravelDiary(this)
+   this.desk=new RambleDesk(this)
    c.special=id=>(tea.world.data.purse.food.friends[id]?.likes||0)>0
    c.surroundings=()=>visit(tea)
    c.onAssignment=()=>!!(tea.out.field?.post?.current||tea.out.field?.request||tea.editing)
@@ -62,7 +66,7 @@ export class CompanionMenu{
  }
  invite(i){
    if(!eligible(i))return ''
-   const c=this.walk,talk=choice('topics','聊聊')
+   const c=this.walk,talk=choice('topics','聊聊')+this.tea.party.invite(i)
    if(c.matches(i))return talk+choice('photo',c.special(i.model)?'专属合拍':'双人合拍',true)+choice('leave','结束同行')
    return talk+choice('start',c.actor?'换这位同行':'一起逛逛')
  }
@@ -74,7 +78,7 @@ export class CompanionMenu{
    const title=rambleStories[c.id]?.name||'自设旅人'
    return `<section class="guestCard"><div><strong>正在与 ${title} 同行</strong>
      <p>${info}</p><div class="fuRow">
-     ${choice('desk','聊聊',true)+choice('photo','双人合拍')+(c.profile?choice('spot','去合影地标'):'')+choice('leave','结束同行')}</div></div></section>`
+     ${choice('desk','聊聊',true)+choice('photo','双人合拍')+(c.profile?choice('spot','去合影地标'):'')+btn('journal/card','同行手帐')+this.tea.party.invite(c.actor)+choice('leave','结束同行')}</div></div></section>`
  }
  // Use the normal world dialogue. The portrait, face and reaction belong to
  // the actor in front of the player, even after changing from a street stop.
@@ -88,7 +92,8 @@ export class CompanionMenu{
  topics(i){
    const id=travelerId(i),story=this.story(i)
    const prior=this.world.ramble?.answers[id]
-   const buttons=story.options.map((a,k)=>choice('pick'+k,a.say+(prior?.seen&1<<k?'  ✓':''))).join('')
+   const done=this.walk.id===id?this.diary.log.done:this.world.ramble.journal?.travelers[id]?.done
+   const buttons=story.options.map((a,k)=>choice('pick'+k,a.say+(done&1<<k?'　✦ 留念':prior?.seen&1<<k?'  ✓':''))).join('')
    const route=this.walk.matches(i)?this.route:answerFor(this.world,id)
    this.speak(i,story.question,buttons+this.walkLink(i,route)+
      choice('back','返回'),story.topic+(prior?' · 上次选了「'+story.options[prior.last].say+'」':''))
@@ -139,9 +144,10 @@ export class CompanionMenu{
    const text=here?entry.arrive:cheers[c.model]?.[c.reaction?.key]||
      (entry?'你选了「'+entry.say+'」。'+entry.reply:
        place&&c.special(c.model)?c.profile.quote:story.greeting)
-   this.speak(i,text,share+choice('topics',story.topic,!share)+this.walkLink(i,entry)+
+   const hint=this.diary.hint(),next=this.diary.invite()
+   this.speak(i,text+(hint&&(!entry||here||this.diary.atTarget())?'　'+hint:''),share+(next?choice('hint',next,!share):'')+choice('topics',story.topic,!share)+this.walkLink(i,entry)+
      choice('photo',c.special(i.model)?'专属合拍':'双人合拍')+(c.profile&&!place?choice('spot','合影地标'):'')+
-     choice('side','换边走')+choice('leave','结束同行')+btn('friends','换旅伴'),
+     choice('side','换边走')+this.tea.party.invite(i)+btn('journal/card','同行手帐')+choice('leave','结束同行')+btn('friends','换旅伴'),
      here?this.site(entry).name+' · 一路同行':i.floating?'同行中 · 可以一起飞':'同行中 · 落地再会合',
      here?'return':'reply')
    this.tea.words.dataset.ramble='desk'
@@ -166,9 +172,10 @@ export class CompanionMenu{
    c.celebration={key:site.id,time:0}
    if(i.body3D)tea.decor.remark(i,'show')
    if(this.route?.site===site.id)this.reached=this.route
-   this.asideLine(scene[1])
+   if(!this.diary.share(site))this.asideLine(scene[1])
  }
  notice(){
+   this.desk.tick()
    const {tea,walk:c,tag}=this
    const i=c.actor
    tag.hidden=!i||!tea.words.hidden||tea.editing||!!tea.env.sky.water?.active||!!tea.out.adventures?.active
@@ -183,7 +190,11 @@ export class CompanionMenu{
    if(!i){this.pal=null;return}
    const answer=this.route,arrived=this.here(answer)
    const site=tea.w.nearby()
-   const status=this.meet?'等候旅伴':c.waiting?'在地面等候':c.pause?'空中同行':arrived?'听听感想':
+   const roofPair=c.pause==='air'&&tea.w.roof&&i.floating
+   tag.dataset.fu=roofPair?'companion/photo':'companion/desk'
+   const award=this.diary.award
+   const status=award?.actor===i&&award.until>tea.w.time?award.text:
+     this.meet?'等候旅伴':c.waiting?'在地面等候':roofPair?(i.perched?'并肩合拍':'屋顶合拍'):c.pause?'空中同行':arrived?'听听感想':
      tea.w.destination?.spot?.ramble?'去'+tea.w.destination.spot.name:
      sharedScenes[site?.id]?.[0]||'同行 · 聊聊'
    if(tag.firstChild.textContent!==i.name)tag.firstChild.textContent=i.name
@@ -224,14 +235,17 @@ export class CompanionMenu{
    if(i.body3D)return i===decor.invitee||decor.street.actor(i.body3D)===i
    return decor.ready(i)&&(decor.residents.includes(i)||decor.guests.includes(i))
  }
- start(i,choose=false){
+ async start(i,choose=false){
    const {tea,walk:c}=this,{w,env,decor}=tea
    const answer=c.matches(i)?this.route:answerFor(this.world,travelerId(i))||this.pending.get(i)
    if(!c.matches(i)){
+     const prior=this.diary.active,route=this.route
      if(!decor.follow(w,i))return
+     if(prior)this.diary.finish(prior,route)
      c.localAnswer=answer
      this.pending.delete(i)
      this.resetNotes()
+     await this.diary.begin()
      // Leave the tight meeting shot for a two-person walking frame. A
      // manually chosen close-up or a wider camera stays under player control.
      if(!w.pan&&(w.watchFrom&&w.range===3.35||w.range===3.8)){
@@ -264,6 +278,7 @@ export class CompanionMenu{
      if(k==='chat'&&c.actor.site)return tea.friends.talk(c.actor)
      return this.talk()
    }
+   if(k==='hint')return this.diary.request()
    if(k==='share'){
      const site=w.nearby()
      if(!site||!sharedScenes[site.id]||c.pause||!this.present(i)||!c.matches(i))return
@@ -280,7 +295,9 @@ export class CompanionMenu{
      const name=c.actor.name
      env.close();tea.dismiss()
      if(w.destination?.spot?.ramble)w.stop()
+     this.diary.finish()
      decor.follow(w,null)
+     this.desk.prompt()
      tea.greeted=tea.here?tea.host:tea.friends.resident
      env.say('和'+name+'道别了，下次见。',2350)
    }
@@ -293,7 +310,7 @@ export class CompanionMenu{
      env.say('抵达'+next.name+'　·　按 P '+(c.special(c.model)?'拍「'+c.profile.title+'」':'双人合拍'),3150)
    }
    if(k==='photo'){
-     if(c.pause)return env.say('回到步道上，再一起合影吧。')
+     if(c.pause&&!(c.pause==='air'&&w.roof&&c.actor.floating))return env.say('回到步道上，再一起合影吧。')
      env.close();tea.dismiss();w.stop(true);tea.out.show()
      c.request=true
      try{el('walkHud').querySelector('[data-night="photo"]').click()}

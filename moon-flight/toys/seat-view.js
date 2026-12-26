@@ -1,5 +1,5 @@
 import {bodyMatrix,shader,transform,rigid} from '../pilot.js'
-import {dist} from '../sim.js'
+import {dist,coords,flat} from '../sim.js'
 import {accessoryDraw} from '../trinkets/draw.js'
 import {builder,cloth,metal,gloss,luminous,ivory,gold} from '../trinkets/shapes.js'
 import {S} from '../trinkets/poses.js'
@@ -113,6 +113,24 @@ export function seatMesh(id,width){
  if(id==='cup')cup(m)
  else if(id==='sparks')sparks(m)
  else if(id==='steam')steam(m)
+ else if(id==='party-screen'){
+   m.block([0,222,0],[318,216,132],edge)
+   for(const d of [-1,1]){
+     m.block([0,233,d*134],[283,146,4],wood)
+     m.block([0,422,d*137],[301,7,5],bronze,metal)
+     m.block([0,59,d*137],[301,7,5],bronze,metal)
+     for(let i=-4;i<=4;i++)m.block([i*61,233,d*140],[6,155,4],edge)
+   }
+ }
+ else if(id==='party-tray'){
+   m.block([0,463,0],[362,12,129],edge)
+   m.block([0,482,0],[369,8,137],bronze,metal)
+   m.block([0,499,0],[366,10,135],wood)
+   for(const d of [-1,1]){
+     m.block([d*299,223,0],[22,225,98],wood)
+     m.block([d*299,55,0],[25,12,100],bronze,metal)
+   }
+ }
  else bench(m,id,width)
  return m.build()
 }
@@ -185,6 +203,16 @@ export function seatView(g,list){
    for(const [seat,m] of fixed){
      if(dist(s.eye,seat.base)>29)continue
      draw(s,seat.finish,m,seat.width*1000,1,.001)
+   }
+   for(const q of f.party?.guests||[]){
+     const seat=q.seat
+     if(flat(f.walk.p,seat.base)<.63)continue
+     const at=(forward,right,height)=>bodyMatrix(coords(seat.base,seat.yaw,forward,right,height+553*S),seat.yaw)
+     draw(s,seat.finish,at(0,0,0),seat.width*1000,1,.001)
+     const depth=q.body?.66:.265
+     draw(s,'party-tray',at(depth,0,0),0,1,.001)
+     if(!q.body)draw(s,'party-screen',at(depth,0,0),0,1,.001)
+     draw(s,'cup',at(depth,.085,.55),0,1,.0018)
    }
    const prop=f.seat?.prop
    if(body&&prop?.opacity>.01){

@@ -10,7 +10,7 @@ import {scenery} from './scene-display.js'
 import {teaGround} from './teahouse.js'
 import {friendMarks} from './revel/friend-marks.js'
 import {photoDisplay} from './fugetsu/wall-view.js'
-import {openWorld} from './moonworld.js'
+import {openWorld,newWorld} from './moonworld.js'
 import {City,Pilot,locationTitle,NX,where} from './js/world.js'
 import {Life} from './js/life.js'
 import {airborne} from './gestures.js'
@@ -107,8 +107,8 @@ export function camera(city,f){
  }
  return {p:eye,yaw,pitch:pitchCam,fov,roll:overview?0:-h.bank*4}
 }
-export async function loadSky(canvas,progress,sound){
- const city=new City(),a=new Harbor(canvas),g=a.g,reading=openWorld()
+export async function loadSky(canvas,progress,sound,{preview=false}={}){
+ const city=new City(),a=new Harbor(canvas),g=a.g,reading=preview?{data:newWorld()}:openWorld()
  a.ferry=city.ferry
  const parts=firstSheets([0,-27,5])
  const meter=beginTransfer(a,parts,(n,t)=>progress(Math.min(.92,n/t*.92)))
@@ -129,7 +129,7 @@ export async function loadSky(canvas,progress,sound){
  const decor=scenery(g,world,city,town?.paths)
  await decor.sync()
  const {forms}=await import('./fair/forms.js')
- const closet=wardrobe(g,data,forms,a.small)
+ const closet=wardrobe(g,data,forms,a.small,preview)
  const water=town&&sprayer(g,city,sound,town)
  let ride=null,drawPlane=null,drawMoon=null,cast=null,delta=0,bag=null,drawBag=null
  const trinkets=attachments(),chew=snackClock()
@@ -308,6 +308,7 @@ export async function loadSky(canvas,progress,sound){
    season.draw(s,quality==='light')
    if(trail&&frame.free&&!frame.photo?.landscape)drawTrail(s,h,trail,prizes.aura==='gold_bell_note')
    skyDraw.paint(s,effects)
+   decor.companion.diary?.paint(s,frame,effects)
    if(body&&trinkets.glowing)effects.cast(s,draw=>trinkets.glow(draw))
    if(spell)effects.cast(s,draw=>castLights(city,h,cast,spell,draw))
    if(!frame.walk&&(frame.free?frame.travel&&!frame.photo?.landscape:!frame.photo||frame.photo.route))effects(s,frame,t)
@@ -323,6 +324,7 @@ export async function loadSky(canvas,progress,sound){
    f.wallSand=world.data.tea.branch==='delivered'?world.data.purse.outdoor.bottles:null
    if(f.adventure?.phase==='done'&&f.free)catchPose(f,closet.id,f.photo?.poseTime??t,city)
    if(town)decor.promenade(f,delta)
+   decor.companion.diary?.advance(f,delta)
    town?.prepare(f,quality==='light')
    const was=rod.active?.time
    cast=rod.prepare(f,closet,water?.active,delta)

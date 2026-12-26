@@ -46,15 +46,17 @@ export class StreetPlay{
    const {tide,w,env,site}=this,day=this.out.market.day
    const progress=todayOutdoors(this.data,day)
    const active=this.out.market.weather==='tears',change=tide.active!==active
-   // Do this before the grid disappears. An airborne player stays airborne,
-   // including when the weather changes in the middle of a descent.
+   // Capture the pending descent before the tide replaces the walk grid.
+   // A manual hover or an Esc brake has no pending destination to reroute.
    const returning=change&&!active&&!w.actor.aboard&&tide.onBank(w.p)
-   if(change){
-     if(tideFootprint(env.pilot.landing?.end))env.pilot.stop()
-     if(w.destination&&(tideFootprint(w.destination.point)||w.destination.spot?.shore))w.stop(true)
-   }
+   const redirect=change&&tideFootprint(env.pilot.landing?.end)
+   if(change&&w.destination&&(tideFootprint(w.destination.point)||w.destination.spot?.shore))w.stop(true)
    this.progress=progress
    tide.set(active?{active,taken:progress.taken}:null)
+   if(redirect){
+     env.pilot.stop()
+     if(env.pilot.land()&&env.inAir())env.airHint(active?'浅滩露出来了，正在重新靠近落点':'潮水回来了，正在靠岸',2.2)
+   }
    if(returning||change&&active&&!w.actor.aboard&&tide.blocked(w.p)){
      w.place(site.p,site.yaw)
      if(!env.inAir())env.say(returning?'潮水回来了，已回到岸边。星砂收在物品栏。':'退潮了，从这里走上木栈道。',4200)

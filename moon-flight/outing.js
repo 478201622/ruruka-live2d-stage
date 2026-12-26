@@ -129,6 +129,7 @@ export class Outing{
    this.env.sky.seating.frame(this.frame)
    this.adventures.decorate(this.frame,w.time)
    this.market.environment(w.p,false)
+   this.focus?.frame(this.frame)
    this.env.sky.render(this.frame,w.time)
    if(this.adventures.active){this.adventures.render();return}
    this.market.locate()
@@ -264,7 +265,7 @@ export class Outing{
        </section>`
    }).join('')
    this.env.page('book',heading('夜游手帐','close',n+' / '+w.list.length+'  枚印记')+
-     '<button class="fuBook" data-fu="bag"><b>物品栏</b><span>交接道具 · 旅伴信物 · 水战装备</span><small>'+this.tea.friends.total+' / 16　›</small></button>'+this.tea.summary()+this.tea.homeward.link()+this.tea.friendLink()+'<p class="albumHint">'+(n===w.list.length?'八景印记已经集齐，重访时可以再拍一张留念。':'抵达后点亮当地的灯笼，留下一枚印记。')+'</p><div class="stampGrid">'+content+'</div>')
+     '<button class="fuBook" data-fu="bag"><b>物品栏</b><span>交接道具 · 旅伴信物 · 水战装备</span><small>'+this.tea.friends.total+' / 16　›</small></button>'+this.tea.summary()+this.tea.homeward.link()+this.tea.friendLink()+this.focus.link()+'<p class="albumHint">'+(n===w.list.length?'八景印记已经集齐，重访时可以再拍一张留念。':'抵达后点亮当地的灯笼，留下一枚印记。')+'</p><div class="stampGrid">'+content+'</div>')
    const note=this.visits.record.wish?.wish
    if(note)el('nightPage').querySelector('[data-story="wish"]').textContent='「'+note+'」'
  }
@@ -408,7 +409,7 @@ export class Outing{
    this.market.snacks.update()
    this.guide.update()
    const pos=activity?.aim||pond?.aim||wall?.aim||boat?.aim||coords(aim.p,aim.yaw,.13,.76,1.4)
-   const showLabel=!w.roof&&!wall&&!range&&!this.env.sky.seating.active&&(!activity||activity.shore==='shell')&&(!pond||pond.key==='stall'&&!this.pond.data.bag)
+   const showLabel=!this.frame.party&&!w.roof&&!wall&&!range&&!this.env.sky.seating.active&&(!activity||activity.shore==='shell')&&(!pond||pond.key==='stall'&&!this.pond.data.bag)
    const q=showLabel&&d<19&&!goal&&w.event?.spot!==aim?project(this.env.sky.view,pos):null
    const b=this.label,cur=this.frame.hero,center=q?project(this.env.sky.view,[...cur.p.slice(0,2),cur.p[2]+.49]):null
    const h=innerHeight
@@ -443,6 +444,7 @@ export class Outing{
    const info=w.tick(dt,frozen||seated?{}:input)
    this.env.sky.decor.step(w,dt)
    if(this.range.active||this.market.active){this.show();return}
+   if(this.focus?.active){this.show();return}
    this.tea.friends.sound()
    this.tea.homeward.tick(dt)
    this.knot(dt)

@@ -252,10 +252,11 @@ export async function start(stage,progress){
          trip.enter(0);return
        }
        if(pilot.land()){
-         const {roof}=pilot.landing
+         const {roof,reach}=pilot.landing
          if(roof?.standOnly)ui.say('落向瓦顶 · 原地观景，再按 B 起飞',2.4)
-         else ui.say(roof?'落向'+roof.name+' · 小步移动 / B 离顶':'正在就近落地',1.85)
-       }else ui.say('脚下没有安全落点，移向宽敞屋面或按 N 选屋顶',3.4)
+         else ui.say(roof?'落向'+roof.name+' · 小步移动 / B 离顶':
+           reach>1?'正在靠近落点 · '+Math.ceil(reach)+' 米':'正在就近落地',1.85)
+       }
        return
      }
      if(key==='photo'){
@@ -523,9 +524,9 @@ export async function start(stage,progress){
    if(movie?.over)stopFilm()
  }
  function loop(now){
-   if(!document.hidden&&!stage.dataset.home&&sky.videoFrame(now)){
+   if(!document.hidden&&!stage.dataset.home&&trip.focus.allows(now)&&sky.videoFrame(now)){
      const dt=lastTime?clamp((now-lastTime)*.001,0,.085):.016
-     lastTime=now;frame(dt);trip.capture(f);trip.tools.update();trip.remarks(dt)
+     lastTime=now;frame(dt);trip.capture(f);if(!trip.focus.active){trip.tools.update();trip.remarks(dt)}
    }
    requestAnimationFrame(loop)
  }

@@ -22,6 +22,20 @@ function holding(sky,market,purse,bag,preview){
  return visible||'空手'
 }
 
+const names={glow:'表参道',gate:'海上鸟居',fireworks:'海上舞殿',parasol:'和伞参道',
+ wish:'花灯街',chime:'太鼓桥',sakura:'霞樱汀',river:'月读川床'}
+// This whitelist describes only the active outing. Omit the ID of a local
+// avatar: it may be a reference into an imported file or the world store.
+export function outingContext(trip,answer=trip?.answer){
+ if(!trip)return null
+ const {actor,id,story,stops=[],encounter}=trip
+ const mode=trip.travelMode||(actor?.floating?'fly':actor?.body3D?'walk':'live2d')
+ return {id:id||'',name:label(trip.name),mode,isCustom:!id,
+   topic:label(story?.topic,24),chosenAnswer:label(answer?.say,40),
+   recentSpots:stops.filter(k=>Object.hasOwn(names,k)).slice(-4).map(k=>names[k]),
+   encounter:label(encounter?.title,30)}
+}
+
 // Build a small whitelist. No save, album IDs, coordinates or raw DOM text
 // enter the prompt. Ground coordinates are feet, flight coordinates are pilot.
 export function snapshot(walk){
@@ -31,8 +45,10 @@ export function snapshot(walk){
  const roof=air?null:motion?.roof
  const seated=air&&motion?.id==='hover_sit'&&!sky.water?.active
  const {purse,pond}=tea.world.data,lot=dailySign(purse)
- const friend=sky.decor?.companion?.actor
+ const party=sky.decor?.companion,friend=party?.actor
  const near=friend&&Math.hypot(friend.x-p[0],friend.y-p[1],friend.z-p[2])<=8
+ const diary=near&&!party.waiting&&party.diary,trip=diary?.active||null
+ const outing=trip&&trip.actor===friend?outingContext(trip,diary.menu?.route||null):null
  return {
    place:label(air?sky.locationTitle(p):tea.here&&tea.here===tea.points?.room?'茶寮・風月間':walk.name)||'月读湾',
    roof:label(roof?.name),altitude:Math.round((roof?.z??p[2])*10)/10,
@@ -41,7 +57,8 @@ export function snapshot(walk){
    form:outfits[sky.wardrobe.id]||'白衣',hand:seated&&sky.wardrobe.grip!=='free'&&!motion.preview?'空手':
      holding(sky,market,purse,seated?null:pond?.bag,motion?.preview),
    weather:bySky[market.weather]?.name||'晴夜星湾',season:bySeason[purse.season]?.name||'',
-   fortune:lot?lot.rank+' · '+lot.title:'未抽签',companion:near?label(friend.name):''
+   fortune:lot?lot.rank+' · '+lot.title:'未抽签',companion:near&&!party.waiting?label(friend.name):'',
+   ...(outing?{outing}:{})
  }
 }
 function keep(list,item,limit){

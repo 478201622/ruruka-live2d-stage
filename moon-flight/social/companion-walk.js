@@ -6,6 +6,7 @@ import {rambleStories,travelerId} from './ramble.js'
 import {Steps} from '../stride.js'
 import {shows} from '../revel/program.js'
 import {performer,residentStride} from '../residents.js'
+import {roofSidePerch} from './roof-companion.js'
 
 export const partners={
  'hiakari-inori':{
@@ -178,10 +179,16 @@ export class CompanionWalk{
    return true
  }
  leave(){
+   this.clearPerch()
    this.member=null;this.pause=''
    this.localAnswer=this.feet=this.w=this.reaction=this.last=this.trail=this.goal=this.swap=this.celebration=null
  }
+ clearPerch(){
+   this.ledge=this.perch=null
+   if(this.actor)this.actor.perched=0
+ }
  place(p){
+   this.clearPerch()
    const i=this.actor
    ;[i.x,i.y,i.z]=p
    i.obscured=false
@@ -201,7 +208,14 @@ export class CompanionWalk{
    if(!i)return
    this.w=w
    if(w.roof||w.actor?.aboard){
-     if(i.floating)this.aerial(w.p,w.yaw,0,w.city,true)
+     if(i.floating){
+       const ledge=w.roof&&w.motion?.ledge
+       if(ledge!==this.ledge){
+         this.ledge=ledge
+         this.perch=ledge?roofSidePerch(w.city,w.roof,w.p,w.yaw,this.side):null
+       }
+       this.aerial(w.p,w.yaw,0,w.city,true)
+     }
      else this.pause=w.roof?'roof':'boat'
      return
    }
@@ -225,6 +239,7 @@ export class CompanionWalk{
  aerial(p,yaw,dt,city,roof=false){
    const i=this.actor
    if(!i)return
+   if(!roof)this.clearPerch()
    if(!i.floating){this.pause='ground';return}
    const first=this.pause!=='air'
    this.pause='air'
@@ -232,6 +247,13 @@ export class CompanionWalk{
    const clear=q=>!city?.solid||[.22,.78,1.35].every(z=>!city.solid(q[0],q[1],q[2]+z))
    const targets=[this.side,-this.side,0].map(k=>coords(p,yaw,k?-.18:-1.7,1.52*k,height))
    let target=targets.find(clear)||coords(p,yaw,-.6,this.side*1.36,height+.94)
+   const seat=this.perch,k=seat?this.w.motion.weights.sit_ledge||0:0
+   if(k){
+     // Ease over the lip first; the second seat does not move with the lens.
+     target=target.map((v,j)=>v+(seat.p[j]-v)*k)
+     target[2]+=.19*Math.sin(k*Math.PI)
+   }
+   i.perched=k
    if(!clear(target)){i.obscured=true;return}
    i.obscured=false
    const d=dist(from,target),t=d>7||first&&roof?1:1-Math.exp(-dt*7.8)
@@ -239,7 +261,8 @@ export class CompanionWalk{
    if(!clear(q)){i.obscured=true;return}
    ;[i.x,i.y,i.z]=q
    const r=i.rhythm
-   r.hips+=clamp(wrap(yaw-this.side*19-r.hips),-dt*235,dt*235)
+   const inward=seat?seat.side: this.side
+   r.hips+=clamp(wrap(yaw-inward*(19-13*k)-r.hips),-dt*235,dt*235)
    r.head=r.chest=r.hips
    r.amount=ease(r.amount,Math.min(1,d),8,dt)
  }

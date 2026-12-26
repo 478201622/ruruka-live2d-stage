@@ -1,0 +1,46 @@
+/* Leave the stage rendering while sitting. The small exit button is the
+   only visible, focusable control until the ticket or a manual exit. */
+#stage[data-focusing]>:not(#world,#moonTools),#stage[data-focusing] #moonTools>:not(#quietNow){display:none!important}
+#quietNow{
+ position:fixed;bottom:var(--ground,24px);right:var(--edge,24px);padding:9px 17px;
+ color:#e6e2daae;background:#12192d9e;border:1px solid #f3dab04f;border-radius:30px;
+ cursor:pointer;font:500 15px/1.3 system-ui;font-variant-numeric:tabular-nums
+}
+#quietNow:hover,#quietNow:focus-visible{color:#ffe7b7;background:#12192deb}
+#walkFocus [data-night=focus][hidden]{display:none}
+@media(min-width:1100px) and (min-height:610px) and (hover:hover){
+ #stage #walkHud .nearRight [data-night=soundscape]{
+  grid-column:-9/span 2;grid-row:2;width:calc(var(--slot) - 3px);justify-self:end;
+  height:var(--strip);padding:0;min-width:0;gap:.36em;font-size:clamp(12px,.95vw,17px);
+  color:#ffe7bf;border-radius:3px;border:1px solid #f0d79f80;background:#191631cb;pointer-events:auto
+ }
+}
+#nightPage:is([data-tab=focus],[data-tab=soundscape],[data-tab=focusTickets],[data-tab=focusTicket]){width:min(615px,94vw)}
+.quietPage{padding:0 4px;color:#ffedcb}
+.quietPage p{line-height:1.6;margin:14px 0}
+.quietChoice{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quietPage input{accent-color:#f3cc86;cursor:pointer}
+.quietChoice label,.quietBar label{cursor:pointer}
+.quietChoice label{padding:11px 0;display:flex;align-items:center;gap:4px;justify-content:center;border:1px solid #fae3be47;border-radius:5px}
+.quietChoice label:has(:checked){color:#ffe6b0;background:#fff1c31c;border-color:#f6d488}
+.quietBar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:15px 0}
+.quietBar>:first-child:not(button){margin-right:auto}
+.quietBar small,.quietPage>small{color:#c4d5ea;line-height:1.5}
+.mixRows label{display:grid;grid-template-columns:8.2em minmax(60px,1fr) minmax(4em,auto);gap:13px;align-items:center;font-size:15px;padding:8px 0}
+.mixRows input{width:100%;margin:0}
+.mixRows output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px;color:#ffd594}
+.mixRows .mixLocked,.mixLocked output{color:#adbcd5}
+.mixLocked input{opacity:.55;cursor:auto}
+.soundBank{border-top:1px solid #ffe09d55;margin-top:16px}
+.nightTicket{margin:1em 0;padding:18px 21px 15px;border:1px solid #efca89a6;outline:1px solid #efca895e;outline-offset:-6px;
+ background:linear-gradient(117deg,#172846,#302438);overflow-wrap:anywhere;border-radius:6px}
+.nightTicket div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nightTicket small{color:#f8d697}
+.nightTicket strong{font:400 29px/1.3 Georgia,serif;color:#ffdf9f;font-variant-numeric:tabular-nums}
+.nightTicket p{border-top:1px dashed #ffdf9f59;margin:10px 0 0;padding-top:10px}
+@media(max-width:580px){
+ .quietChoice{grid-template-columns:repeat(2,1fr)}
+ .mixRows label{grid-template-columns:7em 1fr;gap:5px;font-size:13px}
+ .mixRows output{grid-column:2}
+ .mixLocked input{display:none}
+}

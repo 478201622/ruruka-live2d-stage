@@ -114,6 +114,7 @@ export class Finder{
    const focus=this.focusAt||Math.max(.16,d-(this.landscape?0:.112))
    const photo={facing:this.facing,eyes:this.eyes,bodyYaw:this.bodyYaw,landscape:this.landscape,ev:this.ev,bloom:this.bloom,stop:this.stop,
      focus,route:this.route,drift:this.drift,poseTime:this.time}
+   if(this.shared)photo.light=this.shared.light
    if(base.stance&&pose!=='now')photo.action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
    const shot={...base,hero,cam,walk,photo}
    if(base.seat&&this.bodyYaw)shot.seat={...base.seat,yaw}

@@ -1,3 +1,4 @@
+import {TeaTable} from './social/tea-table.js'
 import {shader} from './pilot.js'
 import {actors,castAsset} from './scene-assets.js'
 import {builtin,expression,hitsNPC,pos} from './npc.js'
@@ -82,7 +83,7 @@ function paintPortrait(canvas,src,crop){
 // Only cull bystanders between the live lens and the pair. Use the same
 // camera for the reflection and main pass. Free photography is unchanged.
 export function blocksPair(i,f,partner){
- if(!partner||!f.walk||i.role==='prop'||i.adventure||i.rareGuest||i.companion)return false
+ if(i.partySeat||!partner||!f.walk||i.role==='prop'||i.adventure||i.rareGuest||i.companion)return false
  const at=pos(i)
  if(f.photo)return !!(f.walk.duet?.companion&&flat(f.walk.p,at)<3&&Math.abs(at[2]-f.walk.p[2])<1.5)
  const eye=f.cam.p
@@ -108,6 +109,7 @@ export function scenery(g,world,city,paths=city){
  }
  const stay=guestDisplay(city,world,localRig)
  const street=streetDisplay(paths,world,localRig)
+ const table=new TeaTable(paths,world)
  let onStreet=false,marks,lastMemory
  function promenade(f,dt){
    if(lastMemory!==world.data.street){lastMemory=world.data.street;marks=streetMarks(lastMemory)}
@@ -122,7 +124,7 @@ export function scenery(g,world,city,paths=city){
    onStreet=true
    const p=f.walk?.p||f.hero.p
    if(f.free&&!f.walk)companion.aerial(p,f.hero.yaw,dt,city)
-   street.locate(p,cue?.street,f.cam.yaw)
+   street.locate(p,cue?.street,f.cam.yaw,f.party?.bodies)
    if(dt>0)street.step(dt,p)
    f.travellers=street.frame(f).filter(i=>!blocksPair(i,f,companion.actor))
    if(f.walk)f.walk.figures=[...(f.walk.figures||[]).filter(i=>!i.street),...f.travellers]
@@ -181,16 +183,18 @@ export function scenery(g,world,city,paths=city){
  }
  const companion=new CompanionWalk()
  companion.compose=f=>{
-   if(f.base?.adventure?.site||f.base?.climb||companion.waiting)return
+   if(f.base?.adventure?.site||f.base?.climb||companion.waiting||f.base?.party&&!companion.request)return
    return attractor.request?attractor.compose(f):pairPortrait(companion,f)
  }
  function company(walking=true){
    const rest=[...roster,...locals.map(m=>m.actor)]
    if(walking&&attractor.actor)rest.push(attractor.actor)
-   if(!companion.actor||companion.actor.body3D)return rest
-   const group=rest.filter(i=>!companion.matches(i))
-   if(walking&&!companion.waiting)group.push(companion.actor)
-   return group
+   if(companion.actor&&!companion.actor.body3D){
+     const group=rest.filter(i=>!companion.matches(i))
+     if(walking&&!companion.waiting)group.push(companion.actor)
+     return walking?table.visitors(group):group
+   }
+   return walking?table.visitors(rest):rest
  }
  function follow(w,i){
    const old=companion.actor
@@ -225,7 +229,9 @@ export function scenery(g,world,city,paths=city){
  // points for a travelling resident are farther apart than the loading rings.
  function locate(w,reset=false){
    if(draft)return
-   stay.locate(w,reset,companion.actor?.body3D)
+   if(world.data.tea.party||table.current)table.locate(w,companion.actor,()=>[...roster,...locals.map(q=>q.actor),...(companion.actor?[companion.actor]:[])],welcome,release)
+   if(table.current?.bodies.length)stay.clear()
+   else stay.locate(w,reset,companion.actor?.body3D)
    if(companion.actor)companion.locate(w,[...company(),...street.actors].filter(a=>!a.companion))
    // Entering the room can replace a nearby patrol without a two-metre step.
    if(!reset&&lastPlace&&lastGuest===attractor.actor&&flat(lastPlace,w.p)<2)return
@@ -240,7 +246,7 @@ export function scenery(g,world,city,paths=city){
      if(flat(w.p,pos(i))>(prior?23.5:19.5))continue
      next.push(prior&&!reset?prior:activity(w.city||city,i))
    }
-   for(const m of locals)if(!companion.matches(m.actor)&&!next.some(n=>n.actor.id===m.actor.id))release(m.actor.id)
+   for(const m of locals)if(!table.current?.people.some(i=>i.id===m.actor.id)&&!companion.matches(m.actor)&&!next.some(n=>n.actor.id===m.actor.id))release(m.actor.id)
    locals=next
    for(const m of locals)if(!ready(m.actor))welcome(m.actor)
  }
@@ -276,6 +282,7 @@ export function scenery(g,world,city,paths=city){
      stopPreview()
    }
    draft=null;warn='';cue=remarkCue=null;lastPlace=null;lastGuest=null
+   table.current=null
    companion.leave()
    attractor.clear()
    adventure.clear()
@@ -330,6 +337,7 @@ export function scenery(g,world,city,paths=city){
    g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
    g.depthMask(true);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE)
    for(let i of figures){
+     if(i.partySeat&&(!f.party||flat(f.walk.p,pos(i))<.63))continue
      const duet=f.photo&&f.walk?.duet?.id===i.id&&f.walk.duet
      if(duet)i=duet
      else if(!draft&&blocksPair(i,f,companion.actor))continue
@@ -355,8 +363,12 @@ export function scenery(g,world,city,paths=city){
          const look=i.glide?0:attitude(i,f.walk?.p,i.yaw??f.cam.yaw)
          const line=cue||(remarkCue&&performance.now()-remarkCue.began<3500?remarkCue:null)
          const speaking=line?.id===i.id&&f.walk&&(cue||!i.companion||!companion.celebration)
-         const now=t+(i.rhythm?.offset||0)
+         const now=t+(i.delay||0)+(i.rhythm?.offset||0)
          const face=gait(speaking?expression(now,line.type,(performance.now()-line.began)/1000,look):expression(now,'idle',0,look),i.rhythm,walk)
+         if(i.partySeat){
+           face.look=.27*Math.sin(now*.83)
+           if(f.party.line?.id===i.partyKey)face.mouth=.12+.34*Math.abs(Math.sin(9*now))
+         }
          const cuePose=i.adventure?adventurePose(i,face,t,!!f.photo):i.rareGuest?visitorCue(i,face,duet,t,speaking):
            (i.companion||duet)&&companionPose(i,face,walk,duet,companion.celebration||companion.reaction,speaking)
          if(duet)actor.settlePortrait?.()
@@ -369,6 +381,18 @@ export function scenery(g,world,city,paths=city){
        }catch{m.failed=true;warn='素材绘制失败，可在布景中移除';continue}
      }
      g.bindTexture(g.TEXTURE_2D,texture)
+     if(i.partySeat){
+       // The lap sits behind a real low table. Preserve the head and hands
+       // at their native proportions for imported bust and full-body art.
+       const [,top,,b]=m.rest,cut=.43
+       const window=[crop[0],crop[1],crop[2],b-(b-top)*cut]
+       foot[2]+=.423+.007*Math.sin(2*t+i.delay)
+       g.uniform3f(u.veil,1,1,0)
+       g.uniform3fv(u.foot,foot);g.uniform4fv(u.crop,window)
+       g.uniform1f(u.height,i.size*(m.heightScale-cut));g.uniform2f(u.rightVec,width*Math.cos(a),-width*Math.sin(a))
+       g.drawArrays(g.TRIANGLE_STRIP,0,4)
+       continue
+     }
      foot[2]-=m.pad*i.size
      g.uniform3f(u.veil,fx?.visibility??1,m.heightScale+m.pad,m.pad)
      if(fx)g.uniform3fv(u.lightTint,travelTypes[fx.kind].tone)
@@ -378,7 +402,7 @@ export function scenery(g,world,city,paths=city){
    }
    g.bindTexture(g.TEXTURE_2D,null);g.disable(g.BLEND)
  }
- return {sync,draw,prepare,cast,hit,speak,remark,step,locate,welcome,ready,companion,attractor,adventure,follow,street,promenade,silence(){cue=null},
+ return {table,sync,draw,prepare,cast,hit,speak,remark,step,locate,welcome,ready,companion,attractor,adventure,follow,street,promenade,silence(){cue=null},
    rig(i){return cache.get(i.id)?.rig},
    get keeper(){return roster.find(i=>i.role==='keeper')},
    get figures(){

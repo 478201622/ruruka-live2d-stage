@@ -11,7 +11,11 @@ export function captureFrame(source){
  const dst=document.createElement('canvas')
  dst.width=width
  dst.height=height
- const ctx=dst.getContext('2d',{alpha:false})
+ // A card is already a decoded still, often 2K or 4K. Use the same
+ // high-quality downsample before and after the preview canvas draws it.
+ const still=typeof ImageBitmap!=='undefined'&&source instanceof ImageBitmap
+ const ctx=dst.getContext('2d',{alpha:false,willReadFrequently:still})
+ if(still)ctx.imageSmoothingQuality='high'
  const k=Math.min(width/source.width,height/source.height)
  const w=source.width*k,h=source.height*k
  ctx.drawImage(source,(width-w)*.5,(height-h)*.5,w,h)

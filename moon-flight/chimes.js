@@ -12,6 +12,7 @@ export function chimes(enabled,speech=true){
  function caption(key){
    const text=key?(lines[key]?.[0]||''):''
    const node=document.getElementById('caption')
+   if(!node)return
    node.hidden=!text;node.textContent=text
    node.dataset.line=key||''
    if(text)node.title=lines[key][1]
@@ -50,15 +51,15 @@ export function chimes(enabled,speech=true){
  }
  // Dialogue joins the same mix as the authored lines. Samples are decoded
  // by the chat controller, never exposed to the persistent voice library.
- function dialogue(buffer,done){
+ function dialogue(buffer,done,offset=0){
    if(paused||!enabled||!ctx||ctx.state!=='running'||document.hidden)return false
    silence()
    const id=ticket,src=ctx.createBufferSource()
    src.buffer=buffer;src.connect(master)
    voice=src;level=Infinity;clip='dialogue';chatEnd=done
-   mouth=envelope(buffer);startAt=ctx.currentTime;ambience()
+   mouth=envelope(buffer);startAt=ctx.currentTime-offset;ambience()
    src.onended=()=>{if(id===ticket)silence()}
-   try{src.start()}catch{silence();return false}
+   try{src.start(0,offset)}catch{silence();return false}
    return true
  }
  async function speak(key,priority=1,once=false,force=false){
@@ -109,6 +110,19 @@ export function chimes(enabled,speech=true){
  }
  function play(key,n=0){
    if(paused||!enabled||!ctx||document.hidden)return
+   if(key==='harbor'){
+     // The distant ferry answers the signal with one soft, detuned horn.
+     for(const hz of [167.5,169.3,335]){
+       const osc=ctx.createOscillator(),vol=ctx.createGain(),at=ctx.currentTime+.84
+       osc.frequency.setValueAtTime(hz,at)
+       osc.frequency.linearRampToValueAtTime(hz*.986,at+1.2)
+       vol.gain.setValueAtTime(.00001,at)
+       vol.gain.linearRampToValueAtTime(hz>200?.012:.033,at+.17)
+       vol.gain.exponentialRampToValueAtTime(.00001,at+1.35)
+       osc.connect(vol).connect(master);osc.start(at);osc.stop(at+1.36)
+     }
+     return
+   }
    const arr=tones[key]
    if(!arr)return
    const duration=['finish','bell','spent','ready'].includes(key)?.93:.42

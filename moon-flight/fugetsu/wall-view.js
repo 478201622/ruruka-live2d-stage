@@ -1,6 +1,7 @@
 import {shader} from '../pilot.js'
 import {bySeason} from '../atmosphere/seasons.js'
 import {board as b,stillInfo} from './photo-wall.js'
+import {lightsOn,roster,symbols} from '../social/souvenirs.js'
 
 const vert=`
 uniform mat4 vp;
@@ -23,7 +24,7 @@ void main(){
  material=vec4(0.,1.,0.,1.);
 }`
 const tau=Math.PI*2
-function printFrames(paper,photos,season){
+function printFrames(paper,photos,season,lit){
  const c=paper.getContext('2d',{alpha:false}),W=paper.width,H=paper.height
  const fill=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  const edge=(x,y,w,h,color,width=2)=>{
@@ -100,7 +101,23 @@ function printFrames(paper,photos,season){
    edge(a,m,aw,ah,'#ae7b4b',2)
    for(const sign of [-1,1])star(x+w*.5+sign*173,y+h-33,8,'#9c5835')
  }
- text('✧',W*.5,H-31,36)
+ text('同 行',131,H-39,26)
+ text('留 念',W-131,H-39,26)
+ for(const [i,id] of roster.entries()){
+   const x=W*.5+54*(i-10),y=862
+   const earned=lit&(1<<i)
+   c.save()
+   c.beginPath();c.arc(x,y,21,0,tau)
+   c.lineWidth=2;c.strokeStyle=earned?'#fff3bd':'#957465'
+   c.fillStyle=earned?'#ffe492':'#1e273e'
+   if(earned){c.shadowColor='#f5a254';c.shadowBlur=14}
+   c.fill();c.stroke();c.shadowBlur=0
+   if(earned){
+     c.translate(x-20,y-20);c.strokeStyle='#70311c';c.lineWidth=2.6;c.lineJoin='round'
+     c.stroke(new Path2D(symbols[id]))
+   }else star(x,y,8,'#997f75')
+   c.restore()
+ }
 }
 export function photoDisplay(g,world){
  const blank=()=>Array(6).fill(null)
@@ -128,7 +145,7 @@ export function photoDisplay(g,world){
    frames=result;entries=frames.map(it=>it?.info||null);ready=true
    dirty=true
  }
- let season
+ let season,lit,log
  function draw(s){
    const w=world.data
    if(w.tea.branch!=='delivered'||s.eye[0]>=b.x||Math.hypot(s.eye[0]-b.x,s.eye[1]-b.y,s.eye[2]-b.z)>23)return
@@ -140,9 +157,13 @@ export function photoDisplay(g,world){
    }
    const {p,u}=program
    g.useProgram(p);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex)
-   if(dirty||season!==w.purse.season){
-     season=w.purse.season
-     printFrames(paper,frames,season)
+   if(dirty||season!==w.purse.season||log!==w.ramble){
+     log=w.ramble
+     const flags=lightsOn(w)
+     if(season!==w.purse.season||lit!==flags){dirty=true;lit=flags;season=w.purse.season}
+   }
+   if(dirty){
+     printFrames(paper,frames,season,lit)
      g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,paper)
      for(const dir of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,dir,g.CLAMP_TO_EDGE)
      g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)

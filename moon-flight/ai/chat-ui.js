@@ -6,6 +6,7 @@ import {snapshot,WalkContext} from './context.js'
 import {FrameRequest,visionModes,wantsVision} from './vision.js'
 import {exportMemory,changeMemory,clearMemory,saveMemory,compactMemory} from './memory.js'
 import {dayKey} from '../stalls/omikuji.js'
+import {inscribe} from './inscription.js'
 
 const languageKey='moon.flight.chat.languages.v1'
 const languageChoices=Object.entries(replyNames).map(([code,name])=>`<option value="${code}">${name}</option>`).join('')
@@ -324,6 +325,13 @@ export class MoonChat{
    const cleared=forgetTopic(this.topic)
    this.newPage()
    this.storageNotice=cleared?'':'浏览器未能清除记录，请检查站点存储。'
+ }
+ get captionReady(){
+   return !!(this.health?.available&&this.health.vision&&this.client.url&&!this.pending)
+ }
+ async caption(trip,bitmap,signal){
+   if(!this.captionReady)return ''
+   return inscribe({client:this.client,trip,bitmap,languages:[...this.languages],signal})
  }
  async connect(){
    const check=this.check={}

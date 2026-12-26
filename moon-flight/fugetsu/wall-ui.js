@@ -3,6 +3,7 @@ import {flat} from '../sim.js'
 import {timeLabel} from '../album.js'
 import {seasons} from '../atmosphere/seasons.js'
 import {wallSpot,hitWall,stillInfo} from './photo-wall.js'
+import {roster} from '../social/souvenirs.js'
 
 const button=(cmd,label,primary=false)=>`<button type="button" class="${primary?'smallGold':'smallBtn'}" data-wall="${cmd}">${label}</button>`
 const pageSize=9
@@ -37,6 +38,10 @@ export class WallMenu{
    const i=hitWall(eye,ray,depth)
    if(i<0)return false
    if(!this.near())this.arrive()
+   if(i>=6){
+     this.tea.friends.companion.desk.shelf(roster[i-6])
+     return true
+   }
    return this.act(i)
  }
  arrive(){
@@ -49,7 +54,7 @@ export class WallMenu{
    out.seal.hidden=true
    tea.greeted=tea.host
    out.show()
-   env.say('点一个相框，或按 E 挂照片、翻祭典日历。',3300)
+   env.say('点相框挂照片，点下方的信物回看同行故事。',3300)
  }
  act(i){
    if(!this.near()||this.w.destination)return false

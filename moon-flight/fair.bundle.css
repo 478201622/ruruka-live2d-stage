@@ -1049,6 +1049,26 @@ main{
 #depart a:is(:hover,:focus-visible) .tip{transform:translateX(.26em)}
 #notice{font:500 max(13px,1.07 * var(--unit))/1.55 var(--serif);margin-top:2.1vh;letter-spacing:.08em;color:#f8e9d5;text-shadow:var(--moonText)}
 #notice:before,#notice:after{content:"";display:inline-block;height:.32em;width:.32em;transform:rotate(45deg);background:#ebbf7e;margin:0 .75em .18em}
+/* A small brass play seal below the two routes. */
+#tourLink{
+ display:inline-flex;align-items:center;justify-content:center;gap:.68em;
+ font:600 max(14px,calc(1.23 * var(--unit)))/1.25 var(--serif);letter-spacing:.13em;
+ margin:1.25vh auto 0;color:#ffeabd;text-shadow:var(--moonText);
+ padding:.38em 1.6em;position:relative;isolation:isolate
+}
+#tourLink:before{
+ content:"";position:absolute;inset:0 -1em;z-index:-1;
+ background:linear-gradient(90deg,transparent,#142342dc 21%,#162847cc 79%,transparent),
+ linear-gradient(90deg,transparent,#edc17f 36%,#edc17f 64%,transparent) center bottom/100% 1px no-repeat
+}
+#tourLink i{font-size:1.16em;width:1.33em;height:1.33em;border:1px solid #f8d396;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 3px #eec67a21}
+#tourLink i:before{content:"";width:.45em;height:.55em;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor;margin-left:.1em}
+#tourLink small{font:normal .94em Georgia,serif;color:#f6dba9;letter-spacing:.06em;border-left:1px solid #e7bf7c90;padding-left:.74em}
+#tourLink:is(:hover,:focus-visible){color:#fff6e0;filter:drop-shadow(0 0 7px #e9bb6ca6)}
+#tourLink:is(:hover,:focus-visible) i{background:#ffdf9a;color:#182544}
+#feature #notice{margin-top:1.04vh}
+@media(max-height:560px){#tourLink{font-size:13px;margin-top:.6vh;padding:.2em 1em}}
+@media(max-aspect-ratio:11/10){#tourLink{margin-top:.8vh;font-size:clamp(13px,3.8vw,17px)}}
 /* The voice is always optional. A spoken line has both subtitles. */
 #ruruka{
  position:absolute;left:var(--cx);top:18%;width:44%;height:62%;transform:translateX(-50%);

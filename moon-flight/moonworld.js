@@ -1,4 +1,8 @@
-import {blankRamble,checkRamble,rememberAnswer} from './social/ramble.js'
+import {blankRamble,rememberAnswer} from './social/ramble.js'
+import {teaList,reserveParty} from './social/tea-party.js'
+import {restoreRamble,outing} from './social/journal.js'
+import {addTicket} from './social/focus-clock.js'
+import {cleanMix} from './revel/soundscape-mixer.js'
 // One atomic record. Blobs are structured-cloned by IndexedDB, never read from URLs.
 import {atWindow,hosts,inRoom,defaultKeeper} from './npc.js'
 import {stories} from './residents.js'
@@ -97,7 +101,7 @@ export function checkWorld(w){
  if(items.filter(a=>a.asset.kind!=='image').length>2)throw Error('可导入两位动态角色，请先收起一位')
  if(items.filter(a=>a.role==='keeper').length>1)invalid()
  const purse=checkPurse(w.purse)
- return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),street:checkStreet(w.street,purse),ramble:checkRamble(w.ramble),pond:checkPond(w.pond,opened(w)),purse,wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits},events:journal(w.events,w.tea),items}
+ return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),street:checkStreet(w.street,purse),ramble:restoreRamble(w.ramble),pond:checkPond(w.pond,opened(w)),purse,wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits,...teaList(w.tea.party,items)},events:journal(w.events,w.tea),items}
 }
 function remember(w,site,choice){
  const old=w.encounters[site]
@@ -165,6 +169,18 @@ export function change(w,event){
    const next=stepTrip(w,event)
    if(next===w)return w
    return checkWorld(event.site==='chime'?remember(next,'chime',next.journey.trail[2].choice):next)
+ }
+ case 'tea-party':{
+   const party=reserveParty(w,event)
+   return party?checkWorld({...w,tea:{...tea,party}}):w
+ }
+ case 'focus':{
+   const ramble=addTicket(w.ramble,event.ticket)
+   return ramble===w.ramble?w:checkWorld({...w,ramble})
+ }
+ case 'outing':{
+   const ramble=outing(w,event)
+   return ramble===w.ramble?w:checkWorld({...w,ramble})
  }
  case 'ramble':{
    const ramble=rememberAnswer(w.ramble,event)
@@ -274,6 +290,7 @@ function portable(w){
    result.memory=checkMemory(w.memory)
    if(!result.memory)throw Error('游记或记忆卡格式错误，已保留原存档。')
  }
+ if(w.soundscape!==undefined)result.soundscape=cleanMix(w.soundscape,true)
  if(w.fairSky!=null){
    const s=cleanFairSky(w.fairSky)
    if(s.mode!==w.fairSky.mode||s.season!==w.fairSky.season)invalid()
