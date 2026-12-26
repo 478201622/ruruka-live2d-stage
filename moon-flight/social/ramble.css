@@ -1,0 +1,31 @@
+/* A fixed return to the companion, leaving E for whatever is in reach. */
+#walkHud #rambleTag{
+ position:absolute;left:var(--edge);bottom:calc(var(--ground) + var(--cab,58px) + 2vh + clamp(96px,7.5vw,139px));
+ display:inline-flex;align-items:center;gap:11px;max-width:min(345px,44vw);
+ border:1px solid #e6c28c93;border-radius:5px;padding:9px 13px 9px 11px;
+ background:linear-gradient(110deg,#152539f2,#152037e8);box-shadow:0 4px 18px #0c132653;
+ font:600 15px/1.45 var(--serif);color:#ffe5ae;pointer-events:auto;cursor:pointer
+}
+#walkHud #rambleTag[hidden]{display:none}
+#rambleTag::before{content:'✦';font:17px/1 var(--serif);color:#ffd493}
+#rambleTag span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rambleTag i:not([hidden]){
+ display:block;position:absolute;bottom:calc(100% + 10px);left:-1px;width:min(296px,36vw);
+ padding:11px 14px;border-left:2px solid #f7cb86;border-radius:3px 8px 8px 3px;
+ font:500 15px/1.75 var(--serif);color:#fff2d7;background:linear-gradient(112deg,#202d46f7,#141e36ed);
+ box-shadow:0 3px 16px #07132254;text-align:left;overflow-wrap:anywhere;pointer-events:none
+}
+#rambleTag i:not([hidden])::after{
+ content:"";position:absolute;bottom:-5px;left:17px;width:10px;height:10px;transform:rotate(45deg);background:#1d2a42
+}
+#rambleTag small{padding-left:10px;border-left:1px solid #cfa97582;font:13px/1.4 sans-serif;color:#e3eaf8;white-space:nowrap}
+#rambleTag small::after{content:'　›';color:#ffdfaa}
+#walkHud #rambleTag:is(:hover,:focus-visible,.rambleHere){background:#203650;border-color:#ffe0a2}
+#rambleTag.rambleHere small{color:#ffdc94}
+#walkHud #teaWords{max-height:calc(100% - 138px);overflow-y:auto;overscroll-behavior:contain}
+#teaWords[data-ramble=question] .fuRow button[data-fu^="companion/pick"]{
+ flex:1 1 40%;min-height:42px;height:auto;padding:8px;border-color:#e6bd82bf;
+ background:linear-gradient(110deg,#3a384a,#26314b);color:#ffe3ad;line-height:1.4;white-space:normal
+}
+#teaWords[data-ramble=question] .fuRow button[data-fu^="companion/pick"]:hover{background:#514256}
+@media(max-width:850px){#walkHud #rambleTag{bottom:calc(var(--ground) + 162px);font-size:13px;padding:6px 8px}}

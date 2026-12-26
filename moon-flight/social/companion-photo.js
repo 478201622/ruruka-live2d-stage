@@ -64,7 +64,7 @@ export function pairPortrait(c,finder){
    finder.base={...base,walk:{...base.walk,duet:{...spot(guest,pos(guest)),special:c.special(guest.model)}}}
    return
  }
- if(!i||!w)return
+ if(!i||!w||c.pause)return
  if(!c.request&&(w.sky?.water?.active||w.sky?.rod?.active||c.onAssignment?.()))return
  const [x,y]=finder.format.split(':').map(Number)
  const aspect=x/y
@@ -94,7 +94,7 @@ export function pairPortrait(c,finder){
  }
  if(!pair)tryPair(spot(i,pos(i)))
  if(!pair||flat(pos(pair),center)<.85)return
- pair.special=c.special(i.model)
+ pair.special=!!i.model&&c.special(i.model)
  // Reserve both subjects' silhouettes when the festival crowd is rendered.
  // An ordinary P shot may still participate in wildlife and postcard grading.
  const walk={...base.walk,duet:pair,companionPortrait:pos(pair),casualPair:!c.request,
@@ -102,10 +102,13 @@ export function pairPortrait(c,finder){
  finder.base={...base,walk,cam}
  finder.reset()
  if(!seat){
-   finder.facing=true
+   // A staged tea visit sets its own body angle so the two cups meet.
+   // For a walk, start both 3D and Live2D portraits facing the lens.
+   if(i.companion)finder.pair()
+   else finder.facing=true
    finder.pose=pair.special?c.profile.pose:'wave'
    finder.p=i.model==='star_lan'?.47:.54
  }
- c.caption?.(pair.special?c.profile.quote:'和'+i.name+'合影 · 赠送最爱小吃可开启专属姿势')
+ c.caption?.(pair.special?c.profile.quote:'和'+i.name+'合影'+(i.model?' · 赠送最爱小吃可开启专属姿势':''))
  return pair
 }

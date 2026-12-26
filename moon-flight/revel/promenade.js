@@ -46,7 +46,7 @@ export function drawPromenade(g,frame,t){
     // The hand and the stall can be in different parts of the frustum.
     if(c.partner||frame.walk?.streetPortrait){
       const i=frame.travellers?.find(i=>i.street.spot===s.id)
-      if(i){
+      if(i&&(!i.companion||flat(s.p,[i.x,i.y])<6)){
         c.calm=frame.calm
         drawStreetToken(g,s,c,i,!frame.photo?.landscape&&frame.walk?.streetPortrait===i.body3D)
       }

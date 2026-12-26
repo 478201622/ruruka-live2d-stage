@@ -96,6 +96,11 @@ export class Steps{
      if(!f&&this.pivots){
        f=feet[this.side];this.pivots--
      }
+     // A 3D turn changes the toe line as well as the centres of the shoes.
+     // Replant one at a time after listening turns, keeping the other fixed.
+     if(!f&&this.actor.body3D&&!this.actor.floating){
+       f=feet.find(k=>Number.isFinite(k.bearing)&&Math.abs(wrap(k.bearing/rad-r.hips))>=17)
+     }
      if(!f)return
      this.settle={f,start:{...f},elapsed:0}
      f.planted=false

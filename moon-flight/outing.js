@@ -201,7 +201,13 @@ export class Outing{
    else if(this.giftReady(s,this.tea.here)&&this.market.snacks.offer())return
    else if(this.tea.here)this.tea.run('meet')
    else if(!s&&(this.tea.visitor||this.tea.friends.nearest))this.tea.run('chat',this.tea.visitor||this.tea.friends.nearest)
-   else if(s?.id==='wish'){
+   else if(s)this.atLandmark(s)
+   else if(this.market.snacks.canBite)this.market.snacks.bite()
+   else this.move(this.tea.hasFlower?this.tea.target:this.nearest())
+   this.hideTray()
+ }
+ atLandmark(s){
+   if(s.id==='wish'){
      this.env.page('wish',heading('花灯街 · 系上愿笺')+
        `<form id="makeWish">
          <label for="myWish">想在这里留下一句话吗？</label>
@@ -213,13 +219,10 @@ export class Outing{
      input.value=this.visits.record.wish?.wish||''
      el('makeWish').onsubmit=e=>{e.preventDefault();const text=input.value.trim();this.env.close();this.stamp(s,text)}
      input.focus()
-   }else if(s)this.stamp(s,'')
-   else if(this.market.snacks.canBite)this.market.snacks.bite()
-   else this.move(this.tea.hasFlower?this.tea.target:this.nearest())
-   this.hideTray()
+   }else this.stamp(s,'')
  }
  stamp(s,wish){
-   if(this.tea.speaker?.site)this.tea.dismiss()
+   if(this.tea.speaker?.site||this.tea.speaker?.companion)this.tea.dismiss()
    const {sound,say}=this.env,w=this.trip
    const past=this.visits.record[s.id]?.count||0
    say()
@@ -242,6 +245,7 @@ export class Outing{
      (journey.next==='glow'?'听旅伴的邀约':'问问旅伴')+'</button>')
    this.seal.hidden=false
    this.notice=w.time+(requested?5:3.2)
+   this.tea.friends.companion.celebrate(s)
    if(!saved)say('手帐仅在本页保留',3500)
  }
  book(){

@@ -22,9 +22,9 @@ export function guestDisplay(city,world,load){
    }
    mesh.souvenir(wheel)
  }
- function locate(w,retry=false){
+ function locate(w,retry=false,companion){
    const {current,memories}=world.data.invitation
-   if(!current){
+   if(!current||current.key===companion){
      if(request||mesh||warning)clear()
      data=stop=null
      return
@@ -77,6 +77,11 @@ export function guestDisplay(city,world,load){
  }
  return {
    locate,clear,adopt,hit,
+   take(){
+     const held=mesh
+     mesh=null;clear();data=stop=null
+     return held
+   },
    get actor(){return anchor?mesh.actor:null},
    get loading(){return request?.loading},
    get warning(){return warning},

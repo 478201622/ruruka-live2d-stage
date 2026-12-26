@@ -135,6 +135,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(dialog.open){close();return}
    if(walk.tea.editing){walk.tea.run('discard');return}
    if(walking&&!camera.view&&!walk.tea.words.hidden){walk.tea.dismiss();return}
+   const departing=walking&&!camera.view&&sky.decor.companion.actor
    if(camera.view){
      if(camera.recording)return camera.stopRecording()
      camera.close()
@@ -150,6 +151,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }
    sky.skyDraw.clear();sky.seating.cancel()
    walking=false;mode('');resume()
+   if(departing&&free())airHint(departing.name+(departing.floating?' · 跟着你飞':' · 在地面等你，落回步道就会合'),3.8)
  }
  function playRecord(){
    if(camera.busy||sky.skyDraw.drawing)return

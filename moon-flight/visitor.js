@@ -168,12 +168,14 @@ export async function visitor(g,city,key,signal){
      update()
    },
    pose(f){
-     if(actor.street&&f.photo&&!f.photo.landscape&&f.walk?.streetPortrait===key){
+     const duet=actor.companion&&f.walk?.duet?.id===actor.id&&f.walk.duet
+      if(actor.street&&f.photo&&!f.photo.landscape&&(duet||f.walk?.streetPortrait===key)){
        // Keep portrait posing off the live skeleton so leaving the finder
        // restores the exact street pose, including any step in progress.
        portrait??={...rig,matrices:new Float32Array(rig.matrices.length)}
-       const p=[actor.x,actor.y,actor.z],yaw=angle(p,f.cam.p)
-       const model={...actor,look:0,hello:0,gift:0,joy:.84,show:actor.keepsake?1:0}
+       const at=duet||actor
+        const p=[at.x,at.y,at.z],yaw=angle(p,f.cam.p)
+       const model={...actor,look:0,hello:duet&&!actor.keepsake?.88:0,gift:0,joy:.84,show:actor.keepsake?1:0}
        if(key==='megan_fox')model.echo='wave'
        portrait.face=animate(portrait,model,{p,yaw},city,3,.57+(f.photo.drift||0),'meet')
        return model

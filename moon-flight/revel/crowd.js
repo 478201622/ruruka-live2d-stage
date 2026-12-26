@@ -44,11 +44,12 @@ function pass(city,w,p,o,r) {
 
 // Directory landings and the renderer must agree about the side on
 // which a stroller goes around a lantern stall or a waiting neighbour.
-export function walkPast(city,person,pos,stands,locals,hero){
+export function walkPast(city,person,pos,stands,locals,hero,partner){
   for(const o of stands)pos=pass(city,person,pos,o.p,(o.radius||.54)+.32)
   for(const v of locals){
     if(Math.abs(pos[0]-v.p[0])<2.09)pos=pass(city,person,pos,v.ground,person.prop==='shade'?.84:.718)
   }
+  if(partner)pos=pass(city,person,pos,partner,person.prop==='shade'?1.05:.83)
   if(hero)pos=pass(city,person,pos,hero,.71)
   return pos
 }
@@ -85,7 +86,7 @@ export function visibleVisitors(g,frame,t) {
   const {stage,clock,walk,calm,light}=frame
   if(!walk&&(stage.large||stage.id==='screen'))return []
   const {city,view}=g,{mirror}=view,eye=frame.cam.p,hero=walk?.p
-  const friend=walk?.companionPortrait
+  const friend=walk?.companionPortrait||walk?.companionFoot
   const range=mirror?18:light?23:32,crowd=[]
   const events=streetEvents(frame,range)
   const audience=walk&&frame.street?.parades?.audience
@@ -95,15 +96,14 @@ export function visibleVisitors(g,frame,t) {
     const {id,seed,prop}=person,venue=person.stage,shade=prop==='shade'
     let pos=pose.p,yaw=pose.yaw
     if(flat(pos,eye)>range+1)return
-    if(!venue&&!person.local)pos=walkPast(city,person,pos,frame.street?.spots||[],locals,hero)
+    if(!venue&&!person.local)pos=walkPast(city,person,pos,frame.street?.spots||[],locals,hero,friend)
     const p=[...pos,city.height(...pos)+.012]
     const d=Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]+.94-eye[2])
     if(d>range||d<1.01||!onScreen(view,p,shade))return
     if(frame.follow&&(d<1.69||blocks(p,eye,frame.follow.p,.83+(shade?.47:0))))return
     if(person.local&&crowd.some(a=>flat(a.p,p)<(a.prop==='shade'?.8:.64)))return
     if(frame.watch&&blocks(p,eye,frame.watch.p,1.3+(shade?.52:0)))return
-    // A guest behind the portrait plane can still overlap the companion's
-    // shoulders. Only reserve this standing room while framing a souvenir.
+    // Keep both shoulders clear in the live view and in the souvenir.
     if(friend&&(blocks(p,eye,friend,.58+(shade?.4:0))||
       Math.abs(p[2]-friend[2])<1.32&&flat(p,friend)<(shade?.84:.69)))return
     if(obscuresVignette(p,eye,frame,shade))return

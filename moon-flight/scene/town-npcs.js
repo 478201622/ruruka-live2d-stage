@@ -76,11 +76,11 @@ export function streetStops(paths){
    return {...c,p,front,face,back,yaw:angle(p,front),id:'street.'+c.key}
  })
 }
-export function selectStops(stops,p,world,active,held,yaw){
+export function selectStops(stops,p,world,active,held,yaw,partner=null){
  const reserved=world.invitation.current
  const list=[]
  for(const s of stops){
-   if(s.key===reserved?.key)continue
+   if(s.key===reserved?.key||s.key===partner)continue
    const d=dist(s.front,p)
    if(d>(active.has(s.key)?52:45))continue
    // Do not decode far-away travellers behind the initial camera. Once
@@ -90,19 +90,36 @@ export function selectStops(stops,p,world,active,held,yaw){
      [s.front,s.back,s.p].some(at=>flat(at,[i.x,i.y])<Math.max(.78,.35*i.size+.36)))
    if(!blocked)list.push({s,cost:s.key===held?-1:d})
  }
- return list.sort((a,b)=>a.cost-b.cost).slice(0,reserved?3:4).map(q=>q.s)
+ return list.sort((a,b)=>a.cost-b.cost).slice(0,4-new Set([reserved?.key,partner].filter(Boolean)).size).map(q=>q.s)
 }
 
 export function streetDisplay(paths,world,load){
  const stops=streetStops(paths),live=new Map()
- let warning='',visible=[]
+ let warning='',visible=[],pinned=null
  function release(k){
    const item=live.get(k)
    live.delete(k)
    item.controller.abort()
    item.mesh?.dispose()
  }
- function reset(){for(const k of live.keys())release(k);visible=[];warning=''}
+ function reset(keep=false){
+   if(!keep)pinned=null
+   for(const k of live.keys())if(k!==pinned)release(k)
+   visible=[];warning=''
+ }
+ // Transfer the one live mesh, including a visitor borrowed from a
+ // pre-arranged windmill meeting. Neither path allocates a second VAO.
+ function pin(i,borrowed=null){
+   if(pinned)release(pinned)
+   pinned=i?.body3D||null
+   if(!pinned)return
+   if(borrowed){
+     const stop=stops.find(s=>s.key===pinned)
+     i.street=stop
+     live.set(pinned,{controller:new AbortController(),stop,mesh:borrowed,dt:0})
+   }
+   sync(live.get(pinned))
+ }
  function sync(item){
    const {mesh,stop}=item
    if(!mesh)return
@@ -129,8 +146,9 @@ export function streetDisplay(paths,world,load){
    })
  }
  function locate(p,held,yaw){
-   const next=selectStops(stops,p,world.data,live,held,yaw)
-   for(const k of live.keys())if(!next.some(s=>s.key===k))release(k)
+   const next=selectStops(stops,p,world.data,live,held,yaw,pinned)
+   for(const k of live.keys())if(k!==pinned&&!next.some(s=>s.key===k))release(k)
+   if(pinned)sync(live.get(pinned))
    for(const s of next){
      const entry=live.get(s.key)
      if(!entry)add(s)
@@ -139,13 +157,13 @@ export function streetDisplay(paths,world,load){
  }
  function hit(point){
    for(const {mesh} of live.values()){
-     if(!mesh)continue
+     if(!mesh||mesh.actor.obscured)continue
      const i=mesh.actor,h=point[2]-i.z,fly=!!i.floating
      if(h>(fly?.13:.045)&&h<i.size+(fly?.36:.12)&&flat(point,[i.x,i.y])<(fly?.6:.46))return i
    }
  }
  return {
-   stops,locate,clear:reset,hit,
+   stops,locate,clear:reset,hit,pin,
    get warning(){return warning},
    get actors(){return Array.from(live.values()).flatMap(u=>u.mesh?[u.mesh.actor]:[])},
    actor:key=>live.get(key)?.mesh?.actor,
@@ -168,7 +186,7 @@ export function streetDisplay(paths,world,load){
      for(const item of live.values()){
        if(!item.mesh)continue
        item.dt+=dt
-       const d=dist(p,item.stop.front)
+       const d=item.stop.key===pinned?0:dist(p,item.stop.front)
        if(item.dt<(d>24?.14:d>9?.065:0))continue
        item.mesh.step(item.dt,p);item.dt=0
      }
@@ -176,7 +194,8 @@ export function streetDisplay(paths,world,load){
    frame(f){
      // A file completing while the shutter is open belongs to the next live frame.
      if(!f.photo)visible=Array.from(live.values(),v=>v.mesh).filter(Boolean)
-     return visible.map(mesh=>mesh.pose(f))
+     return visible.filter(m=>!m.actor.obscured&&(!m.actor.companion||!f.photo?.landscape&&!f.watchTank&&
+       (!f.walk?.duet||f.walk.duet.id===m.actor.id))).map(mesh=>mesh.pose(f))
    },
    draw(s,f){for(const i of f.travellers||[])live.get(i.body3D)?.mesh?.draw(s,f,i)}
  }

@@ -162,7 +162,7 @@ const seals={
  fawn:'<path d="M4 19 19 33 16 9 32 28 47 19 53 21 48 23 40 35 25 43 19 33 36 30 47 19M19 33 25 43 32 28M25 43 9 39 4 19M38 30 46 37 40 35M12 48q13-3 30 0" />',
  pixie:'<path d="M28 23C12 15 19 3 28 11 37 3 44 15 28 23Z" />'+[72,144,216,288].map(d=>'<path transform="rotate('+d+' 28 28)" d="M28 23C12 15 19 3 28 11 37 3 44 15 28 23Z"/>').join('')+'<circle cx="28" cy="28" r="3" fill="currentColor"/>'
 }
-function seal(key){
+export function seal(key){
  return '<svg aria-hidden="true" class="streetSeal" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">'+seals[key]+'</svg>'
 }
 // Name the attraction on the travel button. The nearby V prompt shows the
@@ -213,11 +213,11 @@ export class StreetFriends{
  nearest(reach=2.48){
    const {w,editing,out}=this.tea
    if(editing||out.adventures?.active)return
-   return this.cast.actors.find(i=>nearby(w,i,reach))
+   return this.cast.actors.find(i=>!i.companion&&nearby(w,i,reach))
  }
  portrait(frame){
    const {speaker,w,words}=this.tea
-   if(!speaker?.street||words.hidden||!frame?.walk||frame.seat||!nearby(w,speaker,2.7))return frame
+   if(!speaker?.street||speaker.companion||words.hidden||!frame?.walk||frame.seat||!nearby(w,speaker,2.7))return frame
    const cam=sharedLens(w,speaker)
    return {...frame,cam,walk:{...frame.walk,streetPortrait:speaker.street.key}}
  }
@@ -225,6 +225,11 @@ export class StreetFriends{
    const {tea}=this,{env,w}=tea
    const stop=this.cast.stops.find(s=>s.key===key)
    if(!stop||tea.editing||tea.out.adventures?.active)return
+   if(tea.decor.companion.actor?.body3D===key){
+     if(env.inAir())env.enterWalk()
+     env.close()
+     return tea.friends.companion.talk()
+   }
    if(this.current.invitation.current?.key===key)return tea.friends.stay.travel(this.current.invitation.current.site,false)
    if(env.inAir())env.enterWalk()
    if(!w.city.line(stop.p,stop.front))return env.say('这段路暂时不通，请从另一侧靠近。')
@@ -240,6 +245,7 @@ export class StreetFriends{
  async talk(i){
    const {tea}=this,{w,env}=tea
    if(!i?.street||this.cast.actor(i.body3D)!==i||tea.editing||tea.out.adventures.active)return
+   if(i.companion)return tea.friends.companion.talk()
    const {key,place,title,p,yaw}=i.street
    if(this.current.invitation.current?.key===key)return
    if(!nearby(w,i,2.6))return tea.go({id:'npc.'+i.id,p,yaw:yaw-36,name:i.name,verb:'交谈'})
@@ -254,7 +260,7 @@ export class StreetFriends{
    const mask=key==='megan_fox'&&!duetReady(this.current,key)
    const extra=!mask?'':this.current.purse.owned.includes(maskId)?btn('streetMask','戴上狐面','smallGold'):
      '<button class="smallBtn" data-range="go">去射靶</button>'
-   const choices=extra+(played?btn('streetPhoto','一起合影',mask?'smallBtn':'smallGold'):'')+visit+streetDetour(this.current,key)+btn('quiet','回头见')
+   const choices=extra+(played?btn('streetPhoto','一起合影',mask?'smallBtn':'smallGold'):'')+visit+tea.friends.companion.invite(i)+streetDetour(this.current,key)+btn('quiet','回头见')
    tea.speak(text,choices,seen?'return':'hello',i)
    const head=tea.words.querySelector('.npcHead')
    const result=streetResult(this.current.street,key)

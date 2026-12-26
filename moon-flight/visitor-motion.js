@@ -78,6 +78,16 @@ function footprint(n,k,u,spot,city,route,p,size,stride){
    yaw:start.yaw+bend*t,lift:size*stride.lift*arc*gain,roll:-.27*sin(2*PI*t)*gain,planted:false}
 }
 
+// Steps records sole centres in world space, before the width of a
+// particular rig. Capture the yaw once per contact, including pivot steps.
+function walkingFoot(f,hipYaw,p,size,city){
+ if(!f.planted||f.bearing===undefined)f.bearing=hipYaw
+ const [x,y]=coords([f.x,f.y,f.z],f.bearing/rad,-p[2]*size,p[0]*size*.81)
+ const h=city.height(x,y)
+ return {x,y,z:h>0&&Math.abs(h-f.z)<.16?h:f.z,yaw:f.bearing,
+   lift:f.lift,roll:-.44*f.roll,planted:f.planted}
+}
+
 // Two-link leg IK. Project the forward pole onto the plane perpendicular to
 // hip-to-ankle so the knees continue to face forward through a turn.
 function leg(a,b,c,hip,goal,side){
@@ -93,17 +103,20 @@ const sides=['left','right']
 export function animate(rig,actor,spot,city,phase,seconds,route){
  const {bones,rest,matrices}=rig,{size,body3D:key}=actor,stride=strides[actor.stride]
  const floating=key==='pixie'||key==='lady_koi'||key==='cat_moth',n=Math.floor(phase),u=phase-n
- const q=track(phase-.5,route),yaw=spot.yaw*rad+q.yaw
- const [x,y]=coords(spot.p,spot.yaw,q.y,q.x),z=city.height(x,y)
- const heading=turn(track(phase+.24,route).yaw-q.yaw)
- const feet=sides.map((name,k)=>footprint(n,k,u,spot,city,route,rest[name+'Foot'],size,stride))
+ const step=route==='escort'?actor.rhythm:null
+ const q=step?null:track(phase-.5,route)
+ const yaw=step?step.hips*rad:spot.yaw*rad+q.yaw
+ const [x,y]=step?[actor.x,actor.y]:coords(spot.p,spot.yaw,q.y,q.x),z=step?actor.z:city.height(x,y)
+ const heading=step?clamp(wrap(step.chest-step.hips)*rad,-.35,.35):turn(track(phase+.24,route).yaw-q.yaw)
+ const feet=sides.map((name,k)=>step?walkingFoot(step.feet[k],yaw,rest[name+'Foot'],size,city):
+   footprint(n,k,u,spot,city,route,rest[name+'Foot'],size,stride))
  const local=feet.map((f,k)=>{
    const a=f.x-x,b=f.y-y
    return [(a*cos(yaw)-b*sin(yaw))/size,rest[sides[k]+'Foot'][1]+(f.z+f.lift-z)/size,-(a*sin(yaw)+b*cos(yaw))/size]
  })
- const meeting=route==='meet',glance=meeting?actor.look:0
+ const meeting=!!step||route==='meet',glance=meeting?actor.look:0
  const greeting=meeting?actor.hello:0,gift=meeting?actor.gift:0,happy=meeting?actor.joy:0
- const motion=meeting?smooth(phase/.6)*smooth((3-phase)/.6):1
+ const motion=step?step.amount:meeting?smooth(phase/.6)*smooth((3-phase)/.6):1
  const show=actor.street?actor.show||0:0
  const crane=key==='fawn'?show:0,catching=key==='anna'?show:0,snow=key==='pixie'?show:0
  const fox=key==='megan_fox',echo=actor.echo||''
@@ -118,15 +131,15 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  const greet=guest?greeting:0
  const high=watch?show:0,serve=offer?show:0,guide=cue?show:0,dance=floatShow?show:0
  const beat=key==='cat_moth'?.16*Math.sin(seconds*6)*show:0
- const cycle=phase*PI,lateral=-sin(cycle),strideWave=cos(cycle)*motion,breath=sin(seconds*2.65)
- const ground=floating?z:(feet[0].z+feet[1].z)/2
+ const cycle=phase*PI,lateral=-sin(cycle)*(step?motion:1),strideWave=cos(cycle)*motion,breath=sin(seconds*2.65)
+ const ground=floating||step?z:(feet[0].z+feet[1].z)/2
  Object.assign(actor,{x,y,z:ground,yaw:yaw/rad,floating,feet:floating?null:feet,phase})
  for(let k=0;k<2;k++)local[k][1]+=(z-ground)/size
  const gap=Math.abs(local[0][2]-local[1][2])
  const rise=floating?.126+.026*sin(seconds*3.8)+.067*happy:-.019-.032*gap-.0065*cos(2*cycle)*stride.sway
  const sway=lateral*(floating?.004:.012)*stride.sway
  const pelvis=product(ry(-.083*strideWave),rz(.029*lateral))
- let height=rise-(fox?.005*motion:0)
+ let height=rise-(fox?.005*motion:0),standing=Infinity
  // Follow the shorter support leg through turns. Once the knee straightens
  // the pelvis must settle, otherwise the two-link IK lifts the planted foot.
  if(!floating)for(const [k,side] of sides.entries()){
@@ -135,9 +148,13 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    const base=sum(rest.hips,apply(pelvis,sub(a,rest.hips)))
    const [x,y,z]=sub(local[k],base)
    const ceiling=y+sqrt(Math.max(0,reach*reach-(x-sway)**2-z*z))
+   if(step)standing=Math.min(standing,ceiling-reach*(.0047+.0008*breath+.009*step.bounce))
    const ease=Math.max(0,.006-Math.abs(height-ceiling))
    height=Math.min(height,ceiling)-ease*ease/.024
  }
+ // Normalise the small standing bend to each visitor's leg length. Keeping
+ // the gait's lowest pelvis height after stopping produces a permanent squat.
+ if(step&&!floating)height=blend(standing,height,smooth(motion))
  const swing=floating?.14*sin(seconds*3.1):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
  const transforms=[],links=[]
  for(const [j,{name,parent,p}] of bones.entries()){
@@ -226,26 +243,31 @@ export function receive(rig,actor,stop,city){
  const still=stop.mode==='still'
  let seconds=0,phase=still?3:0,close=false,age=4,reply='',face
  Object.assign(actor,{route:'meet',stride:stop.stride||'quiet',look:0,hello:0,gift:0,joy:0,show:0})
- function update(){face=animate(rig,actor,spot,city,phase,seconds,'meet')}
+ function update(){
+   face=actor.companion?animate(rig,actor,spot,city,actor.rhythm.phase/PI,seconds,'escort'):
+     animate(rig,actor,spot,city,phase,seconds,'meet')
+ }
  update()
  return {
    get face(){return face},
    react(type){age=0;reply=type},
    step(dt,player){
-     const gap=flat(stop.front,player)
+     const escort=actor.companion
+     const gap=flat(escort?[actor.x,actor.y]:stop.front,player)
      if(gap<3.35)close=true
      if(gap>4.55)close=false
      seconds+=dt;age+=dt
      if(!still)phase=clamp(phase+(close?1:-1)*dt*visitors[key].tempo*2.63,0,3)
-     const yaw=wrap(angle([actor.x,actor.y],player)-stop.face)
+     const yaw=wrap(angle([actor.x,actor.y],player)-(escort?actor.rhythm.hips:stop.face))
      let look=clamp(yaw,-62,62)*rad*smooth((6-gap)/2)*smooth((gap-.2)/.56)
-     if(key==='fawn'&&stop.watch){
+     if(escort)look*=1-.88*actor.rhythm.amount
+     if(!escort&&key==='fawn'&&stop.watch){
        const across=wrap(angle(stop.front,stop.watch)-stop.face)*rad
        look=blend(look,across,actor.show)
      }
      actor.look+=clamp(look-actor.look,-dt*2.6,dt*2.6)
      const lift=smooth(age/.33)*(1-smooth((age-1.2)/.83)),ease=1-Math.exp(-dt*14)
-     const hello=reply==='return'?.76*lift:reply==='hello'?lift:0
+     const hello=reply==='return'?.76*lift:reply==='hello'?lift:reply==='reply'?.55*lift:0
      actor.hello+=ease*(hello-actor.hello)
      actor.gift+=ease*((reply==='gift'?lift:0)-actor.gift)
      const echo=key==='megan_fox'&&['wave','point','rally'].includes(reply)

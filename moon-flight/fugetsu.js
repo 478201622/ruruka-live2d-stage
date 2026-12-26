@@ -68,6 +68,7 @@ export class Fugetsu{
    observeRoom(this)
    this.decor.locate(this.w)
    f.walk.figures=this.decor.figures
+   if(!this.editing)this.decor.companion.frame(this.w,f,ratio)
    if(this.speaker&&!this.words.hidden)f.walk.speakerFoot=pos(this.speaker)
    // On a narrow phone, fit both sides of the alcove while walking up to the window.
    if(ratio<.74){
@@ -141,7 +142,7 @@ export class Fugetsu{
    const host=i.role==='keeper'
    if(nearby(w,i,host?3.12:2.6)||host&&this.here===this.points.room){
      if(host)return this.meet()
-     return this.speak(i.line||guestLine,btn('quiet','再会','smallGold'),'hello',i)
+     return this.speak(i.line||guestLine,this.friends.companion.invite(i)+btn('quiet','再会','smallGold'),'hello',i)
    }
    if(host)return this.go(this.points.room)
    const q=pos(i),yaw=angle(w.p,q)
@@ -152,6 +153,11 @@ export class Fugetsu{
  }
  // A deliberate click takes priority over automatic greetings at the same spot.
  arrived(dest){
+   if(dest.ramble){
+     this.waiting=0
+     this.greeted=this.friends.resident
+     return true
+   }
    if(dest.invitation){
      this.run('attend/'+dest.id);return true
    }
@@ -279,6 +285,7 @@ export class Fugetsu{
    this.speaker=i;this.greeted=i;this.waiting=0
    const guest=i.role==='guest'
    const status=i.site?stories[i.site].title:guest?'夜游旅人':this.open?'第 '+this.tea.visits+' 次见面':'初访'
+   delete this.words.dataset.ramble
    this.words.dataset.reaction=type
    this.words.dataset.site=i.site||''
    this.words.innerHTML=`<div class="npcHead"><canvas class="npcFace" width="196" height="196" aria-hidden="true"></canvas>

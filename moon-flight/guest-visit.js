@@ -118,6 +118,7 @@ export class GuestVisit{
    if(!stop)throw Error(blocked)
    if(choose&&(key!==current?.key||site!==current.site)&&
      !await tea.commit(event({key,site},'invite')))return
+   if(decor.companion.actor?.body3D===key)decor.follow(w,null)
    tea.greeted=null
    tea.go({...stop,name:place(site),verb:'与'+guestNames[key]+'交谈'},true)
    if(trial)await editor.end(false,true)
@@ -130,7 +131,7 @@ export class GuestVisit{
  }
  speak(i,text,type){
    const {tea}=this,key=i.body3D
-   tea.speak(text,actions(!!this.record.memories[key]?.wheel),type,i)
+   tea.speak(text,actions(!!this.record.memories[key]?.wheel)+tea.friends.companion.invite(i),type,i)
    const head=tea.words.querySelector('.npcHead')
    head.querySelector('small').textContent='风车之约 · '+place(i.landmark)
    head.querySelector('.npcFace').outerHTML=pin(key)

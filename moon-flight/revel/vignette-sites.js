@@ -48,9 +48,12 @@ function masks(p,eye,target,up,halfHeight,radius,shade){
 // shutter frame. Only leave a gap along the two subjects' view rays.
 export function crossesPortrait(member,eye,walk){
  const subject=walk?.companionPortrait||walk?.speakerFoot||walk?.encounter?.aim
- if(!subject||!walk.p)return false
+ const partner=walk?.companionFoot
+ if(!walk?.p||!subject&&!partner)return false
  const p=member.p,wide=member.role==='float'||member.role==='lion'
- return masks(p,eye,subject,walk.encounter?.id==='tanuki'?0:1.07,.87,wide?1.3:.76,true)||
+ if(partner&&(Math.abs(partner[2]-p[2])<1.45&&Math.hypot(p[0]-partner[0],p[1]-partner[1])<(wide?1.54:.87)||
+    masks(p,eye,partner,.98,.77,wide?1.2:.53,wide)))return true
+ return subject&&masks(p,eye,subject,walk.encounter?.id==='tanuki'?0:1.07,.87,wide?1.3:.76,true)||
    masks(p,eye,walk.p,1.1,1,wide?1.42:.8,true)
 }
 
