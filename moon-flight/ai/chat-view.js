@@ -30,9 +30,31 @@ export class ChatView{
      this.position=null
      this.place()
    })
-   const observe=new ResizeObserver(()=>this.place())
-   observe.observe(chat.root)
-   observe.observe(chat.env.stage)
+   // Card height constrains the window, which in turn resizes the log.
+   // Collect measurements during delivery. Changing an observed box here
+   // can otherwise produce an undelivered ResizeObserver notification.
+   let scheduled=false,logChanged=false,deckHeight=0
+   this.resize=new ResizeObserver(entries=>{
+     for(const {target,contentRect} of entries){
+       if(target===chat.log)logChanged=true
+       if(target===this.deck&&contentRect.height)deckHeight=Math.ceil(contentRect.height)
+     }
+     if(scheduled)return
+     scheduled=true
+     requestAnimationFrame(()=>{
+       scheduled=false
+       if(deckHeight&&this.appliedHeight!==deckHeight){
+         this.appliedHeight=deckHeight
+         chat.root.style.setProperty('--mc-deck',deckHeight+'px')
+       }
+       this.place()
+       if(logChanged&&chat.active&&!chat.journal)this.latest()
+       logChanged=false
+     })
+   })
+   this.resize.observe(chat.root)
+   this.resize.observe(chat.env.stage)
+   this.resize.observe(chat.log)
  }
  switch(){
    this.chat.releaseFocus()
@@ -46,13 +68,8 @@ export class ChatView{
    // The flight controls are mounted after chat. Their card height changes
    // with the viewport, so reserve only the space the actual cards occupy.
    if(!this.deck){
-     const cards=c.env.stage.querySelector('#airDeck .airCards')
-     if(cards){
-       this.deck=new ResizeObserver(([entry])=>{
-         if(entry.contentRect.height)c.root.style.setProperty('--mc-deck',Math.ceil(entry.contentRect.height)+'px')
-       })
-       this.deck.observe(cards)
-     }
+     this.deck=c.env.stage.querySelector('#airDeck .airCards')
+     if(this.deck)this.resize.observe(this.deck)
    }
    b.hidden=!!c.journal||c.audio.active
    this.inline=this.scene&&!b.hidden

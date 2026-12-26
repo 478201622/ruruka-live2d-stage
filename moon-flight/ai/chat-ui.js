@@ -108,9 +108,6 @@ export class MoonChat{
    setupLanguages(this)
    this.audio=new ReplyAudio(this)
    this.display=new ChatView(this)
-   new ResizeObserver(()=>{
-     if(this.active&&!this.journal)this.display.latest()
-   }).observe(this.log)
    root.addEventListener('click',e=>{
      e.stopPropagation()
      const button=e.target.closest('button')

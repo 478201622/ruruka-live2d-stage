@@ -20,7 +20,13 @@ function fail(error){
  message.append(document.createElement('br'),again)
 }
 addEventListener('unhandledrejection',event=>fail(event.reason))
-addEventListener('error',event=>fail(event.error||event.message))
+addEventListener('error',event=>{
+ // The browser retries deferred size notifications on the next paint.
+ // Keep the listener transparent to devtools and preserve real exceptions.
+ if(event.error==null&&(event.message==='ResizeObserver loop completed with undelivered notifications.'||
+                         event.message==='ResizeObserver loop limit exceeded'))return
+ fail(event.error||event.message)
+})
 addEventListener('webglcontextlost',()=>fail(new Error('图形设备连接已中断。')),true)
 progress(.03)
 try{
