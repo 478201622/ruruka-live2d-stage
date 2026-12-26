@@ -138,8 +138,10 @@
 #moonChat .mcPlay[data-phase=playing] svg{animation:mcGlow .62s ease-in-out infinite alternate}
 #moonChat .mcPlay[data-phase=waiting] svg{animation:mcGlow 1.4s ease-in-out infinite alternate}
 #moonChat.mcAudioView :is(#mcChat,#mcJournal,[data-chat-do=topic],[data-chat-do=memory]){display:none}
-#moonChat #moonChat.mcAudioView:has(details[open]){height:min(calc(100% - 48px),664px)}
-#mcAudioPane{
+#moonChat.mcAudioView{
+ height:max-content;max-height:calc(100% - var(--ground,24px) - 18px)
+}
+#moonChat #mcAudioPane{
  min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 2px 4px 0;
  scrollbar-width:thin;scrollbar-color:#e3c48c80 transparent;color:#f6e9cb;font-size:13px;line-height:1.6
 }
