@@ -1,5 +1,6 @@
 import {ChatView} from './chat-view.js'
-import {ChatAdapter,replyNames,validLanguages} from './client.js'
+import {ChatAdapter,replyNames,sessionId,validLanguages} from './client.js'
+import {openTopic,forgetTopic} from './topic.js'
 import {ReplyAudio} from './speech.js'
 import {snapshot,WalkContext} from './context.js'
 import {FrameRequest,visionModes,wantsVision} from './vision.js'
@@ -36,7 +37,7 @@ const panel=`<div class="mcBar" title="拖动标题栏移动，双击复位">
  ${moon}<div class="mcTitle"><strong id="mcTitle">露露卡</strong><span id="mcPlace"></span></div>
  <button data-chat-do="layout">画面内</button>
  <button data-chat-do="memory" aria-controls="mcJournal" aria-expanded="false">记忆</button>
- <button data-chat-do="topic">开启新话题</button>
+ <button data-chat-do="topic" title="清除本机当前话题的最近 20 轮文字，保留游记">开启新话题</button>
  <button data-chat-do="close" aria-label="收起聊天" title="收起聊天 · Esc">×</button>
 </div>
 <div id="mcJournal" hidden>
@@ -139,6 +140,16 @@ export class MoonChat{
      if(!e.repeat)this.back()
    },true)
    this.input.addEventListener('input',()=>this.controls())
+   addEventListener('storage',event=>{
+     // A second open tab must not restore discarded text on its next send.
+     if(!this.topic?.key||event.key!==this.topic.key||event.newValue!==null)return
+     this.cancel()
+     this.client.finish()
+     this.topic.rounds.length=0
+     this.newPage(true)
+     this.controls()
+     this.status('已在另一个窗口开启新话题。')
+   })
    addEventListener('pagehide',e=>{this.resume=e.persisted&&!!this.visit;this.leave()})
    addEventListener('pageshow',e=>{if(e.persisted&&this.resume)this.enter()})
    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
@@ -161,7 +172,9 @@ export class MoonChat{
  button(k){return this.find('[data-chat-do="'+k+'"]')}
  enter(){
    if(this.visit)return
-   const id=this.client.newTopic()
+   // A visit belongs to the travel journal. Chat only acquires a
+   // transport session on send, and may outlive many visits.
+   const id=sessionId()
    const visit=this.visit={id,date:dayKey(),state:new WalkContext(),next:0}
    this.newPage()
    this.memory=undefined
@@ -176,6 +189,9 @@ export class MoonChat{
    this.audio.reset()
    this.dropLink?.()
    this.client.finish()
+   this.check=null
+   this.health=null
+   this.topic=null
    const pending=this.flush()
    this.visit=null
    this.unread=false
@@ -273,19 +289,41 @@ export class MoonChat{
    this.reply=null
  }
  hideEcho(){clearTimeout(this.echoTimer);this.echo.hidden=true;this.echo.replaceChildren()}
- newPage(){
+ newPage(keepDraft=false){
+   this.replay=false
+   this.lastReplyTime=0
    this.audio.reset()
    this.reply=null
    this.unread=false
    this.hideEcho()
    this.log.replaceChildren()
-   this.input.value=''
+   if(!keepDraft)this.input.value=''
    this.greeting=this.row('intro')
    line(this.greeting,'聊聊刚才的风景吧。','strong')
    line(this.greeting,this.client.url&&!this.dropLink?
      '发送时，本机服务会收到你的文字和游戏状态。首条会带上已启用的记忆，模型可能联网。':
      '游玩无需登录。聊天使用所连电脑的模型额度，每次附游戏状态，首条附已启用的记忆。')
    line(this.greeting,'问景、登顶或拍到风物时会自动附图，选「仅文字」可关闭。')
+   line(this.greeting,'重连同一主机续聊最近 20 轮。开新话题即清除。')
+ }
+ restoreTopic(topic){
+   this.topic=topic
+   if(!topic.rounds.length)return ''
+   this.greeting.remove()
+   for(const entry of topic.rounds){
+     line(this.row('user'),entry.message)
+     caption(this.row('reply'),entry)
+   }
+   // No playable voice, animation, fresh bubble or unread event on restore.
+   this.display.latest()
+   return '已恢复上次话题 · 最近 '+topic.rounds.length+' 轮'
+ }
+ clearTopic(){
+   this.cancel()
+   this.client.finish()
+   const cleared=forgetTopic(this.topic)
+   this.newPage()
+   this.storageNotice=cleared?'':'浏览器未能清除记录，请检查站点存储。'
  }
  async connect(){
    const check=this.check={}
@@ -294,9 +332,15 @@ export class MoonChat{
    this.controls()
    const result=await this.client.health()
    if(this.check!==check)return
+   let restored=''
+   if(result.available&&!this.topic){
+     const topic=await openTopic(this.topicHome||this.client.url)
+     if(this.check!==check)return
+     restored=this.restoreTopic(topic)
+   }
    this.health=result
    this.check=null
-   this.status(result.available?(result.vision?'':'当前服务只支持文字。'):result.reason)
+   this.status(this.storageNotice||restored||(result.available?(result.vision?'':'当前服务只支持文字。'):result.reason))
    this.controls()
  }
  row(kind){
@@ -320,6 +364,7 @@ export class MoonChat{
    if(this.input.placeholder!==hint)this.input.placeholder=hint
    send.classList.toggle('mcCancel',busy)
    this.button('memory').disabled=busy
+   this.button('topic').disabled=!!this.check
    this.audio.refresh()
    for(const b of this.root.querySelectorAll('[data-chat-mode]')){
      b.disabled=busy||!this.health?.vision
@@ -334,6 +379,7 @@ export class MoonChat{
    const task=this.pending
    if(!task)return
    this.pending=null
+   if(task.submitted)this.replay=true
    this.shot.cancel()
    this.client.cancel()
    task.row.remove()
@@ -359,7 +405,10 @@ export class MoonChat{
    // Freeze the choice displayed before pressing send. An unseen change of
    // scenery during the request must not attach a picture retroactively.
    const include=this.root.classList.contains('mcImage')
-   const context=this.sample(),languages=this.languages
+   const now=this.sample(),languages=this.languages
+   const turn=this.client.turn
+   const needsContext=!turn||this.health.driver!=='agy_cli'||this.replay||Date.now()-this.lastReplyTime>=900000
+   const context=needsContext&&this.topic?this.topic.context(now,turn):now
    const task=this.pending={row:this.row('user'),thinking:this.row('thinking'),draft:this.input.value,motion:this.walk.motion}
    this.input.value=''
    line(task.row,message)
@@ -397,6 +446,10 @@ export class MoonChat{
      this.reply={at:Date.now(),languages,zh:result.zh,ja:result.ja,en:result.en,voiceId:result.voiceId,emotion:result.emotion}
      const row=this.row('reply')
      caption(row,this.reply)
+     this.replay=!!image||result.rolled
+     this.lastReplyTime=this.reply.at
+     this.topic?.append(message,this.reply)
+     if(this.topic&&!this.topic.persisted)this.status('浏览器存储不可用，本次话题仅在当前页面保留。')
      this.flush(result.memory_note)
      this.controls()
      this.respond(task,result)
@@ -422,12 +475,8 @@ export class MoonChat{
    if(k==='retry')return this.connect()
    if(k==='voice')return this.audio.view(true)
    if(k==='topic'){
-     this.cancel()
-     this.audio.stop()
+     this.clearTopic()
      this.react(null)
-     this.client.finish()
-     this.client.newTopic()
-     this.newPage()
      this.showMemory(false)
      this.connect()
    }
@@ -468,9 +517,10 @@ export class MoonChat{
      line(body,data===undefined?'正在翻阅游记…':'浏览器存储不可用，本次不保留记忆。')
      return
    }
-   line(body,this.eraseArmed?'这会删除所有游记和事实，暂停记忆，并开启新话题。':
-     data.enabled?'仅保留出游摘要与短事实。新话题首条会附上精选事实和最近五次游记。':
-     '已暂停记录。开启新话题后，不会附带以前的记忆。','p')
+   line(body,this.eraseArmed?'将删除当前话题、全部游记和事实，暂停记忆。':
+     data.enabled?'新会话首条会附上精选事实和最近五次游记。':
+     '已暂停游记和事实。下个新话题不会附带这些记忆。','p')
+   line(body,'当前话题单独保留最近 20 轮文字，不随存档导出。点「开启新话题」清除。','small')
    line(body,'记得的小事 · '+data.facts.length,'strong')
    if(!data.facts.length)line(body,'还没有留下小事。','small')
    for(const fact of data.facts.slice().reverse())line(body,fact)
@@ -499,7 +549,7 @@ export class MoonChat{
      v.state=new WalkContext()
      v.saved=''
      this.sample()
-     if(k==='erase'){this.client.finish();this.client.newTopic();this.newPage()}
+     if(k==='erase')this.clearTopic()
    }
    this.showJournal()
  }

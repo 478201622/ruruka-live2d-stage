@@ -22,12 +22,12 @@ export function paperMesh(){
 
 // Only the paper beyond the crease rotates. The flat area under the
 // soles retains its width as the two wings tuck in at the end of a flight.
-export function paperPoint([x,y,z,d],open,flutter){
+export function paperPoint([x,y,z,d],open,flutter,sitting=0){
  const a=(1-open)*1.31+flutter
  const u=Math.cos(a),v=Math.sin(a),s=Math.sign(x)
  const r=d?d*u-y*v:0
  if(Math.abs(z)>.38)z=Math.sign(z)*(.38+(Math.abs(z)-.38)*(.12+.88*open))
- return [x+s*(r-d),d?(y*u+d*v)*(.46+.54*open):y*(.23+.77*open),z]
+ return [x+s*(r-d),d?(y*u+d*v)*(.46+.54*open)*(1-.82*sitting):y*(.23+.77*open),z]
 }
 
 const vs=`
@@ -47,6 +47,7 @@ const fs=`
 in vec3 edge;
 in vec2 at;
 flat in int panel;
+uniform float sitting;
 layout(location=0) out vec4 pigment;
 layout(location=1) out vec4 mark;
 float stroke(float d,float w){
@@ -79,7 +80,7 @@ void main(){
    c=mix(c,foil,stroke(p.x-.023*k,.005*k));
    c=mix(c,plum,stroke(p.x-.011*k,.007*k));
    float shadow=contact(at-vec2(-.122,.14))+contact(at-vec2(.122,-.082));
-   c*=1.-.38*shadow;
+   c*=1.-.38*(1.-sitting)*shadow;
  }
  if(panel==2){
    c*=vec3(.984,.978,1.)*(.87+.13*edge.x);
@@ -110,6 +111,10 @@ void main(){
    c=mix(c,plum,shape(.53-edge.x-edge.y));
    c=mix(c,foil,stroke(edge.x+edge.y-.56,.035));
  }
+ // In the sideways pose the hips are over the starboard wing. Keep
+ // the broad shadow on that fold and fade out both standing marks.
+ vec2 seat=(at-vec2(.55,.30))*vec2(2.6,3.4);
+ c*=1.-.24*sitting*(1.-smoothstep(.08,1.36,dot(seat,seat)));
  vec3 pixel=edge/max(fwidth(edge),vec3(.000001));
  float d=min(pixel.x,min(pixel.y,pixel.z));
  c=mix(c,ink,(1.-smoothstep(.06,.96,d))*.81);
@@ -134,18 +139,20 @@ export function paperPlane(g){
    g.vertexAttribPointer(i,n,g.FLOAT,false,36,k*4)
  }
  g.bindVertexArray(null)
- let loaded=null
- return (s,ride,model)=>{
+ let loaded=null,lastSit=0
+ return (s,ride,model,sitting=0)=>{
    g.useProgram(p);g.bindVertexArray(array)
-   if(loaded!==ride){
+   if(loaded!==ride||lastSit!==sitting){
      const {t,speed,open}=ride
      const air=(.009+.018*speed)*Math.sin(4.7*t)-.022*speed
-     points.forEach((point,i)=>data.set(paperPoint(point,open,air),i*9))
+     points.forEach((point,i)=>data.set(paperPoint(point,open,air,sitting),i*9))
+     lastSit=sitting
      g.bindBuffer(g.ARRAY_BUFFER,buffer)
      g.bufferSubData(g.ARRAY_BUFFER,0,data)
      loaded=ride
    }
    g.enable(g.DEPTH_TEST);g.depthMask(true);g.disable(g.BLEND);g.disable(g.CULL_FACE)
+   g.uniform1f(u.sitting,sitting)
    g.uniformMatrix4fv(u.vp,false,s.VP)
    g.uniformMatrix4fv(u.model,false,model)
    g.drawArrays(g.TRIANGLES,0,points.length)

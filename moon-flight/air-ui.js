@@ -1,4 +1,6 @@
-import {cards,clamp} from './sim.js'
+import {clamp} from './sim.js'
+import {cruise as cards} from './motion/cruise.js'
+import {selectView} from './motion/scenery.js'
 import {icon as I} from './foil.js'
 import {flightCard} from './tarot.js'
 import {moonSeal} from './tarot-art.js'
@@ -36,7 +38,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      <button data-climb="-1" aria-label="下降">${I('minus',20)}下降</button>
    </div>
    <section id="airDeck" aria-label="自由飞行卡">
-     <div class="airPrompt">${btn('folio','','飞行牌册','查看飞行牌与轨迹 [L]')}<span>随时用牌 · 次数不限</span>${btn('side','','弦月向右','切换弦月绕行方向 [X]')}</div>
+     <div class="airPrompt">${btn('folio','','飞行牌册','查看飞行牌与轨迹 [L]')}${btn('focus','','弦月选景','点此再点场景，自选弦月环飞的目标')}${btn('side','','弦月向右','切换弦月绕行方向 [X]')}</div>
      <div class="airCards">${ids.map((id,i)=>flightCard(id,i)).join('')}</div>
    </section>
    <div id="airNav"><span><b>W A S D</b> 移动　<b>Shift</b> 加速</span>
@@ -51,24 +53,71 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
  const byId=id=>hud.querySelector('#'+id)
  const place=byId('airPlace'),hint=byId('airHint'),stick=byId('airStick')
  const titleText=byId('airTitle'),needle=hud.querySelector('.needle')
- const side=hud.querySelector('[data-air=side] span')
+ const side=hud.querySelector('[data-air=side] span'),focus=hud.querySelector('[data-air=focus]')
+ let picking=false,parked=false
  const hand=Array.from(hud.querySelectorAll('[data-fly]'))
  const music=hud.querySelector('[data-air=sound]')
+ const land=hud.querySelector('[data-air=walk]'),labelB=land.querySelector('span')
+ let surface=null,checkAt=0,under=null
+ function previewLanding(adventure){
+   // Probe at most eight times a second while crossing a roof. Always
+   // recalculate the final approach on B, even if this hint is on screen.
+   if(adventure||pilot.ascent||pilot.landing){
+     surface=adventure?null:pilot.landing?.roof
+     under=null
+   }else if(!under||pilot.time>=checkAt||pilot.time<checkAt-1){
+     const same=under===pilot.p
+     surface=pilot.target(true,false)?.roof
+     under=pilot.p
+     checkAt=pilot.time+(same?.84:.125)
+   }else if(checkAt-pilot.time>.125&&under!==pilot.p)checkAt=pilot.time+.125
+   const text=surface?(surface.standOnly?'瓦顶驻足':'屋顶漫步'):'落地漫步'
+   const tip=surface?(surface.standOnly?'落在瓦顶观景，再按 B 原地起飞':'落向'+surface.name+'，沿屋面小步走'):'就近降落，飞到屋顶上方可落顶'
+   if(labelB.textContent!==text)labelB.textContent=text
+   if(land.title!==tip){
+     land.title=tip
+     land.setAttribute('aria-label',tip+' [B]')
+   }
+ }
  let on=null,cardId='',until=0,lastHit=0,lever=null,look=null
  const keys=new Set(),climb=new Map()
  const poses=byId('airPoses')
  function say(msg,span=2.3){
    hint.textContent=msg;hint.hidden=!msg;until=pilot.time+span
  }
+ function pick(on){
+   picking=on;pilot.selecting=on
+   hud.classList.toggle('selectView',on)
+   focus.setAttribute('aria-pressed',String(on))
+   if(on)say('点选建筑、演出或水面 · 拖动调整视角 · Esc 取消',3600)
+   else say('')
+ }
  function reset(){
+   if(picking)pick(false)
    poses.hidden=true
    keys.clear();climb.clear();lever=look=null
    stick.firstElementChild.style.transform=''
  }
  const sideName=()=>{side.textContent=pilot.side>0?'弦月向右':'弦月向左'}
+ function circle(subject){
+   if(sky.rod?.active){say('等施法结束再环飞');return}
+   if(!subject||!pilot.use('curl',pilot.side,subject)){
+     pick(true)
+     return
+   }
+   if(sky.water.active)sky.water.stow()
+   if(picking)pick(false)
+   sound.play('launch')
+   say(subject.name+' · 点景物换目标，按 5 停下侧坐',2.7)
+ }
  function action(name,cardSide){
    if(!active())return
    sound.unlock()
+   if(name==='stop'&&!poses.hidden){poses.hidden=true;return}
+   if(picking){
+     pick(false)
+     if(name==='stop'||name==='focus')return
+   }
    if(name==='posture'){
      poses.hidden=!poses.hidden;syncPoses(poses,pilot.motion)
      return
@@ -80,19 +129,28 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      return
    }
    poses.hidden=true
-   if(ids.includes(name)){
-     const dir=cardSide??(Number(keys.has('d'))-Number(keys.has('a')))
-     if(name==='curl'&&dir){pilot.side=dir;sideName()}
+   if(name==='focus'||name==='curl'){
+     if(name==='curl'&&cardSide){pilot.side=cardSide;sideName()}
+     if(pilot.action?.around&&cardSide==null){
+       pilot.rest()
+     }else if(name==='focus'&&!pilot.lookout){
+       pilot.stop()
+       pick(true)
+     }else circle(pilot.lookout||selectView(sky,pilot.p))
+   }else if(ids.includes(name)){
      pilot.use(name)
      sound.play(name==='rise'?'spring':'launch')
-     say(cards[name].name+' · '+cards[name].tip,1.56)
-   }else if(name==='side'){pilot.side*=-1;sideName()}
+     say(cards[name].name+' · '+cards[name].range+' 米 · '+cards[name].tip,1.56)
+   }else if(name==='side'){
+     pilot.side*=-1;sideName()
+     if(pilot.action?.around)circle(pilot.lookout)
+   }
    else if(name==='center'){
      pilot.yaw=pilot.face;pilot.pitch=10;pilot.range=4.9
    }else if(name==='home'){
      reset();pilot.home();lastHit=0;say('回到表参道')
    }else if(name==='stop'){
-     reset();pilot.stop();say('已悬停',1.05)
+     reset();pilot.motion.release();pilot.stop();say('已悬停',1.05)
    }else{
      if(['walk','photo','bag','guide','folio','games','challenge'].includes(name))reset()
      dispatch(name)
@@ -116,6 +174,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
    if(cmd)action(cmd)
    else{
      if(k===' '&&pilot.motion.active)pilot.motion.release()
+     if(picking)pick(false)
      sound.unlock();keys.add(k);poses.hidden=true
    }
  }
@@ -136,7 +195,13 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
  })
  canvas.addEventListener('pointerup',e=>{
    if(look?.id!==e.pointerId)return
-   if(look.span<6&&active())dispatch('tap',e.clientX,e.clientY)
+   if(look.span<6&&active()){
+     if(picking||pilot.action?.around){
+       const target=selectView(sky,pilot.p,[e.clientX/innerWidth,e.clientY/innerHeight])
+       if(target)circle(target)
+       else say('这里没有可环绕的景物，试试点近处的屋顶或水面',2.4)
+     }else dispatch('tap',e.clientX,e.clientY)
+   }
    look=null
  })
  canvas.addEventListener('wheel',e=>{
@@ -174,12 +239,26 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      up:clamp(down(' ','e')-down('q','Control')+[...climb.values()].reduce((a,b)=>a+b,0),-1,1),
      fast:lever?.fast||keys.has('Shift')}
  }
- function update(title){
+ function update(title,adventure=false){
+   previewLanding(adventure)
    const area=title||'月读'
    if(titleText.textContent!==area)titleText.textContent=area
    const facing='rotate('+Math.round(-pilot.yaw)+'deg)'
    if(needle.style.transform!==facing)needle.style.transform=facing
-   const label='自由飞行 · '+pilot.p[2].toFixed(1)+' m'
+   const resting=pilot.motion.id==='hover_sit'
+   if(resting&&!parked){
+     const context=pilot.obstructed?'前方受阻，已在此停下':pilot.lookout?.name||'空中侧坐'
+     say(context+' · 点水面唤鱼，靠近演出按 V 互动',3.6)
+   }
+   parked=resting
+   const tip=picking?'取消选景':pilot.action?.around?'停下侧坐 · 5':pilot.lookout?'继续环飞 · 5':'弦月选景'
+   if(focus.firstElementChild.textContent!==tip){
+     focus.firstElementChild.textContent=tip
+     focus.title=tip==='弦月选景'?'点此再点场景，自选弦月环飞的目标':tip
+     focus.setAttribute('aria-label',focus.title)
+   }
+   const label=(pilot.action?.around?'环飞':resting?'侧坐':'自由飞行')+' · '+
+     (pilot.lookout?.name||pilot.p[2].toFixed(1)+' m')
    if(place.textContent!==label)place.textContent=label
    if(on!==sound.enabled){
      on=sound.enabled
@@ -192,7 +271,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      hand.forEach(b=>b.setAttribute('aria-pressed',String(cur===b.dataset.fly)))
    }
    if(pilot.blockedUntil>lastHit&&pilot.time< pilot.blockedUntil){
-     say('前方受阻，试试升高或转向',1.56)
+     say(surface?'下方可以落顶 · 按 B 降落':'前方受阻，试试升高或转向',1.56)
      lastHit=pilot.blockedUntil+1.15
    }
    if(!hint.hidden&&pilot.time>until)hint.hidden=true

@@ -63,7 +63,12 @@ export class Outing{
      if(stop)w.place(stop.p,stop.yaw)
      else w.place([0,-16],180)
    }
-   if(landing){w.place(landing.p,landing.yaw,landing.roof,landing.viewYaw);w.land()}
+   if(landing){
+     const {p,yaw,roof,viewYaw}=landing
+     if(roof?.standOnly)roof.name=this.env.sky.locationTitle(roof.p)+'瓦顶'
+     w.place(p,yaw,roof,viewYaw)
+     w.land()
+   }
    this.mark()
    this.hideTray()
    this.displaySound()
@@ -181,6 +186,7 @@ export class Outing{
  act(){
    const w=this.trip,s=w.nearby()
    if(w.roof){
+     if(w.roof.standOnly)return this.env.shoot()
      this.command('stance',w.motion.holding?'stand':'sit_ledge')
      return
    }
@@ -287,7 +293,7 @@ export class Outing{
      if(!t.hidden)syncPoses(t,w.motion)
      return
    }
-   this.hideTray()
+   if(k!=='gesture')this.hideTray()
    if(k==='gesture'||k==='greet'){
      if(this.env.sky.seating.active)return say('坐下后会自己晃脚、捧茶或挥动仙女棒。')
      const [id,name]=arg?responses.find(q=>q[0]===arg):responses[this.next++%responses.length]
@@ -308,7 +314,7 @@ export class Outing{
    const p=v.eye.map((n,i)=>n+z*ray[i])
    if(w.roof){
      if(touchesPilot(v,this.frame.hero,x,y))this.command('greet')
-     else say('WASD 小步移动 · B 离顶起飞',1700)
+     else say(w.roof.standOnly?'在瓦顶原地观景 · P 取景 · B 起飞':'WASD 小步移动 · B 离顶起飞',1700)
      return
    }
    if(!this.tea.editing){
@@ -377,9 +383,14 @@ export class Outing{
    const text=this.tea.guestPrompt||this.market.snacks.conversation||(gift?'打开礼袋 · 确认赠礼':visitor?'与'+(visitor.site?visitor.name:visitor.label||'旅人')+'交谈':goal?'停步 · '+(goal.spot?.name||'前往落点')+' '+unit(w.left):s?(local?this.tea.verb:s.verb):this.market.snacks.canBite?'尝一口':'前往'+aim.name+' · '+unit(d))
    const cue=w.roof?roofHint(w):text
    if(this.go.textContent!==cue)this.go.textContent=cue
-   if(this.onRoof!==!!w.roof){
-     this.onRoof=!!w.roof
-     el('walkHud').toggleAttribute('data-roof',this.onRoof)
+   const roofMode=w.roof?.standOnly?'tile':w.roof?'walk':''
+   if(this.onRoof!==roofMode){
+     this.onRoof=roofMode
+     const hud=el('walkHud')
+     hud.toggleAttribute('data-roof',!!roofMode)
+     hud.querySelector('.roofKeys').hidden=roofMode!=='walk'
+     hud.querySelector('.tileKeys').hidden=roofMode!=='tile'
+     hud.querySelector('#whereAmI small').textContent=roofMode==='tile'?'原地观景':'月读漫步'
      this.guide.update(true)
    }
    const chat=!!(s||visitor),label=this.shortcuts.firstElementChild

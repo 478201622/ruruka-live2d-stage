@@ -1,5 +1,6 @@
 // Moon Bay uses metres with +Z up, 0° towards +Y. Flight coordinates are
 // mid-body. All anchors, steps and returned contacts are at the surface.
+import {tiles} from './motion/roof-tiles.js'
 const rayStep=.06, slope=Math.tan(28*Math.PI/180), headroom=1.8
 const footprint=[[1,0],[-1,0],[0,1],[0,-1],
  [.7071,.7071],[-.7071,.7071],[.7071,-.7071],[-.7071,-.7071]]
@@ -110,12 +111,7 @@ function support(city,x,y,hit,r){
   yaw:site?.yaw,edgeLedge:true,site}
 }
 
-export function probeRoof(city,p){
- if(!city?.solid||!valid(p))return null
- const [x,y,start]=p,hit=top(city,x,y,start)
- if(hit==null)return null
- const direct=support(city,x,y,hit,.35)
- if(direct?.site)return direct
+function narrowRidge(city,x,y,start,hit){
  // Catch a near miss only on a measured narrow ridge or lip. Never snap
  // across an air gap or to another storey. Flight still checks its sweep.
  for(const site of rooftops){
@@ -128,11 +124,75 @@ export function probeRoof(city,p){
   if(q?.site!==site)continue
   for(let s=.055;s<d;s+=.055){
    const a=x+(u-x)*s/d,c=y+(v-y)*s/d
-   if(top(city,a,c,q.z+.38,q.z-.4)==null)return direct
+   if(top(city,a,c,q.z+.38,q.z-.4)==null)return false
   }
   return q
  }
- return direct
+ return null
+}
+
+function joinedTiles(city,x,y,hit,a,b,z,d){
+ for(let s=.1;s<d;s+=.1){
+   const u=a+(x-a)*s/d,v=b+(y-b)*s/d,h=z+(hit-z)*s/d
+   if(top(city,u,v,h+.3,h-.29)==null)return false
+ }
+ return true
+}
+
+// Only the tiles in the original bay have measured slopes. At a candidate
+// check the live collision volume as well, including the full vertical return
+// to flight. Do not cross a gap, change storeys or borrow a moving platform.
+function tileLanding(city,x,y,start,hit){
+ if(!city.block||!city.bits||hit<2.7)return null
+ const cell=Math.floor((x+112)/4)+56*Math.floor((y+108)/4)
+ let best=null,radius=1.48
+ for(const step of [0,1,-1,56,-56,55,-55,57,-57]){
+   const bin=tiles[cell+step]
+   if(!bin)continue
+   next:for(let i=0;i<bin.length;i+=5){
+     const a=(bin[i]+.5)/8-112,b=(bin[i+1]+.5)/8-108,z=bin[i+2]/100
+     const d=Math.hypot(x-a,y-b)
+     if(d>=radius||start<z+.92||Math.abs(hit-z)>.28+d*.46||rooftopAt(a,b,z))continue
+     const sx=bin[i+3]/100,sy=bin[i+4]/100
+     const floor=top(city,a,b,z+.23,z-.07)
+     if(floor==null||!open(city,a,b,floor+.001,z+5.12))continue
+     // Resolve a tile inside the catch area of a narrow ridge exactly
+     // as a second descent above those same feet would. Check the final
+     // segment from the original approach, not a two-step sideways snap.
+     const lip=narrowRidge(city,a,b,start,floor)
+     if(lip===false)continue
+     if(lip){
+       const [u,v,h]=lip.p,r=Math.hypot(u-x,v-y)
+       if(r>=radius||start<h+.92||Math.abs(hit-h)>.28+r*.46)continue
+       if(!open(city,u,v,h+.34,h+5.12)||!joinedTiles(city,x,y,hit,u,v,h,r))continue
+       best=lip
+       radius=r
+       continue
+     }
+     if(!joinedTiles(city,x,y,hit,a,b,z,d))continue
+     for(const [u,v] of footprint){
+       const m=a+u*.28,n=b+v*.28,h=z+.28*(sx*u+sy*v)
+       const tile=top(city,m,n,h+.28,h-.13)
+       if(tile==null||!open(city,m,n,tile+.001,z+5.12))continue next
+       if(!open(city,a+u*.43,b+v*.43,z+.43,z+5.12))continue next
+     }
+     best={type:'rooftop',id:'tile',name:'瓦顶',p:[a,b,z],z,standOnly:true,slope:[sx,sy]}
+     radius=d
+   }
+ }
+ return best
+}
+
+export function probeRoof(city,p){
+ if(!city?.solid||!valid(p))return null
+ const [x,y,start]=p,hit=top(city,x,y,start)
+ if(hit==null)return null
+ const direct=support(city,x,y,hit,.35)
+ if(direct?.site)return direct
+ const lip=narrowRidge(city,x,y,start,hit)
+ if(lip===false)return direct
+ if(lip)return lip
+ return tileLanding(city,x,y,start,hit)||direct
 }
 
 // from = previous soles, (x,y) = absolute destination. Sweep the whole

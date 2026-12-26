@@ -199,7 +199,7 @@ export class Harbor{
   this.tide=new Waterway(this);
   const loadingTide=this.tide.setup();
   const shaders=this.shaders={};
-  for(const [name,v] of Object.entries({staticFrag:'staticVert',sky:'fsTri',ocean:'oceanVert',effects:'fsTri',measure:'fsTri',preview:'fsTri',resolve:'fsTri',filter:'fsTri',print:'fsTri'}))shaders[name]=new Program(g,src,v,name);
+  for(const [name,v] of Object.entries({staticFrag:'staticVert',filmFrag:'staticVert',sky:'fsTri',ocean:'oceanVert',effects:'fsTri',measure:'fsTri',preview:'fsTri',resolve:'fsTri',filter:'fsTri',print:'fsTri'}))shaders[name]=new Program(g,src,v,name);
   const [mat,lights,cells,grade,vapor,houses]=await fetchLights;step(.25);
   this.houses=tex2(g,256,256,g.RGBA32F,g.RGBA,g.FLOAT,new Float32Array(houses),g.NEAREST);
   this.fogGrid=texture(g,g.TEXTURE_3D);
@@ -273,6 +273,10 @@ export class Harbor{
   const q=this.quality;
   const lod=s.mirror?[1300,75,31,12,6,3]:[1300,159,83,45,26,14];
   const f=(.46+.71*q)*lens;
+  if(this.filming&&!this.capture){
+   const bands=s.mirror?[1300,37,16,7,4,2]:[1300,95,50,26,15,9];
+   for(let j=1;j<lod.length;j++)lod[j]=Math.min(lod[j],bands[j]/f);
+  }
   if(this.capture)lod.forEach((v,i)=>{if(i>0)lod[i]*=1.45;});
   for(const page of this.pages.values())for(let c of page.chunks){
    let ship=c.kind>=11&&c.kind<=19&&c.kind!==18?this.ferry:null;
@@ -287,7 +291,7 @@ export class Harbor{
  }
  geometry(s,t){
   let g=this.g;
-  let p=this.shaders.staticFrag.camera(s,t,this.quality).tex('palette',0,this.palette).tex('sourceLights',1,this.lights).tex('clusters',2,this.clusters,g.TEXTURE_3D).tex('materials',3,this.scans,g.TEXTURE_2D_ARRAY);
+  let p=(this.filming&&!this.capture?this.shaders.filmFrag:this.shaders.staticFrag).camera(s,t,this.quality).tex('palette',0,this.palette).tex('sourceLights',1,this.lights).tex('clusters',2,this.clusters,g.TEXTURE_3D).tex('materials',3,this.scans,g.TEXTURE_2D_ARRAY);
   const boat=this.ferry;
   p.set('ferryXYZ',boat?.p||[110.32,153.5,24.049]).set('ferryRot',boat?[boat.c,boat.s,boat.closed]:[1,0,0]);
   p.set('festivalLight',this.life?.festival?.lit||[0,0,0]);

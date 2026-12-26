@@ -24,10 +24,10 @@ function soles(s,weights,time,drop,daily){
  const pendulum=.084+.208*sway+roll
  const restLateral=daily?.128:.067,restZ=daily?-s*.112-.024:-s*.0263
  const lateral=s*(restLateral*idle+.062*l+.116*c+.101*k+.057*r)+
-    (.23+s*.062)*g+(-.113+s*.068)*b+((daily?.275:.209)+s*.066)*h
+    (.23+s*.062)*g+(-.113+s*.068)*b+((daily?.275:.241)+s*.066)*h
  const forward=idle*restZ+g*(.615-s*.043)+l*(.363+.351*sin(pendulum))+
     c*(.046-s*.017)+k*(back?-.345:.397)+b*(.635+s*.035)+r*(.037-s*.021)+
-    h*(.334+.068*sway-s*.027)
+    h*(.334+.054*sway-s*.027)
  const pitch=restPitch+g*(-.47+s*.046)+l*(.32-.71*pendulum)+
     k*(back?.961:0)-b*.463+r*PI*.1+h*(.39-.17*sway)
  // Small clearance waves only on the travelling foot. A crouch and the
@@ -77,7 +77,10 @@ function hand(s,w,key,t){
    wrist=blend(wrist,point,f);up=blend(up,direction,f);palm=blend(palm,normal,f)
    pole=blend(pole,elbow,f);val=blend(val,values,f)
  }
- aim(l+h,[s*74+h*29,-93+1.8*breath+h*30,129],up,palm)
+ aim(l,[s*74,-93+1.8*breath,129],up,palm)
+ const settle=smooth((h-.63)/.36)
+ aim(h,[s*74+32,-63+1.1*breath-settle*((left?46:56)+(key.paperSeat?2:0)),129],
+    [-.55*s,left?-.38:-.22,.89],palm,[s*1.22,-.43,-.12])
  aim(g,[s*70+36,6+1.6*breath,154],up,palm,[s*1.32,-.33,-.17])
  aim(c,[s*73,-15+breath,151],[-.33*s,.14,.86],[-.15*s,-.89,-.44])
  aim(k,left?[68,-62,139]:[-73,-48,126],[-.32*s,-.19,.92],[-.06*s,-1,-.21])
@@ -187,5 +190,5 @@ export function heldPose(f,closet,prizes={},bite=null,ride=null){
 export function seatedPlane(model,track){
  const k=track?.weights?.hover_sit||0
  const turn=smooth(k/.77)
- return k?transform(model,rigid([-.107*turn,.696*k,-.617*turn],0,-.9*turn,0)):model
+ return k?transform(model,rigid([-.107*turn,.75*k,-.617*turn],0,-.9*turn,0)):model
 }

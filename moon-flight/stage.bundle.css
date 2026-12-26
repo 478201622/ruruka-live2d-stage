@@ -380,6 +380,16 @@ em{font-style:normal;font-family:"Segoe UI",sans-serif;color:var(--cyan)}
 .gripNote button{flex-shrink:0;min-height:36px;padding:5px 11px;border:1px solid #ffdda46b;color:var(--gold);background:#e8b97013;border-radius:12px;font-size:13px;gap:4px}
 .gripNote button:hover{background:#e8b97028}
 @media(max-width:410px){.gripNote{flex-wrap:wrap}.gripNote button{flex:1}}
+#fairPause{
+ position:fixed;inset:0;padding:0;margin:0;border:0;border-radius:0;
+ width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;
+ background:radial-gradient(ellipse at 30% 40%,#203150,#0a1226)
+}
+#fairPause[open]{display:grid;place-items:center}
+#fairPause>button{border:1px solid #f4c98988;color:#ffe4af;padding:.65em 2em;background:#1f2b46;border-radius:5px}
+#fairOverlay{position:absolute;inset:0;width:100%;height:100%;border:none;opacity:0;pointer-events:none}
+#fairPause.ready>button{display:none}
+#fairPause.ready #fairOverlay{opacity:1;pointer-events:auto}
 
 /* roam.css */
 /* Shared entrances, walking HUD, camera and local journal. */
@@ -1307,6 +1317,17 @@ em{font-style:normal;font-family:"Segoe UI",sans-serif;color:var(--cyan)}
 .cityList em{font-size:12px;color:var(--glow);font-style:normal}
 .cityList b{align-self:center;color:var(--glow);font-size:20px}
 /* Street travellers in the existing programme book. */
+.streetRoute{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 4px 9px;color:#efce96}
+.streetRoute strong{letter-spacing:.08em;font-size:14px;font-weight:500}
+.streetRoute>div{display:flex;gap:4px}
+#stage #nightPage .streetRoute button{background:#2317279c;color:#e3cfb7;font-size:13px;padding:6px 13px;border:1px solid #b89d6f73;border-radius:4px;min-height:32px}
+#stage #nightPage .streetRoute button[aria-pressed=true]{background:#e5c38c;color:#291722;border-color:#f6deb0}
+#stage #nightPage .streetRoute button:hover{border-color:#f9d18c}
+.streetEmpty{padding:32px 20px;color:#f6d497;text-align:center}
+.streetCard.complete{border-color:#e6c383b0;background:linear-gradient(122deg,#463444,#24192a)}
+.streetCard.complete .streetSeal{color:#ffdea4}
+.streetCard>div:first-child{align-content:center;gap:6px}
+.streetCard>div:first-child small{font-size:11px;font-variant-numeric:tabular-nums;color:#d5bd9d}
 .streetBook{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:3px}
 .streetCard{display:grid;grid-template-columns:minmax(58px,23%) minmax(0,1fr);align-items:center;gap:12px;border:1px solid #d7ae6b85;box-shadow:inset 0 0 0 3px #230f1c,inset 0 0 0 4px #aa84412e;background:linear-gradient(116deg,#4c2835,#251729);padding:15px 13px;border-radius:4px}
 .streetCard>div:first-child{display:grid;place-items:center;align-self:stretch;background:radial-gradient(ellipse,#8140399c,transparent 70%);border-right:1px solid #dabe792e;padding-right:10px}
@@ -1317,7 +1338,7 @@ em{font-style:normal;font-family:"Segoe UI",sans-serif;color:var(--cyan)}
 .streetCard em{color:#f6d497;margin-bottom:9px}
 .streetCard>div>div{display:flex;gap:7px;flex-wrap:wrap}
 #stage #nightPage .streetCard button{color:#ffe3a9;background:#391c2a;border:1px solid #dfb67187;min-height:33px;padding:5px 10px;font-size:13px;border-radius:3px}
-#stage #nightPage .streetCard button:first-child{color:#301527;background:linear-gradient(#ffe6ad,#ebbd71)}
+#stage #nightPage .streetCard div:not(.meetNext)>button:first-child,#stage #nightPage .streetCard .meetNext button:last-child{color:#301527;background:linear-gradient(#ffe6ad,#ebbd71)}
 #stage #nightPage .streetCard button:hover{box-shadow:0 0 0 2px #f9ca7d73}
 #stage #teaWords .streetSeal{width:47px;height:47px;border:1px solid #d2a96866;border-radius:50%;padding:4px;background:#351a2a}
 #stage #friendName[data-tag=旅人]{background:linear-gradient(130deg,#603240,#25192f);color:#ffe0a1;border-color:#caa272}
@@ -1432,6 +1453,9 @@ canvas.spellAiming{cursor:none}
 }
 :is(#airHud,#hud) .ticket small{top:83%;color:#e6ce9f;font:600 14.8cqi/1.1 "Microsoft YaHei UI",sans-serif;letter-spacing:.1em;padding-left:.1em}
 #hud #cards .ticket small{font-size:12.2cqi;letter-spacing:0;padding:0}
+#stage:has(#airHud.selectView) #world{cursor:crosshair}
+#airHud .airPrompt [data-air=focus]{color:var(--moonMetal)}
+#airHud .airPrompt [data-air=focus][aria-pressed=true]{background:#634565;border-color:#ffe7ac}
 :is(#airHud,#hud) .ticket .key{
  top:3%;left:5.5%;height:21.2cqi;width:21.2cqi;line-height:20cqi;font-size:15.6cqi;
  font-weight:800;color:#211835;text-shadow:none;border:1px solid #fae7c0;
@@ -4246,7 +4270,7 @@ body[data-fair-mode=water3d] #walk .fairActions{position:absolute;right:max(82px
 }
 
 /* In the scene the editor stays at the edge. The log becomes a speech
-   bubble anchored to the projected head position, outside the panel. */
+   bubble near the speaker, then rests just above the editor. */
 #moonChat.mcScene{
  width:min(360px,calc(100% - 24px));height:auto;backdrop-filter:none;
  padding:7px 12px 9px;background:linear-gradient(115deg,#1a2d4bea,#0b1930ed);
@@ -4289,6 +4313,16 @@ body[data-fair-mode=water3d] #walk .fairActions{position:absolute;right:max(82px
 }
 #moonChat.mcScene #mcFeed.mcLeft{border-radius:16px 16px 5px 16px}
 #moonChat.mcScene #mcFeed.mcLeft::after{left:auto;right:-7px;transform:rotate(225deg);background:#15243c}
+#moonChat.mcScene #mcFeed.mcDocked{
+ position:absolute;inset:auto -1px calc(100% + 10px) auto;transform:none;
+ border-radius:16px 16px 5px 16px
+}
+#moonChat.mcScene #mcFeed.mcDocked::after{display:none}
+#moonChat.mcScene #mcChat:focus-within #mcFeed.mcDocked{bottom:calc(100% + 54px)}
+@media(prefers-reduced-motion:no-preference){
+ #moonChat.mcScene #mcFeed.mcDocked{animation:mcDock .25s ease-out}
+ @keyframes mcDock{from{opacity:.5;translate:-15px -5px}}
+}
 #moonChat.mcScene #mcLog{
  padding:0;max-height:min(185px,24vh);overflow:auto;scrollbar-width:thin
 }

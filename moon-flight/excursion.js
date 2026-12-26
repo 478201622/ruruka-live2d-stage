@@ -329,8 +329,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    }else if(name==='guide'){
      page('help',heading('自由飞行')+'<div class="visitText">'+
        '<p><b>W A S D</b> 移动，按住 <b>Shift</b> 加速。空格或 E 上升，Q 或 Ctrl 下降。拖动转向，滚轮调整距离。手机用左侧摇杆，拖到外圈加速。</p>'+
-       '<p>点下方六张飞行卡或按 <b>1 – 6</b>，随时换牌或重复使用。按 <b>L</b> 翻看牌面和飞行轨迹。弦月可按 X 改方向，<b>Esc</b> 打断动作并悬停。</p>'+
-       '<p>按 <b>N → 屋顶</b> 选观景位，或自己飞到平顶和缓坡上方。<b>B</b> 落下，<b>E</b> 面向檐边坐下。移动或空格起身，再按 <b>B</b> 起飞。</p>'+
+       '<p>点下方六张飞行卡或按 <b>1 – 6</b>，随时换牌或重复使用。按 <b>L</b> 翻看牌面和飞行轨迹。弦月会环绕眼前的景物，也可点「弦月选景」再点建筑或演出。<b>X</b> 换向，<b>5</b> 停下侧坐或继续环飞，<b>Esc</b> 退出。</p>'+
+       '<p>飞到屋面上方，看到「屋顶漫步」或「瓦顶驻足」按 <b>B</b> 落下。宽处可小步走、面向檐边按 <b>E</b> 坐下。瓦顶限原地观景，<b>E</b> 取景。再按 <b>B</b> 起飞。按 <b>N → 屋顶</b> 可直接选观景位。</p>'+
        '<p><b>J</b> 打开造型，<b>Y</b> 换装，<b>T</b> 收起或取出手持。<b>P</b> 摄影，<b>G</b> 打招呼，<b>I</b> 物品栏。</p>'+
        '<p>日常装起飞会展开纸飞机。黑杖施放星雨，白杖施放星耀。轻点 <b>K</b> 快放，按住 <b>K</b> 或鼠标右键瞄准，松开施放，<b>Esc</b> 取消。也能把技能图标拖向目标。</p>'+
        '<p>按 <b>P</b> 摄影。<b>D</b> 切换静帧和环境动态，<b>O</b> 环绕，空格拍照，<b>R</b> 录制取景画面。<b>Shift + R</b> 直接录制游玩过程，再按一次停止。在摄影中按 <b>L</b> 打开相册。</p>'+
@@ -349,5 +349,17 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      chat.onFrame((walking?walk.frame:frame)?.hero)
    }
  }
- return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,chat,market:walk.market,range:walk.range,get motion(){return walk.motion},get direct(){return direct},get active(){return active()}}
+ return {enter,photo,tick,panel,tools,remarks,adventures,capture,trail,chat,market:walk.market,range:walk.range,
+   get motion(){return walk.motion},get direct(){return direct},get active(){return active()},
+   get spot(){return walking?walk.motion.roof?.name||walk.name:pilot.lookout?.name||sky.locationTitle(pilot.p)},
+   pauseControls(){clear();sky.water.release();chat.releaseFocus()},
+   applyClimate(value){
+     walk.market.fromTitle(value)
+   },
+   depart(){
+     walk.hideTray()
+     walk.tea.dismiss()
+     back()
+   }
+ }
 }

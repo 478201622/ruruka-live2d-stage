@@ -11,7 +11,7 @@ import {drawStall} from './stalls.js'
 import {drawKeepsake,nightSky} from './keepsakes.js'
 import {drawPavement} from './pavement.js'
 import {drawStreetShell} from './sky-shots.js'
-import {drawStreetToken} from './street-tokens.js'
+import {drawStreetToken,ribbonAt,drawRibbon} from './street-tokens.js'
 import {drawAudienceCues} from './scenery.js'
 import {star,milk,gold,inView} from './stagecraft.js'
 
@@ -40,6 +40,9 @@ export function drawPromenade(g,frame,t){
     const radius=s.stall||s.actor||s.floor?2.9:1.91
     if(distance>(v.mirror?18:s.kind==='skywheel'&&walking?67:frame.light?25:33))continue
     const c=walking&&!frame.calm?street.rehearsal(s):street.read(s)
+    // The mirror pool remembers the last release, without consuming the
+    // player's separate reunion at the river or copying a fish into the save.
+    if(s.id==='fish3')c.returning=frame.pond?.pond?.river.at(-1)?.species
     // The hand and the stall can be in different parts of the frustum.
     if(c.partner||frame.walk?.streetPortrait){
       const i=frame.travellers?.find(i=>i.street.spot===s.id)
@@ -65,6 +68,10 @@ export function drawPromenade(g,frame,t){
     else if(s.actor)drawBusker(g,s,c)
     else if(['music','stars','fanlight','snow'].includes(s.kind))drawCurio(g,s,c)
     else drawKeepsake(g,s,c)
+    if(distance<16&&frame.streetMarks?.has(s.id)){
+      const mark=ribbonAt(s,frame.streetMarks.get(s.id),c.returning)
+      if(mark)drawRibbon(g,s,mark,c.calm?0:t)
+    }
     if(s.kind==='starfall'&&c.active&&!v.mirror)nightSky(g,s,c)
     if(walking&&!s.floor&&(!c.active||c.ambient)&&!v.mirror&&!watch&&!frame.clean&&!frame.photo){
       const range=flat(frame.walk.p,s.p)

@@ -143,6 +143,10 @@ export function cityTools(env,walk,blocked){
  }
  function confirm(s){
    if(!s)return false
+   if(env.inAir()&&pilot.motion.id==='hover_sit'){
+     const gesture=s.visitor?'wave':s.id==='whale'||s.id==='boats'?'point':'clap'
+     pilot.motion.gesture(gesture)
+   }
    if(town.street.spots.includes(s))walk.tea.street.respond(s)
    if(s.kind==='procession'&&s.group==='float')walk.vignettes.action('rally',s)
    if(['drum','screen','hanabi'].includes(s.id))town.sightPulse?.({key:'stage_firework_fox',p:who()})
@@ -159,7 +163,7 @@ export function cityTools(env,walk,blocked){
  function tap(x,y){
    return allowed()&&confirm(town.tap(x,y))
  }
- function programme(tab='shows'){
+ function programme(tab='shows',people='all'){
    if(!town.active)return
    const {street}=town
    const sections={shows:['舞台',shows],teams:['巡游',street.parades.teams],spots:['街边',street.spots],people:['街巷旅人',corners],roofs:['屋顶',rooftops]}
@@ -187,9 +191,9 @@ export function cityTools(env,walk,blocked){
    root.hidden=false
    if(tab==='people'){
      walk.tea.dismiss()
-     const help='按 V 或点道具参与演出，靠近旅人按 E 交谈。'+(env.inAir()?'选「去见她」会落地。':'交谈时按 P 合影。')
+     const help='按距离排列。E 交谈、V 共演，完成两项就能在现场系下结带。'+(env.inAir()?'去见面会落地。':'交谈时按 P 合影。')
      return env.page('programme',heading('月下巡演','close','N 收起')+
-       '<nav class="cityTabs">'+tabs+'</nav><p class="cityIntro">'+help+'</p>'+streetBook(sky.world.data,street.spots))
+       '<nav class="cityTabs">'+tabs+'</nav><p class="cityIntro">'+help+'</p>'+streetBook(sky.world.data,street.spots,people,p))
    }
    env.page('programme',heading('月下巡演','close','N 收起')+
      '<div class="pondProgramme"><p class="cityIntro">靠近按 <b>V</b> 或点演员回应。选中节目，直接'+(env.inAir()?'飞到附近悬停':'到附近落脚')+'。</p>'+trailButton(walk.tea.world.data.pond)+rangeLink(walk.tea.world.data.purse)+'</div>'+mapLinks(walk.tea.world.data.purse)+
@@ -210,8 +214,8 @@ export function cityTools(env,walk,blocked){
      pilot.place(p,yaw);pilot.pitch=pitch
      pilot.range=5.23;pilot.watchFrom=p
    }else{
-     walk.trip.place(p,yaw);walk.trip.pitch=pitch
-     walk.trip.range=4.67;walk.trip.watchFrom=p
+     walk.trip.place(p,corner?angle(p,corner.at):yaw,null,yaw);walk.trip.pitch=pitch
+     walk.trip.range=corner?.range??4.67;walk.trip.watchFrom=p
    }
    town.prefer(s)
    if(!air)walk.show()
@@ -250,6 +254,7 @@ export function cityTools(env,walk,blocked){
    if(cmd==='extras'){root.hidden=false;walk.tea.run('bag/gear')}
    if(cmd==='join')answer()
    if(cmd==='programme'||cmd==='tab')programme(arg)
+   if(cmd==='people')programme('people',arg)
    if(cmd==='visit')visit(arg,id)
    if(cmd==='watch'&&streetFriend(arg))visit('spots',streetFriend(arg).spot,streetFriend(arg))
    if(cmd==='meet')walk.tea.run('streetMeet/'+arg)

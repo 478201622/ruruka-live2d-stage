@@ -1,6 +1,7 @@
 // The map, effects, pilot and path share the Moon Bay framebuffer and depth buffer.
 import {beginTransfer,warm} from './js/stream.js'
 import {Harbor} from './js/scene.js'
+import {filmPace} from './recorder.js'
 import {priority,firstSheets,selectPages,reclaim} from './js/paging.js'
 import {festival} from './festival.js'
 import {sprayer,aimPoint,targets} from './sprayer.js'
@@ -17,6 +18,7 @@ import {rodClock,castPose,castLens,beamLimit} from './arcana.js'
 import {castLights} from './arcana-fx.js'
 import {paperRide,ridePose} from './paper-ride.js'
 import {paperPlane} from './paper-plane.js'
+import {moonSeat} from './motion/moon-seat.js'
 import {carryFish,fishBag} from './fish-bag.js'
 import {carryObject,selection,snackClock} from './trinkets/poses.js'
 import {accessoryDraw} from './trinkets/draw.js'
@@ -129,7 +131,7 @@ export async function loadSky(canvas,progress,sound){
  const {forms}=await import('./fair/forms.js')
  const closet=wardrobe(g,data,forms,a.small)
  const water=town&&sprayer(g,city,sound,town)
- let ride=null,drawPlane=null,cast=null,delta=0,bag=null,drawBag=null
+ let ride=null,drawPlane=null,drawMoon=null,cast=null,delta=0,bag=null,drawBag=null
  const trinkets=attachments(),chew=snackClock()
  let prizes=selection(),drawPrize=null,fan=null,held=null
  function setPrizes(raw){
@@ -152,7 +154,7 @@ export async function loadSky(canvas,progress,sound){
  }
  a.exposure=-.24;a.bloom=.9
  let view=null,frame=null,quality='fine',lastLoad=-10,busy=false,filled=false
- let clip=null
+ let clip=null,pace=null,fastClip=false
  const maxDim=Math.min(g.getParameter(g.MAX_RENDERBUFFER_SIZE),g.getParameter(g.MAX_TEXTURE_SIZE))
  const viewport=g.getParameter(g.MAX_VIEWPORT_DIMS)
  function checkSize(w,h,allocated=false){
@@ -161,8 +163,13 @@ export async function loadSky(canvas,progress,sound){
      throw Error('设备无法输出这档尺寸，请在「画质」里降低分辨率。')
    }
  }
- function videoSize(size){
+ function videoFrame(now){return !pace||pace.begin(now)}
+ function videoSize(size,fps){
    if(size)checkSize(...size)
+   pace?.clear()
+   pace=size&&fps?filmPace(g,fps):null
+   fastClip=!!size&&fps>30
+   a.filming=!!size
    clip=size
    resize()
    if(size)checkSize(...size,true)
@@ -174,8 +181,9 @@ export async function loadSky(canvas,progress,sound){
    const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
    const ratio=Math.min(devicePixelRatio||1,Math.sqrt((low?995328:a.small?1382400:3328000)/(w*h)),low?.8:1.45)
    a.displayAspect=clip?clip[0]/clip[1]:w/h
-   a.quality=low?.66:.92
-   a.size(clip?.[0]??Math.round(w*ratio),clip?.[1]??Math.round(h*ratio),low?.38:.55)
+   // Use temporal antialiasing instead of 4x multisampling during capture.
+   a.quality=fastClip?.595:low?.66:clip?.735:.92
+   a.size(clip?.[0]??Math.round(w*ratio),clip?.[1]??Math.round(h*ratio),clip?.235:low?.38:.55)
  }
  resize(a.small?'light':'fine')
  addEventListener('resize',()=>resize())
@@ -268,7 +276,9 @@ export async function loadSky(canvas,progress,sound){
      }
      const yaw=water?.rig?.yaw??cast?.yaw??h.yaw
      const model=ride?ride.model(yaw):bodyMatrix(h.p,yaw,h.size||1.07)
-     if(ride)(drawPlane??=paperPlane(g))(s,ride,seatedPlane(model,held&&frame.stance))
+     const sitting=held&&frame.stance?.weights.hover_sit||0
+     if(ride)(drawPlane??=paperPlane(g))(s,ride,seatedPlane(model,held&&frame.stance),sitting)
+     else if(sitting)(drawMoon??=moonSeat(g))(s,model,sitting,closet.id==='shadow')
      if(cast){
        const base=options.recital?.joints?options.recital:airborne({...options,carry:grip==='carry'})
        options.recital=spell=castPose(base,cast,model)
@@ -392,7 +402,7 @@ export async function loadSky(canvas,progress,sound){
  let shotCam=null
  return {city,world,tea,town,wall,seating,skyDraw,water,rod,spellTarget,setPrizes,biteSnack,setTrail,setWeather(id){weather.select(id);gaze.select(id)},
    setSeason:season.select,get snacking(){return !!chew.bite},
-   advance(dt){delta=dt},wardrobe:closet,decor,resize,still,videoSize,walker:()=>new Pilot(town?.paths||city),locationTitle,
+   advance(dt){delta=dt},wardrobe:closet,decor,resize,still,videoSize,videoFrame,walker:()=>new Pilot(town?.paths||city),locationTitle,
    distanceAt:(x,y)=>a.distanceAt(x,y),
    get shotCam(){return shotCam},get view(){return view},get quality(){return quality},
    get loaded(){return filled||a.small},get count(){return a.pages.size},
@@ -400,6 +410,7 @@ export async function loadSky(canvas,progress,sound){
      expose(f,t)
      shotCam=castLens(city,f,cast,rod.active)
      a.draw(shotCam,t)
+     pace?.end()
      stream(shotCam,performance.now()*.001)
    }
  }

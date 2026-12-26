@@ -36,6 +36,7 @@ export function roofWalk(w,dt,forward,side,pace){
 }
 
 export function roofHint(w){
+ if(w.roof.standOnly)return '瓦顶驻足 · 取景'
  if(w.motion.pendingSeat)return '取消入座'
  if(w.motion.holding)return '起身 · B 离顶'
  const heading=w.roof.yaw

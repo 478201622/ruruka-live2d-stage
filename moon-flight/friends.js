@@ -151,12 +151,14 @@ export class Friends{
    const i=nearby(w,guest,7)&&!w.nearby()?this.nearest||guest:decor.residents.find(a=>decor.ready(a)&&nearby(w,a,7))||tea.street.nearest(6.1)
    if(!i)return hide()
    const p=pos(i)
-   p[2]+=i.size+(i.body3D==='pixie'?.32:.07)
+   // The highest floating reaction lifts the entire mesh by 22% of
+   // its height. Use a steady anchor so the text does not bob on each beat.
+   p[2]+=i.size*(i.body3D&&i.floating?1.22:1)+.07
    const q=project(env.sky.view,p)
    if(!q||q.d<.5||q.x<22||q.x>innerWidth-22||q.y<92||q.y>innerHeight-90)return hide()
    const x=clamp(q.x,69,innerWidth-69)
-   const y=tea.out.labelY(x,q.y)
-   if(y===null)return hide()
+   const y=tea.out.labelY(x,q.y,i.street&&el('moonToast'))
+   if(y===null||i.street&&y>q.y+8)return hide()
    const key=i.street?'streetCall/'+i.street.key:i.companion?'companion/chat':i.body3D?'stay/call':'call/'+i.site
    const tag=i.street?'旅人':i.companion?'同行':i.body3D?'赴约':tea.homeward.active&&tea.homeward.destination===i.site?'归灯':'交谈'
    if(label.dataset.fu!==key||label.dataset.tag!==tag||label.textContent!==i.name+'  ·  '+tag){

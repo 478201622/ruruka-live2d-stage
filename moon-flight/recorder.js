@@ -18,6 +18,28 @@ export function frameClock(fps){
    return true
  }
 }
+// Pace draws before submitting GPU work. Two or three outstanding draws
+// let encoding overlap with rendering without a growing queue of stale frames.
+export function filmPace(gl,fps){
+ const ready=frameClock(fps),pending=[],depth=fps>30?3:2
+ const sync=gl.fenceSync&&gl.clientWaitSync&&gl.deleteSync
+ function release(){gl.deleteSync(pending.shift())}
+ return {
+   begin(now){
+     while(pending.length){
+       if(gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED)break
+       release()
+     }
+     return pending.length<depth&&ready(now)
+   },
+   end(){
+     if(!sync)return
+     const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+     if(fence)pending.push(fence)
+   },
+   clear(){while(pending.length)release()}
+ }
+}
 function encoder(stream,size,fps){
  const [width,height]=size
  const blocks=Math.ceil(width/16)*Math.ceil(height/16)
@@ -71,7 +93,7 @@ export function startClip({canvas,sky,sound},format,done,prefs){
    done({file,poster,video,seconds,fps,w:size[0],h:size[1]})
  }
  try{
-   sky.videoSize(size)
+   sky.videoSize(size,fps)
    if(typeof globalThis.CanvasCaptureMediaStreamTrack?.prototype?.requestFrame==='function'){
      try{
        stream=canvas.captureStream(0)
@@ -95,7 +117,7 @@ export function startClip({canvas,sky,sound},format,done,prefs){
  }catch(err){release();throw err}
  return {finish,get seconds(){return (performance.now()-start)/1000},sample(){
    if(stop!==undefined)return
-   if(track&&ready(performance.now()))track.requestFrame()
+   if(track&&(sky.videoFrame||ready(performance.now())))track.requestFrame()
    // A thumbnail has to be copied before WebGL discards the drawing buffer.
    if(poster)return
    poster=document.createElement('canvas')

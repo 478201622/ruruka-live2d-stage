@@ -6,7 +6,7 @@ const tones={
  bell:[988,1480,1976],ready:[880,1174,1760],finish:[587,740,880,1174,1480,1760,2349],spent:[440,370,294],stop:[294,220]
 }
 export function chimes(enabled,speech=true){
- let clip='',mouth=null,startAt=0,chatEnd=null
+ let paused=false,clip='',mouth=null,startAt=0,chatEnd=null
  let ctx=null,master=null,started=false,wind=null,musicGain=null,voice=null,ticket=0,level=0
  const samples=new Map(),heard=new Set()
  function caption(key){
@@ -51,7 +51,7 @@ export function chimes(enabled,speech=true){
  // Dialogue joins the same mix as the authored lines. Samples are decoded
  // by the chat controller, never exposed to the persistent voice library.
  function dialogue(buffer,done){
-   if(!enabled||!ctx||ctx.state!=='running'||document.hidden)return false
+   if(paused||!enabled||!ctx||ctx.state!=='running'||document.hidden)return false
    silence()
    const id=ticket,src=ctx.createBufferSource()
    src.buffer=buffer;src.connect(master)
@@ -62,7 +62,7 @@ export function chimes(enabled,speech=true){
    return true
  }
  async function speak(key,priority=1,once=false,force=false){
-   if(!lines[key]||document.hidden||!enabled||!ctx||(!speech&&!force)||(once&&heard.has(key))||level>priority)return
+   if(paused||!lines[key]||document.hidden||!enabled||!ctx||(!speech&&!force)||(once&&heard.has(key))||level>priority)return
    silence()
    const id=ticket
    level=priority;clip=key
@@ -87,7 +87,7 @@ export function chimes(enabled,speech=true){
  const music=new Audio()
  music.preload='none';music.loop=true;music.src='audio/river.m4a'
  function unlock(){
-   if(!enabled||document.hidden)return
+   if(paused||!enabled||document.hidden)return
    if(!ctx){
      const Context=window.AudioContext||window.webkitAudioContext
      if(!Context)return
@@ -108,7 +108,7 @@ export function chimes(enabled,speech=true){
    if(!started){started=true;music.play().catch(()=>{started=false})}
  }
  function play(key,n=0){
-   if(!enabled||!ctx||document.hidden)return
+   if(paused||!enabled||!ctx||document.hidden)return
    const arr=tones[key]
    if(!arr)return
    const duration=['finish','bell','spent','ready'].includes(key)?.93:.42
@@ -131,7 +131,7 @@ export function chimes(enabled,speech=true){
  function melody(notes,step){
    currentTune?.cancel()
    unlock()
-   if(!enabled||!ctx||document.hidden)return null
+   if(paused||!enabled||!ctx||document.hidden)return null
    const start=ctx.currentTime+.028,bus=ctx.createGain()
    const sources=[]
    bus.connect(master)
@@ -174,6 +174,12 @@ export function chimes(enabled,speech=true){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else if(ctx)unlock()})
  addEventListener('pagehide',quiet)
  return {unlock,play,speak,silence,dialogue,melody,onQuiet(fn){quietHooks.add(fn);return ()=>quietHooks.delete(fn)},
+   get paused(){return paused},
+   pauseGame(value){
+     paused=value
+     if(value)quiet()
+     else if(ctx)unlock()
+   },
    recordBus(){
      if(!enabled||!master||!ctx?.createMediaStreamDestination)return null
      const output=ctx.createMediaStreamDestination()

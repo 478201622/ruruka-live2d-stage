@@ -39,6 +39,7 @@ const costumes={white:'白色礼装',shadow:'黑色礼装',daily:'日常装'}
 let skin=Object.hasOwn(forms,look())?look():'white'
 let savedLook=true
 const from=new URLSearchParams(location.search).get('from')
+const game=window.frameElement?.id==='fairOverlay'?window.frameElement:null
 const photos=album()
 
 const intro=$('notice').textContent
@@ -51,6 +52,7 @@ for(const el of selectors){
  mountClimate(el,patch=>{
    const chosen=readFairSky()||{mode:'auto',season:null}
    persisted=saveFairSky({...chosen,...patch})
+   if(game)game.dataset.climate=JSON.stringify(readFairSky())
    dialog.dataset.changed=patch.mode?'weather':'season'
    tonight()
  })
@@ -84,6 +86,11 @@ function tonight(){
  return {n,sky,season,sign,picks}
 }
 function hint(){
+ if(game){
+   const via=from==='flight'?'自由飞行':'八景漫步'
+   $('notice').textContent=game.dataset.place+'　·　'+via+'　·　Esc 返回'
+   return
+ }
  const flying=plane.matches(':hover')||plane.matches(':focus-visible')&&!$('start').matches(':hover')
  const walking=$('start').matches(':hover,:focus-visible')
  $('notice').textContent=flying?'用六张飞行牌穿越鸟居，随时落地漫步。':walking?'和旅伴一起放灯，收集八景的 16 件信物。':$('pondGo').matches(':hover,:focus-visible')?intro:suggested
@@ -203,6 +210,7 @@ function dressing(){
    b.onclick=()=>{
      savedLook=wear(id)
      skin=id
+     if(game)game.dataset.outfit=id
      const url=new URL(location.href)
      url.searchParams.set('form',skin)
      history.replaceState(null,'',url)
@@ -282,8 +290,27 @@ for(const el of document.querySelectorAll('dialog')){
  }
 }
 
+function continueGame(mode){
+ game.dispatchEvent(new CustomEvent('moon:continue',{detail:mode}))
+}
+if(game){
+ // Keep ordinary title links for separate destinations out of this frame.
+ const base=create('base',{target:'_top'})
+ document.head.append(base)
+ const here=from==='flight'?plane:$('start')
+ here.replaceChildren(here.firstElementChild,'继续游玩',here.lastElementChild)
+ here.setAttribute('aria-label','继续游玩，返回'+game.dataset.place)
+ $('depart').prepend(here)
+ for(const door of $('depart').querySelectorAll('a')){
+   door.onclick=e=>{
+     if(e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
+     e.preventDefault()
+     continueGame(door.dataset.id===from?'':door.dataset.id)
+   }
+ }
+}
 const doors=[...document.querySelectorAll('#depart a,#activities>*'),$('pondGo')]
-const landing=from==='streets'?$('games'):from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
+const landing=game?doors[0]:from==='streets'?$('games'):from==='revel'?$('shows'):from==='night'?doors[4]:from==='flight'?doors[1]:
  games.some(([id])=>id===from)?$('games'):$('start')
 // Arrow keys move real focus. Enter follows the focused link natively,
 // including the return path from a dismissed dialog.
@@ -296,6 +323,11 @@ window.addEventListener('keydown',e=>{
      e.preventDefault()
      if(!e.repeat)library.browse()
    }
+   return
+ }
+ if(game&&!panel&&e.key==='Escape'){
+   e.preventDefault()
+   if(!e.repeat)continueGame('')
    return
  }
  if(!panel&&e.key.toLowerCase()==='l'){
@@ -337,4 +369,5 @@ refresh()
 scene.greet(from?'back':'arrival')
 if(from)landing.focus({preventScroll:true})
 document.body.dataset.ready='1'
+game?.dispatchEvent(new Event('moon:ready'))
 loadPictures()

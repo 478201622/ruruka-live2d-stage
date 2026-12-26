@@ -56,6 +56,9 @@
 }
 :is(#airHud,#hud) .ticket small{top:83%;color:#e6ce9f;font:600 14.8cqi/1.1 "Microsoft YaHei UI",sans-serif;letter-spacing:.1em;padding-left:.1em}
 #hud #cards .ticket small{font-size:12.2cqi;letter-spacing:0;padding:0}
+#stage:has(#airHud.selectView) #world{cursor:crosshair}
+#airHud .airPrompt [data-air=focus]{color:var(--moonMetal)}
+#airHud .airPrompt [data-air=focus][aria-pressed=true]{background:#634565;border-color:#ffe7ac}
 :is(#airHud,#hud) .ticket .key{
  top:3%;left:5.5%;height:21.2cqi;width:21.2cqi;line-height:20cqi;font-size:15.6cqi;
  font-weight:800;color:#211835;text-shadow:none;border:1px solid #fae7c0;

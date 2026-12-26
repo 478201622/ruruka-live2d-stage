@@ -814,6 +814,176 @@ void main(){
  image=vec4(finiteRGB(haze(col,pos,d)),1.);
  geom=vec4(octEncode(N),rough,opt.y*clamp(.16+metal*.66+(1.-rough)*.29,0.,1.));
 }
+// -- filmFrag
+uniform vec3 ferryXYZ,ferryRot;
+uniform int kind;
+centroid in vec3 pos,bake;
+centroid in vec4 curvature;
+flat in int flags;
+flat in vec3 dayPoint;
+uniform sampler2D solar,reel,engrave;
+vec3 impression(float cell,vec2 plate,float level){
+ // 256^2 three-ink plates, inset one texel at full resolution.
+ float mip=clamp(log2(max(1.,level)),.0,5.7);
+ float inset=(.84+.68*exp2(mip))*(1./256.);
+ vec2 sampleAt=vec2(mod(cell,8.),floor(cell*.125))+clamp(plate,inset,1.-inset);
+ return textureLod(engrave,sampleAt*.125,mip).rgb;
+}
+vec3 dyed(float key){
+ vec3 a=vec3(1.,.067,.132),b=vec3(.045,.491,.608),c=vec3(.992,.306,.059);
+ return key<.22?a:key<.39?b:key<.53?c:key<.69?vec3(.342,.148,.991):key<.816?vec3(.067,.729,.348):vec3(.993,.121,.472);
+}
+float coil(float z,float density,float size,float dd){
+ float t=abs(fract(z*density+.5)-.5);
+ float k=clamp(dd*density*1.42,.005,.58);
+ return mix(1.-smoothstep(size-k*.5,size+k*.5,t),size*2.,smoothstep(.36,.57,k));
+}
+uniform sampler2D palette,irr,sourceLights,joinery;
+uniform vec3 festivalLight;
+uniform sampler2DArray materials;
+uniform usampler3D clusters;
+layout(location=0)out vec4 image;
+layout(location=1)out vec4 geom;
+vec2 stone(vec2 p){
+ vec2 a=floor(p),r=fract(p);
+ float d=10.,d2=10.,tint=.5;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+  vec2 o=vec2(i,j);float spin=hash21(o+a);
+  vec2 b=o+.14+.72*vec2(spin,hash21(o+a+vec2(3.916,17.13)))-r;
+  float l=dot(b,b);
+  if(l<d){d2=d;d=l;tint=spin;}else d2=min(d2,l);
+ }
+ return vec2(sqrt(d2)-sqrt(d),tint);
+}
+// The radiance field is only sampled by the BRDF. Every visible surface
+// is still rasterised from the moving eye. The fourth coordinate is spacing.
+uniform usampler3D localGrid;
+uniform sampler2D anchors;
+uniform sampler2DArray glints,distances;
+uniform float glossyLight;
+void main(){
+ if(mirror!=0&&pos.z<-.014)discard;
+ int id=flags&1023;
+ vec4 base=texelFetch(palette,ivec2(0,id),0);
+ vec4 glow=texelFetch(palette,ivec2(1,id),0);
+ vec4 opt=texelFetch(palette,ivec2(2,id),0);
+ vec3 V=eye-pos;float d=max(.001,length(V));V/=d;
+ vec3 dp=dFdx(pos),dq=dFdy(pos);
+ // The film's large triangular blossom silhouettes intercept the baked
+ // light. At arm's reach the actual animated flowers take their place.
+ if(id>=281&&id<=284&&d<34.){
+   float threshold=fract(52.9827*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+   if(smoothstep(11.75,32.,d)<=threshold)discard;
+ }
+ vec3 N=normalize(cross(dp,dq));
+ if(dot(N,V)<0.)N=-N;
+ vec3 fw=abs(N);
+ vec2 uv=fw.z>max(fw.x,fw.y)?pos.xy:fw.x>fw.y?pos.yz:pos.xz;
+ vec2 texAt=bake.xy/vec2(textureSize(irr,0));
+ vec4 lights=(flags&8192)!=0?textureLod(irr,texAt,0.):vec4(bake,1.);
+ vec3 gi=lights.rgb;
+ gi=8.*pow(gi+((flags&8192)!=0?.00196:.00588),vec3(3.125));
+ if((flags&2048)!=0)gi*=.81+.43*dot(N,vec3(.22,-.34,.74));
+ vec3 daylight=vec3(0.);
+ if(day()>.0){
+   daylight=(flags&8192)!=0?vec3(lights.a,textureLod(solar,texAt,0.).rg)*vec3(255./63.,255./47.,255./47.):dayPoint;
+   daylight*=daylight;
+   if((flags&2048)!=0){
+    float closeup=smoothstep(145.,225.,d);
+    daylight.x=max(daylight.x,(.172+.328*closeup)*(.74+.53*N.z));
+    daylight.y=max(daylight.y,sat(dot(N,SUNSET))*.176);
+    daylight.z=max(daylight.z,sat(dot(N,SUNRISE))*.234);
+   }
+   gi*=1.-.28*lightBlend.x-.535*lightBlend.y;
+   gi+=lightBlend.x*(vec3(.524,.344,.575)*daylight.r+vec3(1.74,.658,.205)*daylight.g);
+   gi+=lightBlend.y*(vec3(.756,1.02,1.685)*daylight.r+vec3(2.52,1.89,1.416)*daylight.b);
+ }
+ if(pos.y<7.&&dot(festivalLight,festivalLight)>.0001){
+   float south=1.-smoothstep(-73.,7.,pos.y);
+   float wash=sat(dot(N,vec3(0.,-.91,.41)));
+   gi+=festivalLight*south*(.073+.694*wash);
+ }
+ float rawR=base.a,metal=glow.a;
+ int kind=int(opt.x+.5);
+ vec3 pigment=base.rgb;
+ vec3 emission=glow.rgb;
+ float bump=.0,tone=1.,grain=.5;
+ if(kind!=0&&d<47.&&mirror==0){
+  vec2 st=uv*(kind==1?vec2(.268,.423):kind==2?vec2(.39,.475):vec2(.422));
+  float swatch=texture(materials,vec3(st,float(clamp(kind-1,0,4)))).g-.5;
+  tone=1.+swatch*(kind<=3?1.42:.55)*(1.-smoothstep(21.,47.,d));
+  if(kind==7&&id!=663)pigment=mix(vec3(.014,.094,.078),vec3(.363,.636,.511),swatch+.5);
+ }
+ float pixel=d*(2.*invLens.y)/res.y;
+ if((id==33||(id>=38&&id<=42))&&N.z>.88)rawR=max(rawR,.392);
+ float rough=clamp(rawR,.075,.95);
+ vec3 albedo=pigment*max(.13,tone);
+ if(id==6||id==32||id==7||id>=12&&id<=16){
+  vec2 localUV;
+  float ss=sign(pos.x);
+  int layer=8;
+  if(id==6){
+    localUV=.5-vec2(ss*(mod(pos.y+2.89+.545,1.09)-.545)/.77,(mod(pos.z-1.111-.65+.505,1.01)-.505)/.736);
+    layer=5;
+  }else if(id==32){
+    localUV=.5-vec2(ss*(mod(pos.y+2.34+1.09,2.18)-1.09)/1.887,(pos.z-1.111-8.606)/3.12);
+    layer=7;
+  }else if(id==7){
+    float stepNum=round((pos.y-.156)/.36);
+    localUV=vec2(atan(pos.y-stepNum*.36-.156,pos.x-ss*2.93)*(3./PI),1.-(pos.z-1.111-(stepNum+1.)*.18-.018)/.209);
+    layer=6;
+  }else localUV=pos.xy*.82;
+  vec3 ink=pow(texture(materials,vec3(localUV,float(layer))).rgb,vec3(2.2));
+  albedo*=ink;emission*=ink;
+  if(id>=12&&id<=16){albedo*=.74;emission*=.78;}
+ }
+ vec3 col=emission*max(.16,tone)*(1.-.104*lightBlend.x-.29*lightBlend.y);
+ if(opt.y>.5){
+  col+=albedo*gi*(1.-metal*.68);
+  float fres=1.-sat(dot(N,V));
+  col+=vec3(.042,.046,.065)*(.12+gi)*(1.-rough)*(.65+fres*fres);
+ }else{
+  col*=.99+.016*sin(time*1.86+pos.x*.9+pos.y*1.7)+.010*sin(time*4.11+pos.z*2.);
+ }
+ if(pos.x>8.48&&pos.x<15.94&&pos.y>155.32&&pos.y<164.23&&pos.z<9.8&&pos.z>5.71){
+   vec3 away=pos-vec3(15.518254,159.852813,7.663);
+   vec2 frameCoord=vec2(.5+dot(away.xy,vec2(.01551415,-.99987965))/4.834,.5-away.z/2.719);
+   if(id==644){
+    vec3 display=textureLod(reel,clamp(frameCoord,vec2(.002),vec2(.998)),max(0.,log2(max(.5,d*invLens.y*507./res.y)))).rgb;
+    col=pow(display,vec3(2.33))*2.59+vec3(.009,.008,.016);
+   }else if(opt.y>.5){
+    vec3 spill=pow(textureLod(reel,clamp(frameCoord*.47+.265,.08,.92),8.).rgb,vec3(2.1));
+    float receive=sat(dot(normalize(-away),N));
+    col+=spill*(.088+albedo)*(.4+1.72*receive)/(1.+.12*dot(away,away));
+   }
+ }
+ if(id>=533&&id<=542&&fw.z<.55){
+   vec2 win=uv*vec2(.58,.49);vec2 coordinate=fract(win);
+   vec2 ind=floor(win);
+   float a=hash21(ind+floor(pos.yy+pos.xx)*.001);
+   float mask=step(.16,coordinate.x)*step(coordinate.x,.82)*step(.29,coordinate.y)*step(coordinate.y,.65);
+   col+=mix(vec3(.077,.244,.48),vec3(.52,.295,.135),step(.87,a))*mask*step(.58,a)*.78;
+ }
+ if(id>=537&&id<=542)col*=1.87;
+ if(id>=281&&id<=284){
+   float roseSpot=noise(pos.xy*.512+pos.z*vec2(.359,.419));
+   col*=mix(vec3(.447,.482,.729),vec3(.936,.877,.978),smoothstep(.15,.917,roseSpot));
+ }
+ if(id==757||id==759||id==761){
+   float side=sat(dot(N,V));
+   float ribs=coil(pos.z,60.,.069,pixel);
+   float band=.824+.173*noise(pos.xy*51.+pos.z*38.1)+.074*noise(uv*8.);
+   col*=mix(vec3(.454,.246,.161),vec3(1.12,1.114,.991),sqrt(side))*(1.-.227*ribs)*band;
+ }
+ if(kind==11)col+=pigment*vec3(.057,.033,.058);
+ if(pos.z<3.){
+  vec2 q=pos.xy*1.25+pos.z*.2;
+  float rip=sin(q.x*3.+time*1.41)+sin(q.y*5.+time*.852)+sin((q.x+q.y)*5.2-time);
+  col+=vec3(.017,.058,.094)*gi*max(0.,1.-abs(rip)*1.6)*(1.-smoothstep(0.,2.2,pos.z));
+ }
+ image=vec4(finiteRGB(haze(col,pos,d)),1.);
+ geom=vec4(octEncode(N),rough,opt.y*clamp(.16+metal*.66+(1.-rough)*.29,0.,1.));
+}
 // -- oceanVert
 invariant gl_Position;
 out vec3 pos;

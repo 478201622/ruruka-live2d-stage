@@ -1,6 +1,6 @@
 // The walking controller is the map's own Pilot. Adapt its eye position
 // into a ground contact, then drive the skeleton from measured displacement.
-import {groundPose,groundPivot,strideLength,walkSpeed,runSpeed} from './gait.js'
+import {groundPose,groundPivot,strideLength,walkSpeed,runSpeed,tilePlant} from './gait.js'
 import {stairFit,stairPlan,stairApproach,onStage} from './stairs.js'
 import {Footwork,brakeRate} from './footwork.js'
 import {touchdown,landingTime} from './landing.js'
@@ -62,6 +62,10 @@ export function onGround(city,p,yaw,params={}){
  const [x,y,h]=p
  const ground=(right,ahead)=>{
    const [u,v]=coords(p,yaw,ahead,-right)
+   if(params.roof?.slope){
+     const [dx,dy]=params.roof.slope
+     return clamp(dx*(u-x)+dy*(v-y),-.123,.123)
+   }
    if(params.roof)return params.roof.site?clamp(params.roof.site.surface(u,v)-h,-.123,.123):0
    const floor=floorAt(city,u,v,h)
    // The centre planks of the sea bridge sit 14 mm above navigation.
@@ -69,6 +73,7 @@ export function onGround(city,p,yaw,params={}){
      return floor-h+.016*smooth((-58.3-v)/.55)*smooth((2.6-abs(u))/.5)
    return floor-h
  }
+ if(params.roof?.standOnly&&params.roof.slope)ground.plant=tilePlant(ground)
  return {p:[x,y,h+groundPivot+(params.landing?.air||0)],yaw,gait:params,grip:'free',size:1,flight:0,bank:0,
    recital:groundPose({...params,ground,fit:params.roof?null:stairFit(p,yaw)})}
 }
@@ -104,7 +109,7 @@ export class Stroll{
  land(){
    if(!this.action&&!this.destination&&this.feet.body.amount<.02)this.landing=0
  }
- findLedge(){return roofLedge(this.city,this.p,this.yaw)}
+ findLedge(){return this.roof?.standOnly?null:roofLedge(this.city,this.p,this.yaw)}
  // Cancel steering without discarding a moving Pilot's braking distance.
  stop(reset=false){
    const a=this.actor,[vx,vy]=a.vel
@@ -188,6 +193,7 @@ export class Stroll{
      this.landing+=dt
      if(this.landing>=landingTime)this.landing=null
    }
+   if(this.roof?.standOnly)forward=side=0
    const a=this.actor,here=this.p,manual=hypot(forward,side)>.08
    if(this.motion.active&&(this.sky.water?.active||this.sky.rod?.active))this.motion.reset()
    if(this.motion.tick(dt,manual))return ''

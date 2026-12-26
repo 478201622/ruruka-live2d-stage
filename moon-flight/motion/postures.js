@@ -37,6 +37,7 @@ export class PoseTrack{
  get holding(){return this.id!=='stand'||!!this.source||!!this.pendingSeat}
  get active(){return this.holding||!!(this.preview||this.face||this.emotion||this.action)}
  set(id){
+   if(this.roof?.standOnly&&id!=='stand')return false
    if(!own(stances,id)||id!=='stand'&&this.air!==(id==='hover_sit'))return false
    this.pendingSeat=null
    if(id===this.id)return true

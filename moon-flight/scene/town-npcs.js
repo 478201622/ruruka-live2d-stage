@@ -4,13 +4,37 @@ import {approachSpan} from '../invitation.js'
 // Anchors use the promenade's occupied grid. The guest and the visitor stand
 // beside an attraction, never at the centre of the prop or on its original seat.
 export const corners=[
- {key:'anna',name:'安娜',spot:'wagasa1',place:'和伞参道',title:'伞下的风车',at:[-3.35,10.7],seat:[-1.91,10.7],mode:'wander',stride:'natural'},
+ {key:'anna',name:'安娜',spot:'wagasa1',place:'和伞参道',title:'伞下的风车',at:[-3.35,10.7],seat:[-1.91,10.7],
+  watch:[-0.3,10.9],pan:42,pitch:13,range:3.85,mode:'wander',stride:'natural'},
  {key:'fawn',name:'小鹿小姐',spot:'crane3',place:'登云南廊',title:'纸鹤过桥',at:[87.4,52.45],seat:[88.6,53.17],
   // Look back along the deck, past the folded crane and away from the lantern post.
   watch:[88.85,63.65],pan:9,pitch:17,meetPan:-56,mode:'still',stride:'quiet'},
- {key:'pixie',name:'蓝精灵',spot:'snow2',place:'樱渡北阶',title:'肩头的樱雪',at:[-81.3,117.65],seat:[-81.3,116.21],mode:'greet',stride:'spring'},
- {key:'megan_fox',name:'狐狸少女',spot:'shadow1',place:'北廊西巷',title:'双狐影戏',at:[-54.02,212.4],seat:[-55.22,213.19],
-  watch:[-51.68,214.26],pan:12.85,pitch:10,mode:'wander',stride:'spring'}
+ {key:'pixie',name:'蓝精灵',spot:'snow2',place:'樱渡北阶',title:'肩头的樱雪',at:[-81.3,117.65],seat:[-81.3,116.21],
+  watch:[-79,116.41],pan:82,pitch:13,mode:'greet',stride:'spring'},
+ {key:'megan_fox',name:'狐狸少女',spot:'shadow1',place:'北廊西巷',title:'双狐影戏',at:[-54.02,212.4],seat:[-54.95,213.5],
+  watch:[-51.68,214.26],pan:12.85,pitch:10,mode:'wander',stride:'spring'},
+ {key:'moongirl',name:'观星书生',spot:'stars1',place:'星图书房',title:'月亮的书签',at:[8.64,144.13],seat:[8.65,145.57],
+  watch:[6.98,147.17],pan:18,pitch:7,mode:'still',stride:'quiet'},
+ {key:'lantern_cap',name:'灯堂巡夜长',spot:'lantern1',place:'月灯堂',title:'第一百盏灯',at:[-9.32,124.91],seat:[-7.97,125.4],
+  watch:[-8.68,122.21],pan:26,pitch:7,range:3.85,mode:'patrol',stride:'natural'},
+ {key:'lady_koi',name:'锦鲤池主',spot:'fish3',place:'镜水间',title:'逆流的红鳞',at:[43.8,8.45],seat:[42.84,7.37],
+  watch:[42.16,6.55],pan:22,pitch:7,mode:'greet',stride:'quiet'},
+ {key:'bao_samurai',name:'中门护卫',spot:'crane1',place:'月夜见中门',title:'纸鹤通行证',at:[-1.96,49.61],seat:[-0.88,50.57],
+  watch:[0.82,49.61],pan:54,pitch:7,range:3.85,mode:'patrol',stride:'natural'},
+ {key:'cool_ramen',name:'拉面叔',spot:'pinwheel2',place:'灯市北街',title:'一碗晚风',at:[-3.1,170.3],seat:[-3.01,171.74],
+  watch:[-0.91,173.58],pan:74,pitch:7,mode:'greet',stride:'spring'},
+ {key:'cool_udon',name:'风筝埠摊友',spot:'kite1',place:'风筝埠',title:'游上天的鱼',at:[-34.68,69.49],seat:[-35.93,70.21],
+  watch:[-36.12,68.89],pan:62,pitch:13,mode:'still',stride:'natural'},
+ {key:'cool_sushi',name:'锦灯市食客',spot:'candy2',place:'锦灯市',title:'糖纸里的海',at:[40.79,162.06],seat:[40.92,160.63],
+  watch:[39.81,160.64],pan:70,pitch:7,mode:'wander',stride:'natural'},
+ {key:'berry_princess',name:'茶屋糖客',spot:'candy1',place:'花见茶屋',title:'花糖双生',at:[-4.22,40.07],seat:[-3.61,38.76],
+  watch:[-1.22,39.67],pan:22,pitch:13,range:3.85,mode:'greet',stride:'spring'},
+ {key:'stitch_witch',name:'八千代巧匠',spot:'magic1',place:'八千代之间',title:'缝月的针',at:[-55.16,28.08],seat:[-54.08,29.04],
+  watch:[-52.8,31.44],pan:50,pitch:13,range:3.85,mode:'still',stride:'quiet'},
+ {key:'shroom_fairy',name:'庭院花灵',spot:'cat5',place:'月白庭',title:'竹影猫爪',at:[-29.34,159.28],seat:[-30.3,158.2],
+  watch:[-30.98,156.96],pan:30,pitch:13,mode:'wander',stride:'spring'},
+ {key:'cat_moth',name:'宵音阁听琴人',spot:'music1',place:'宵音阁',title:'风铃的尾音',at:[-10.04,157.95],seat:[-8.65,157.58],
+  watch:[-7.3,158.33],pan:42,pitch:13,range:3.85,mode:'patrol',stride:'quiet'}
 ]
 const byKey=new Map(corners.map(c=>[c.key,c]))
 export function streetFriend(key){return byKey.get(key)}
@@ -24,6 +48,12 @@ export function checkStreet(raw,purse){
  if(raw.duet!==undefined&&(raw.duet!==true||!raw.shows.includes('megan_fox')||!purse?.owned.includes(maskId)))
    throw Error('双狐影戏记录与物品栏不符，已保留当前世界')
  return {v:1,met:raw.met.slice(),shows:raw.shows.slice(),...(raw.duet?{duet:true}:{})}
+}
+
+export function streetMarks(memory){
+ const marks=new Map()
+ for(const c of corners)if(memory?.met.includes(c.key)&&memory.shows.includes(c.key))marks.set(c.spot,c)
+ return marks
 }
 
 export function streetMemory(world,{action,spot,key}){
@@ -110,7 +140,7 @@ export function streetDisplay(paths,world,load){
  function hit(point){
    for(const {mesh} of live.values()){
      if(!mesh)continue
-     const i=mesh.actor,h=point[2]-i.z,fly=i.body3D==='pixie'
+     const i=mesh.actor,h=point[2]-i.z,fly=!!i.floating
      if(h>(fly?.13:.045)&&h<i.size+(fly?.36:.12)&&flat(point,[i.x,i.y])<(fly?.6:.46))return i
    }
  }

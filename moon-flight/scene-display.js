@@ -6,7 +6,7 @@ import {attitude,gait} from './routines.js'
 import {walkPose} from './stride.js'
 import {residentsAt} from './residents.js'
 import {guestDisplay} from './guest-display.js'
-import {streetDisplay} from './scene/town-npcs.js'
+import {streetDisplay,streetMarks} from './scene/town-npcs.js'
 import {CompanionWalk} from './social/companion-walk.js'
 import {pairPortrait,bySeat} from './social/companion-photo.js'
 import {companionPose,companionArt} from './social/companion-pose.js'
@@ -87,8 +87,10 @@ export function scenery(g,world,city,paths=city){
  }
  const stay=guestDisplay(city,world,localRig)
  const street=streetDisplay(paths,world,localRig)
- let onStreet=false
+ let onStreet=false,marks,lastMemory
  function promenade(f,dt){
+   if(lastMemory!==world.data.street){lastMemory=world.data.street;marks=streetMarks(lastMemory)}
+   f.streetMarks=marks
    // Freeze the exact pose and roster for the viewfinder, stills and videos.
    if(f.photo){
      f.travellers=onStreet?street.frame(f):[]

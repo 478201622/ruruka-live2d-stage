@@ -43,6 +43,18 @@ function contact(pitch){
  return {height,forward}
 }
 const neutralSupport=contact(restPitch).height
+// The boot flex target rotates about its ankle. On a stationary tile the
+// neutral sole stays parallel to the slope, with the same normal distance
+// from the ankle. Also allow for the outer edge on a cross-slope.
+export function tilePlant(ground){
+ const grade=ground(0,.15)/.15,cross=Math.abs(ground(.15,0)/.15)
+ const turn=Math.atan(grade)
+ const rim=.021*cross
+ return (x,z,side,pitch)=>({
+   x,z,pitch:pitch-turn,
+   height:ground(x,z)+S*contact(pitch).height*Math.hypot(1,grade)+rim
+ })
+}
 // Arc length accumulated as the support moves around the sole.
 const rollAt=(pitch,h)=>(pitch-restPitch)*(neutralSupport+4*contact((pitch+restPitch)*.5).height+h)/6
 export function contactOffset(pitch){

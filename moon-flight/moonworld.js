@@ -237,6 +237,10 @@ export async function openWorld(){
  head.data={...head.data,purse:fairPurse(head.data.purse)}
  return {
    get data(){return head.data},get revision(){return head.revision},
+   refreshClimate(){
+     const purse=fairPurse(head.data.purse)
+     if(purse!==head.data.purse)head.data={...head.data,purse}
+   },
    get canUndo(){return !!head.prior},warning,
    async commit(event,expected=head.revision){
      if(busy||expected!==head.revision)return false

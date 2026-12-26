@@ -1,6 +1,6 @@
 // A frozen render state can be inspected independently of the race clock,
 // gesture timing, the walking path and the camera that the player came from.
-import {coords,clamp,wrap,dist,rad} from './sim.js'
+import {coords,clamp,wrap,dist,rad,angle} from './sim.js'
 import {onGround,lensAt,poseWeight} from './grounds.js'
 import {formats,outputSize,readSettings} from './capture.js'
 export {formats}
@@ -38,6 +38,13 @@ export class Finder{
    this.bodyYaw=0;this.eyes=false
    this.focusAt=0;this.stop=0;this.bloom=.9;this.route=false
    this.moment=walk?.event?.age??0
+ }
+ pair(){
+   const {cam,hero}=this.base
+   // Set the initial pose once. The body dial and camera orbit remain
+   // independent and closing the finder restores the original walk.
+   this.bodyYaw=wrap(angle(hero.p,cam.p)-hero.yaw)
+   this.facing=true;this.eyes=true;this.pose='wave'
  }
  orbit(dx,dy){
    this.spin=false
@@ -87,13 +94,14 @@ export class Finder{
    if(walk){
      if(walk.event)walk.event={...walk.event,age:this.moment}
      if(base.stance){
+       if(this.bodyYaw&&walk.roof?.standOnly)hero=onGround(sky.city,walk.p,yaw,walk.gait)
        if(pose!=='now'){
          const action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
          hero={...hero,gait:{...source.gait,action,loop:true}}
        }
      }else if(pose!=='now'&&!base.seat){
        const action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
-       hero=onGround(sky.city,walk.p,yaw,{time:.35,action,loop:true})
+       hero=onGround(sky.city,walk.p,yaw,{time:.35,action,loop:true,roof:walk.roof})
       }else if(this.bodyYaw&&!base.seat&&!base.climb){
         // Turn each planted foot onto the slope under its new position.
         // Keep the frozen walking phase, gesture, and blink intact.

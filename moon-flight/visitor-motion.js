@@ -8,7 +8,18 @@ export const visitors={
  anna:{name:guestNames.anna,size:1.64,tempo:1.04},
  fawn:{name:guestNames.fawn,size:1.79,tempo:.94},
  pixie:{name:guestNames.pixie,size:1.55,tempo:1.02},
- megan_fox:{name:'狐狸少女',size:1.62,tempo:1.03}
+ megan_fox:{name:'狐狸少女',size:1.62,tempo:1.03},
+ moongirl:{name:'观星书生',size:1.65,tempo:0.92},
+ lantern_cap:{name:'灯堂巡夜长',size:1.74,tempo:0.91},
+ lady_koi:{name:'锦鲤池主',size:1.79,tempo:0.89},
+ bao_samurai:{name:'中门护卫',size:1.61,tempo:0.98},
+ cool_ramen:{name:'拉面叔',size:1.53,tempo:1.05},
+ cool_udon:{name:'风筝埠摊友',size:1.62,tempo:0.96},
+ cool_sushi:{name:'锦灯市食客',size:1.5,tempo:1.04},
+ berry_princess:{name:'茶屋糖客',size:1.61,tempo:1.09},
+ stitch_witch:{name:'八千代巧匠',size:1.72,tempo:0.93},
+ shroom_fairy:{name:'庭院花灵',size:1.43,tempo:1.1},
+ cat_moth:{name:'宵音阁听琴人',size:1.6,tempo:0.95}
 }
 const {sin,cos,atan2,hypot,PI,sqrt}=Math
 const sum=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
@@ -81,7 +92,7 @@ const sides=['left','right']
 
 export function animate(rig,actor,spot,city,phase,seconds,route){
  const {bones,rest,matrices}=rig,{size,body3D:key}=actor,stride=strides[actor.stride]
- const floating=key==='pixie',n=Math.floor(phase),u=phase-n
+ const floating=key==='pixie'||key==='lady_koi'||key==='cat_moth',n=Math.floor(phase),u=phase-n
  const q=track(phase-.5,route),yaw=spot.yaw*rad+q.yaw
  const [x,y]=coords(spot.p,spot.yaw,q.y,q.x),z=city.height(x,y)
  const heading=turn(track(phase+.24,route).yaw-q.yaw)
@@ -94,34 +105,53 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  const greeting=meeting?actor.hello:0,gift=meeting?actor.gift:0,happy=meeting?actor.joy:0
  const motion=meeting?smooth(phase/.6)*smooth((3-phase)/.6):1
  const show=actor.street?actor.show||0:0
- const crane=key==='fawn'?show:0,catching=key==='anna'?show:0,snow=floating?show:0
+ const crane=key==='fawn'?show:0,catching=key==='anna'?show:0,snow=key==='pixie'?show:0
  const fox=key==='megan_fox',echo=actor.echo||''
  const mirror=fox&&echo==='wave'?show:0,point=fox&&echo==='point'?show:0
  const cheer=fox&&echo==='rally'?show:0,curtain=fox&&!echo?show:0
- const bow=key==='fawn'?.24*greeting+.34*gift:.075*gift
+ const watch=key==='moongirl'||key==='cool_udon'||key==='lantern_cap'
+ const offer=key==='cool_ramen'||key==='cool_sushi'||key==='berry_princess'
+ const cue=key==='bao_samurai'||key==='stitch_witch'||key==='shroom_fairy'
+ const floatShow=key==='lady_koi'||key==='cat_moth'
+ const guest=watch||offer||cue||floatShow
+ const bow=key==='fawn'?.24*greeting+.34*gift:guest?(offer?.26:.13)*greeting+.12*show:.075*gift
+ const greet=guest?greeting:0
+ const high=watch?show:0,serve=offer?show:0,guide=cue?show:0,dance=floatShow?show:0
+ const beat=key==='cat_moth'?.16*Math.sin(seconds*6)*show:0
  const cycle=phase*PI,lateral=-sin(cycle),strideWave=cos(cycle)*motion,breath=sin(seconds*2.65)
  const ground=floating?z:(feet[0].z+feet[1].z)/2
- Object.assign(actor,{x,y,z:ground,yaw:yaw/rad,feet:floating?null:feet,phase})
+ Object.assign(actor,{x,y,z:ground,yaw:yaw/rad,floating,feet:floating?null:feet,phase})
  for(let k=0;k<2;k++)local[k][1]+=(z-ground)/size
  const gap=Math.abs(local[0][2]-local[1][2])
  const rise=floating?.126+.026*sin(seconds*3.8)+.067*happy:-.019-.032*gap-.0065*cos(2*cycle)*stride.sway
- // A shorter thigh and a long hock need another 8 mm of knee flexion at full extension.
- const settle=fox?.005*motion:0
  const sway=lateral*(floating?.004:.012)*stride.sway
+ const pelvis=product(ry(-.083*strideWave),rz(.029*lateral))
+ let height=rise-(fox?.005*motion:0)
+ // Follow the shorter support leg through turns. Once the knee straightens
+ // the pelvis must settle, otherwise the two-link IK lifts the planted foot.
+ if(!floating)for(const [k,side] of sides.entries()){
+   const a=rest[side+'UpperLeg'],b=rest[side+'LowerLeg'],c=rest[side+'Foot']
+   const reach=hypot(...sub(a,b))+hypot(...sub(b,c))-.0002
+   const base=sum(rest.hips,apply(pelvis,sub(a,rest.hips)))
+   const [x,y,z]=sub(local[k],base)
+   const ceiling=y+sqrt(Math.max(0,reach*reach-(x-sway)**2-z*z))
+   const ease=Math.max(0,.006-Math.abs(height-ceiling))
+   height=Math.min(height,ceiling)-ease*ease/.024
+ }
  const swing=floating?.14*sin(seconds*3.1):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
  const transforms=[],links=[]
  for(const [j,{name,parent,p}] of bones.entries()){
    const prev=transforms[parent],base=prev?prev.r:I
    let pivot=prev?sum(apply(base,p),prev.t):p,r=base
    if(name==='hips'){
-     pivot=sum(p,[sway,rise-settle,0])
-     r=product(ry(-.083*strideWave),rz(.029*lateral))
+     pivot=sum(p,[sway,height,0])
+     r=pelvis
    }else if(name==='spine'){
      r=product(base,product(ry(.14*strideWave-.28*heading-.3*glance),rx((floating?-.14:-.045)-bow)))
    }else if(name==='chest'){
      r=product(base,product(rx(.016*breath),rz(-.053*lateral+.095*heading)))
    }else if(name==='neck'){
-     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow+.32*crane+.22*catching+.14*snow)))
+     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow+.32*crane+.22*catching+.14*snow+.27*high+.09*dance)))
    }else if(name==='head'){
      r=product(base,rz(.029*lateral-.11*heading+.11*greeting-.14*gift+.15*curtain-.14*mirror+.078*cheer*breath))
    }else if(name.startsWith('left')||name.startsWith('right')){
@@ -145,14 +175,20 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
        const lift=key==='fawn'?.63*happy+(right?.98*crane:0):
          .21*wave+.86*gift+(right?(holding?.57+.63*catching:1.1*catching):.21*catching)+snow*(right?1.04:.78)
        const reach=(right?.65:.12)*curtain+(right?.12:1.48)*point+(.83+.22*side*sin(seconds*9))*cheer
-       r=product(base,product(rx(-.075-side*swing+lift+reach),rz(-side*(PI/2-opening))))
+       // Trace the shooting star above the face, offer a gift on two
+       // palms, conduct the trick, or circle a floating lantern.
+       const signal=right?.48*greet+1.5*high+1.13*guide:.16*greet+.27*high+.55*guide
+       const spread=opening+(right?.22:.08)*greet+guide*(right?.37:.19)-dance*.77
+       const arc=signal+serve*(right?.95:.76)+dance*(right?1.23+beat:.64-beat)
+       r=product(base,product(rx(-.075-side*swing+lift+reach+arc),rz(-side*(PI/2-spread))))
      }else if(limb==='LowerArm'){
        const wave=side>0?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
        const up=wave*(2.01+.32*sin(seconds*11))
        const bend=key==='fawn'?1.11*happy-(side>0?.93*crane:0):
          .45*gift+(side>0?(actor.carries?.63:.46*catching):0)+.52*snow
        const fold=(side>0?.65:.14)*curtain+1.21*cheer
-       r=product(rx(.19+.25*Math.abs(swing)+bend+fold),product(base,rz(up)))
+       const cup=(side>0?.55:.27)*greet+.69*serve+(side>0?.42:.17)*(guide+high+dance)
+       r=product(rx(.19+.25*Math.abs(swing)+bend+fold+cup),product(base,rz(up)))
      }else if(limb==='Hand'){
        r=product(base,rz(.045*side*breath+side*(.27*snow+.13*catching-.18*crane)))
      }

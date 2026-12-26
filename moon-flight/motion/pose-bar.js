@@ -21,6 +21,7 @@ export function syncPoses(root,motion){
  const selected={stance:motion.id,faceMood:motion.face,preview:motion.preview}
  for(const b of root.querySelectorAll('button')){
    const [key,id]=(b.dataset.night||b.dataset.air||'').split('/')
+   if(key==='stance'&&id!=='clear'&&id!=='stand')b.disabled=!!motion.roof?.standOnly
    if(Object.hasOwn(selected,key)&&id!=='clear')b.setAttribute('aria-pressed',String(selected[key]===id))
  }
 }
@@ -36,7 +37,8 @@ export function choosePose(track,kind,id,sky){
  if(sky.rod?.active||sky.snacking)return '等手中的动作完成，再切换姿态'
  if(sky.water?.active)sky.water.stow()
  if(kind==='stance'){
-   if(track.set(id))return track.pendingSeat?'落稳后在檐边坐下':track.name
+   const changed=id==='hover_sit'&&track.air?track.actor.rest():track.set(id)
+   if(changed)return track.pendingSeat?'落稳后在檐边坐下':track.name
    if(id==='sit_ledge')return '请靠近屋檐或桥栏，面向边缘后再坐下'
    return '着陆或起飞后再切换姿态'
  }

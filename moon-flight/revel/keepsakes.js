@@ -3,7 +3,7 @@ import {times,cross} from '../ornaments.js'
 import {space,vase,rod,pearl,gate,star,wave,sea,ice,gold,milk,sakura,lilac,Z,tau} from './stagecraft.js'
 import {mascot} from './smallfolk.js'
 import {fish} from './whale.js'
-import {drawGoldfish} from './pond-fish.js'
+import {coatFor,drawGoldfish} from './pond-fish.js'
 import {crane} from './origami.js'
 
 const {abs,sin,cos,floor,min,max,exp,PI}=Math
@@ -116,7 +116,9 @@ function koiWell(g,s,c,at){
     const u=t*.77+tau*i/4,r=.219+.066*sin(2*t+i)
     const o=at(r*cos(u),r*sin(u),.585+.015*sin(4*t+i))
     const dir=at.dir(-sin(u),cos(u),0)
-    if(s.id==='fish1'&&!low)drawGoldfish(g,o,dir,.206,['gold','sakura','koi','star'][i],t+i)
+    if(!i&&c.returning){
+      if(!(k&&c.partner==='lady_koi'&&a<4.17))drawGoldfish(g,o,dir,.294,c.returning,t,low,{size:.294})
+    }else if(s.id==='fish1'&&!low)drawGoldfish(g,o,dir,.206,['gold','sakura','koi','star'][i],t+i)
     else fish(g,o,dir,.177,i%2?berry:milk,sin(11*t+i))
   }
   if(k>0){
@@ -130,8 +132,14 @@ function koiWell(g,s,c,at){
         return at(cos(angle)*r,sin(angle)*r*.636,.574+sin(PI*q)*(1.28+.376*sin(2*angle+i))*(c.calm?.5:1))
       }
       const o=path(u),col=(i+s.variation)%4?i%2?berry:gold:milk
-      fish(g,o,sub(path(u+.012),o),f*.522+.13,col,sin(a*13+i))
-      list.push({u,path,tint:i%2?tint:sakura})
+      const dir=sub(path(u+.012),o)
+      if(!i&&c.returning&&c.partner==='lady_koi'){
+        drawGoldfish(g,o,dir,.294+.36*f,c.returning,t,low,{size:.294+.36*f})
+        list.push({u,path,tint:coatFor(c.returning).glaze})
+      }else{
+        fish(g,o,dir,f*.522+.13,col,sin(a*13+i))
+        list.push({u,path,tint:i%2?tint:sakura})
+      }
     }
   }
   g.flush(0)

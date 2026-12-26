@@ -64,7 +64,9 @@ export function offerLink(chat){
    chat.cancel()
    chat.audio.reset()
    client.finish()
-   if(!leave)client.newTopic()
+   chat.topicHome=''
+   chat.topic=null
+   if(!leave&&c.channel)chat.newPage(true)
    for(const r of c.waiting.values())r.reject(Error('已断开'))
    c.waiting.clear()
    if(c.channel){
@@ -81,7 +83,7 @@ export function offerLink(chat){
    btn.textContent='连接电脑'
    chat.check=null
    chat.health={available:false,static:true,reason:idle}
-   chat.status(note||(c.channel?'已断开，重新连接将开启新话题。':idle))
+   chat.status(note||(c.channel?'已断开，重连同一台电脑即可接着聊。':idle))
    chat.controls()
  }
  client.health=()=>current?.channel?original.health():Promise.resolve({available:false,static:true,reason:current?'请在新窗口确认。':idle})
@@ -139,9 +141,9 @@ export function offerLink(chat){
        c.waiting.delete(data.id)
        r.done(data)
      }
-     const draft=chat.input.value
-     chat.newPage()
-     chat.input.value=draft
+     // Only the successfully authorized host can restore its transcript.
+     chat.topicHome=c.home
+     chat.newPage(true)
      client.url=home+'/api/chat'
      client.fetch=(url,init)=>send(c,init,url===client.url+'/voice')
      chat.mode='text'

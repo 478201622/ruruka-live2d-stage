@@ -43,7 +43,7 @@ export class Camera extends Gallery{
      const link=e.target.closest('a.fairHome,a.gameTile,a#pier')
      if(!link||link.origin!==location.origin||link.target&&link.target!=='_self'||link.hasAttribute('download'))return
      e.preventDefault();e.stopImmediatePropagation()
-     this.afterClip=link.href
+     this.afterClip=link
      if(this.view)env.say('正在保存录像…')
      else this.badge.textContent='正在保存录像…'
      this.stopRecording()
@@ -84,7 +84,7 @@ export class Camera extends Gallery{
    this.badge.hidden=true
    const encounter=frame.walk?.encounter
    const f=this.view=new Finder(sky,frame,t,encounter?.where||where,this.format)
-   if(frame.walk?.streetPortrait){f.facing=true;f.pose='wave'}
+   if(frame.walk?.streetPortrait)f.pair()
    else if(!encounter)sky.decor?.companion?.compose(f)
    el('photoTitle').querySelector('strong').textContent=f.where
    el('findHud').hidden=false
@@ -170,7 +170,12 @@ export class Camera extends Gallery{
      this.writingClip=this.busy=false
      const next=this.afterClip
      this.afterClip=null
-     if(stored&&next)location.assign(next)
+     // Replay the home action after recording. An in-place title must
+     // keep this document and its private channel alive.
+     if(stored&&next){
+       if(next.isConnected&&next.matches('#walkHud .fairHome,#airTools .fairHome'))next.click()
+       else location.assign(next.href)
+     }
      if(this.view){
        this.update()
        this.layout()
@@ -188,7 +193,7 @@ export class Camera extends Gallery{
    el('photoSize').textContent=outputSize(format,photo).join(' × ')
    el('videoSize').textContent=movieSize(format,video).join(' × ')
    el('playSize').textContent=movieSize(null,video,innerWidth,innerHeight).join(' × ')
-   el('fpsSize').textContent=this.recording?'录制中，已锁定画质':'帧 / 秒'
+   el('fpsSize').textContent=this.recording?'录制中，已锁定画质':video===2160&&fps===60?'繁忙街区建议 30 帧':'帧 / 秒'
    for(const k of Object.keys(levels)){
      const buttons=el('opts-'+k).querySelectorAll('button')
      for(const b of buttons){

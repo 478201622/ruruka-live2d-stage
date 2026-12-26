@@ -29,14 +29,17 @@ export function snapshot(walk){
  const {sky}=env,air=env.inAir()
  const p=air?env.pilot.p:walk.trip.p
  const roof=air?null:motion?.roof
+ const seated=air&&motion?.id==='hover_sit'&&!sky.water?.active
  const {purse,pond}=tea.world.data,lot=dailySign(purse)
  const friend=sky.decor?.companion?.actor
  const near=friend&&Math.hypot(friend.x-p[0],friend.y-p[1],friend.z-p[2])<=8
  return {
    place:label(air?sky.locationTitle(p):tea.here&&tea.here===tea.points?.room?'茶寮・風月間':walk.name)||'月读湾',
    roof:label(roof?.name),altitude:Math.round((roof?.z??p[2])*10)/10,
-   pose:air&&(!motion?.id||motion.id==='stand')?'自由飞行':label(motion?.name)||'站立',
-   form:outfits[sky.wardrobe.id]||'白衣',hand:holding(sky,market,purse,pond?.bag,motion?.preview),
+   pose:air&&env.pilot.lookout?label((motion?.id==='hover_sit'?'空中侧坐观赏':'弦月环飞观赏')+env.pilot.lookout.name):
+     air&&(!motion?.id||motion.id==='stand')?'自由飞行':label(motion?.name)||'站立',
+   form:outfits[sky.wardrobe.id]||'白衣',hand:seated&&sky.wardrobe.grip!=='free'&&!motion.preview?'空手':
+     holding(sky,market,purse,seated?null:pond?.bag,motion?.preview),
    weather:bySky[market.weather]?.name||'晴夜星湾',season:bySeason[purse.season]?.name||'',
    fortune:lot?lot.rank+' · '+lot.title:'未抽签',companion:near?label(friend.name):''
  }

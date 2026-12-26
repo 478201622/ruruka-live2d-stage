@@ -1,6 +1,7 @@
 import {project} from '../sky.js'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
+const followMs=4000
 
 // Both layouts use the same log and editor. A view switch never touches
 // the conversation, the private channel, the audio job or the frame latch.
@@ -76,7 +77,7 @@ export class ChatView{
    c.root.classList.toggle('mcScene',this.inline)
    if(c.active)c.env.stage.dataset.chat=this.inline?'scene':'window'
    b.textContent=this.inline?'聊天窗':'画面内'
-   b.title=this.inline?'展开聊天记录与设置':'在角色身边显示气泡和快捷输入'
+   b.title=this.inline?'展开聊天记录与设置':'新回复在角色旁停留 4 秒，再移到右侧快捷输入框上方'
    this.place()
    if(this.inline)this.project(this.hero)
  }
@@ -106,6 +107,15 @@ export class ChatView{
  project(hero){
    this.hero=hero
    if(!this.chat.active||!this.inline)return
+   // A reply owns its own deadline. Dragging, resizing, replaying voice
+   // or reopening an old message must not start another follow interval.
+   const {reply,pending}=this.chat
+   const dock=!!pending||!reply||Date.now()-reply.at>=followMs
+   if(dock!==this.docked){
+     this.docked=dock
+     this.feed.classList.toggle('mcDocked',dock)
+   }
+   if(dock)return
    const view=this.chat.env.sky.view
    const pos=hero?.p
    const head=pos&&project(view,[pos[0],pos[1],pos[2]+.72])

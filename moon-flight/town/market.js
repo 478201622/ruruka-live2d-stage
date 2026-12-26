@@ -54,6 +54,11 @@ export class StreetMarket{
    }else if(event.type==='reset'||event.type==='import')saveFairSky(event.fairSky||null)
    this.sync()
  }
+ fromTitle(value){
+   saveFairSky(JSON.parse(value))
+   this.tea.world.refreshClimate()
+   this.sync()
+ }
  get active(){return !!this.key}
  get data(){return this.tea.world.data.purse}
  get site(){return this.sites[this.key]}

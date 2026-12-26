@@ -1,18 +1,19 @@
 // Free flight deliberately has no Race, deal, objective, charge or score.
 // Integrate the same card curves against the live world's collision volume.
-import {add,sub,blend,angle,wrap,coords,dist,norm,clear,cards,curve,courses,clamp,smooth,mix} from './sim.js'
+import {add,sub,blend,angle,wrap,coords,dist,norm,clear,tilt,courses,clamp,smooth,mix} from './sim.js'
 import {cardMotion,stuntMotion} from './flight.js'
 import {lensAt} from './walkview.js'
+import {cruise,glidePoint,fitArc,viewPoint} from './motion/cruise.js'
 import {groundPivot} from './gait.js'
 import {PoseTrack} from './motion/postures.js'
 import {rooftopAt,probeRoof} from './rooftops.js'
 const {hypot,max,min,abs,ceil,exp,sin}=Math
-const duration={feather:1.65,rise:1.66,tide:1.55,comet:1.13,curl:1.93,lotus:2.04}
 const zero=()=>[0,0,0]
 const chase=(n,m,rate,dt)=>mix(n,m,1-exp(-dt*rate))
 const stand=(city,x,y)=>city.height(x,y)+groundPivot+.222
 const path=(city,p,q)=>{
- const n=ceil(dist(p,q)/.066)
+ // Angled descents can graze a corner of a 12.5 cm voxel.
+ const n=ceil(dist(p,q)/(p[0]===q[0]&&p[1]===q[1]?.066:.018))
  for(let j=1;j<=n;j++)if(!clear(city,blend(p,q,j/n)))return false
  return true
 }
@@ -32,32 +33,43 @@ export class FreeFlight{
    this.p=p.slice();this.yaw=yaw;this.face=yaw;this.pitch=10;this.range=4.9
    this.watchFrom=null
    this.amount=0;this.bank=0;this.rise=0;this.speed=0;this.last='feather'
-   this.wings=1;this.rideView=0
+   this.wings=1;this.rideView=0;this.viewShift=0
    this.blockedUntil=0;this.event=null;this.arrived=null
    this.stop()
    this.track=[this.p];this.lengths=[0];this.total=0
  }
  stop(){
    this.v=zero();this.action=null;this.landing=null;this.ascent=null
+   this.lookout=null;this.obstructed=false
  }
  orbit(dx,dy){
    this.yaw=wrap(this.yaw+dx)
    this.pitch=clamp(this.pitch+dy,-46,74)
  }
- use(card,side=this.side){
-   if(!Object.hasOwn(cards,card))return false
+ use(card,side=this.side,subject=null){
+   if(!Object.hasOwn(cruise,card))return false
+   const around=card==='curl'&&subject?fitArc(this.city,this.p,subject,side<0?-1:1):null
+   if(subject&&!around)return false
    this.motion.release()
    this.stop()
    this.blockedUntil=0
    const move={card,yaw:this.yaw,pitch:0,side:side<0?-1:1,at:.5}
-   this.action={move,p:this.p.slice(),time:0,duration:duration[card]}
+   this.action={move,p:this.p.slice(),time:0,duration:around?.duration??cruise[card].duration,around}
+   if(around)this.lookout=subject
    this.last=card
+   return true
+ }
+ rest(subject=this.lookout){
+   if(!this.motion.set('hover_sit'))return false
+   // PoseTrack brakes first. Retain just the subject, never the old arc.
+   this.lookout=subject
    return true
  }
  // A landing needs a walkable cell AND an unobstructed segment through
  // the air. A roof over a valid street must not let B tunnel through.
- target(details=false){
+ target(details=false,nearby=true){
    const {city,p}=this
+   if(!clear(city,p))return null
    const result=(q,roof=null)=>details?{end:q,roof}:q
    const at=(x,y)=>{
      if((city.cell(x,y)>>10)<9)return
@@ -72,9 +84,12 @@ export class FreeFlight{
    const roof=probeRoof(city,p)
    if(roof){
      const [x,y,z]=roof.p,q=[x,y,z+groundPivot+.222]
-     if(p[2]>=q[2]-.36&&clear(city,q)&&path(city,p,q))return result(q,roof)
+     if(p[2]>=q[2]-.36&&clear(city,q)&&path(city,p,q)&&
+       (roof.site||path(city,q,add(q,[0,0,2.9]))))return result(q,roof)
    }
    if(down)return result(down)
+   // Preview only a direct landing. The ground search is reserved for B.
+   if(!nearby)return null
    for(const r of [.65,1.45,2.6,4.1,6.25]){
      for(const a of [0,45,-45,90,-90,135,-135,180]){
        const q=at(...coords(p,this.yaw+a,r))
@@ -137,7 +152,12 @@ export class FreeFlight{
  }
  advance(dt,{forward=0,side=0,up=0,fast=false,turn=0,boost=1,daily=false,updraft=false}){
    this.time+=dt
-   const rising=this.motion.tick(dt,!!(forward||side||up))
+   const moving=!!(forward||side||up)
+   if(moving&&this.action?.around)this.stop()
+   const rising=this.motion.tick(dt,moving)
+   if(!this.action?.around&&this.motion.id!=='hover_sit')this.lookout=null
+   const watching=this.selecting||!!this.action?.around||this.motion.id==='hover_sit'
+   this.viewShift=chase(this.viewShift,watching?1:0,6.5,dt)
    if(rising&&!this.action&&!this.landing)forward=side=up=0
    this.rideView=chase(this.rideView,daily?1:0,10,dt)
    if(this.rideView<.00001)this.rideView=0
@@ -157,11 +177,26 @@ export class FreeFlight{
        if(this.landing)this.arrived={p:b.end.slice(0,2),yaw:this.face,viewYaw:this.yaw,roof:b.roof}
        this.stop()
      }
+   }else if(a?.around){
+     a.time=Math.min(a.duration,a.time+dt)
+     const target=this.lookout.p
+     const prev=angle(this.p,target)
+     ok=this.step(sub(viewPoint(a,a.time),this.p),false)
+     const focus=angle(this.p,target)
+     this.yaw=wrap(focus+wrap(this.yaw-prev)*exp(-5.8*dt))
+     this.pitch=chase(this.pitch,clamp(-tilt(this.p,target),-29,46),5.8,dt)
+     // Use the last clear substep on contact. The landing probe and the
+     // original walking grid remain untouched while resting in the air.
+     if(!ok||a.time===a.duration){
+       this.rest()
+       this.obstructed=!ok
+       ok=true
+     }
    }else if(a){
      const u=clamp(a.time/a.duration,0,1)
      a.time+=dt
      const v=clamp(a.time/a.duration,0,1)
-     const sample=t=>curve(a,a.move,.25*t+.75*smooth(t))
+     const sample=t=>glidePoint(a,.25*t+.75*smooth(t))
      const delta=sub(sample(v),sample(u))
      // Rotate the remaining tangent with the camera. Re-aiming never
      // teleports the pilot to another part of the curve.
@@ -189,7 +224,8 @@ export class FreeFlight{
    this.wings=this.arrived?0:this.landing?min(this.wings,(this.landing.duration-this.landing.time)/.32):min(1,this.wings+dt/.42)
    const delta=sub(this.p,before),speed=norm(delta)/dt,xy=hypot(delta[0],delta[1])
    this.speed=chase(this.speed,speed,10,dt)
-   const heading=!b&&xy>.0003?angle(before,this.p):this.face
+   const heading=this.lookout&&this.motion.id==='hover_sit'?angle(this.p,this.lookout.p):
+     !b&&xy>.0003?angle(before,this.p):this.face
    const turnBy=wrap(heading-this.face)
    if(turnBy)this.face=wrap(this.face+turnBy*(1-exp(-10*dt)))
    this.bank=chase(this.bank,clamp(turnBy*.012,-.38,.38),7,dt)
@@ -215,8 +251,8 @@ export class FreeFlight{
  frame(grip,ratio,armed=false){
    const {time:t,action:a,face,amount,bank,yaw}=this
    const u=a?a.time/a.duration:0
-   const cues=a?cardMotion(a.move.card,u):{}
-   if(a?.move.card==='curl')Object.assign(cues,stuntMotion('slip',u,a.move.side))
+   const cues=a&&!a.around?cardMotion(a.move.card,u):{}
+   if(a?.move.card==='curl'&&!a.around)Object.assign(cues,stuntMotion('slip',u,a.move.side))
    if(a?.move.card==='lotus')Object.assign(cues,stuntMotion('kick',u))
    const lift=.039*(1-amount)*sin(t*2.1)
    const p=add(this.p,[0,0,lift])
@@ -225,10 +261,13 @@ export class FreeFlight{
      lean:amount*clamp(.31+.37*drive-.022*this.rise,.08,.79),
      bank:bank+.014*sin(t*1.81),turn:clamp(wrap(yaw-face)/62,-.42,.42)}
    const wide=this.rideView*(armed?.63:1)*hero.unfold
-   const target=add(p,[0,0,.045-.08*amount-.355*wide])
+   const sit=this.motion.weights.hover_sit||0
+   const target=add(p,[0,0,.045-.08*amount-.355*wide*(1-sit)])
    const fov=(ratio<.8?52:44)+drive*7
    const inset=armed?1.06:this.chiming?1.2:this.watchFrom?smooth(1-dist(p,this.watchFrom)/3):0
-   const cam=lensAt(this.city,target,yaw,min(76,this.pitch+7*wide),this.range+.46*drive+1.03*wide,fov,inset,-bank*4,true)
+   const sideView=this.viewShift*clamp((ratio-.54)*1.46,.35,1.55)
+   const cam=lensAt(this.city,target,yaw,min(76,this.pitch+7*wide*(1-sit)),this.range+.46*drive+1.03*wide+.35*this.viewShift,
+     fov,Math.max(inset,sideView),-bank*4,true)
    const trail={samples:this.track,lengths:this.lengths,total:this.total,after:{p},move:{card:this.last}}
    return {free:true,hero,cam,stance:this.motion.sample(),event:this.event&&{...this.event},travel:this.total>.46&&amount>.04,
      route:trail,elapsed:this.total,plan:[],pops:[]}

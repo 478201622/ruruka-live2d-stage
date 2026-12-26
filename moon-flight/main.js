@@ -9,7 +9,9 @@ import {Race,medals} from './race.js'
 import {paperRide,ridePose} from './paper-ride.js'
 import {Movie,StuntTrial,stillFrame,easeView,kickYaw} from './motion.js'
 import {returnFromTour} from './fair/position.js'
+import {installHome} from './fair/return.js'
 import {FreeFlight} from './air.js'
+import {skimTap} from './motion/scenery.js'
 import {airControls} from './air-ui.js'
 import {excursion} from './excursion.js'
 import * as sheets from './sheets.js'
@@ -54,7 +56,11 @@ export async function start(stage,progress){
      if(name==='tap'){
        if(trip.adventures.active)return
        if(trip.tools.tap(x,y))return
-       if(touchesPilot(sky.view,f?.hero,x,y))command('greet')
+       if(touchesPilot(sky.view,f?.hero,x,y))return command('greet')
+       if(pilot.motion.id==='hover_sit'&&skimTap(sky,pilot.p,x/innerWidth,y/innerHeight)){
+         pilot.motion.gesture('point')
+         ui.say('涟漪惊起了光鱼 · 再点同一处试试',1.5)
+       }
      }else command(name)
    }
  })
@@ -108,7 +114,7 @@ export async function start(stage,progress){
    cam=f.cam
    trip.market.environment(pilot.p,true)
    sky.render(f,pilot.time)
-   ui.update(sky.locationTitle(pilot.p))
+   ui.update(sky.locationTitle(pilot.p),trip.adventures.active)
    trip.adventures.render()
    const wind=Math.round(Math.min(.76,pilot.speed/21)*16)/16
    if(wind!==lastWind){sound.air(wind);lastWind=wind}
@@ -245,8 +251,11 @@ export async function start(stage,progress){
        if(new URLSearchParams(location.search).get('walk')==='1'&&trip.direct){
          trip.enter(0);return
        }
-       if(pilot.land())ui.say(pilot.landing.roof?'落向'+pilot.landing.roof.name+' · 小步移动 / B 离顶':'正在就近落地',1.85)
-       else ui.say('下方没有通畅步道，移向岸边或按 R 回参道',3.4)
+       if(pilot.land()){
+         const {roof}=pilot.landing
+         if(roof?.standOnly)ui.say('落向瓦顶 · 原地观景，再按 B 起飞',2.4)
+         else ui.say(roof?'落向'+roof.name+' · 小步移动 / B 离顶':'正在就近落地',1.85)
+       }else ui.say('脚下没有安全落点，移向宽敞屋面或按 N 选屋顶',3.4)
        return
      }
      if(key==='photo'){
@@ -514,7 +523,7 @@ export async function start(stage,progress){
    if(movie?.over)stopFilm()
  }
  function loop(now){
-   if(!document.hidden){
+   if(!document.hidden&&!stage.dataset.home&&sky.videoFrame(now)){
      const dt=lastTime?clamp((now-lastTime)*.001,0,.085):.016
      lastTime=now;frame(dt);trip.capture(f);trip.tools.update();trip.remarks(dt)
    }
@@ -524,6 +533,23 @@ export async function start(stage,progress){
  requestAnimationFrame(loop)
  if(new URLSearchParams(location.search).get('walk')==='1')command('walk')
  trip.tools.arrival();trip.tools.update()
+ if(params.get('fair')==='1')installHome(stage,{
+   suspend(){
+     // A click immediately after Send can fall before the requested frame.
+     if(trip.chat.shot.finish){frame(0);trip.capture(f)}
+     keys.clear();drag=null;ui.reset();trip.pauseControls()
+     sound.pauseGame(true)
+     return {mode:trip.active?'walk':'flight',place:trip.spot,form:sky.wardrobe.id}
+   },
+   resume(mode,outfit,climate){
+     if(climate)trip.applyClimate(climate)
+     if(outfit&&outfit!==sky.wardrobe.id)sky.wardrobe.change(outfit)
+     lastTime=0
+     sound.pauseGame(false)
+     if(mode==='walk'&&!trip.active)command('walk')
+     if(mode==='flight'&&trip.active)trip.depart()
+   }
+ })
  addEventListener('pagehide',e=>{if(!e.persisted)sky.town.dispose()})
  return sky.wardrobe
 }

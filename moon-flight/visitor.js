@@ -56,12 +56,24 @@ export function decodeVRM(bytes,key){
  const headerSize=new DataView(bytes).getUint32(0,true)
  const info=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,headerSize)))
  const {bones,nv,ni}=info
- if(info.key!==key||info.version!==1||bones.length>40||nv>65535)throw Error('试演文件版本不符')
+ if(info.key!==key||![1,2].includes(info.version)||bones.length>40||!nv||nv>65535||!ni||ni%3)throw Error('试演文件版本不符')
+ const packed=info.version===2
+ if(packed&&(info.scales?.length!==6||!info.scales.every(x=>x>0&&x<=2)||info.parts.reduce((a,b)=>a+b,0)!==ni))
+   throw Error('试演文件数据不完整')
  const rest=Object.fromEntries(bones.map(b=>[b.name,b.p]))
  let offset=headerSize+4
  const attributes=[3,3,2,4,3,3,4].map((width,k)=>{
-   const data=new (k===6?Uint8Array:Float32Array)(bytes,offset,width*nv)
-   offset+=data.byteLength
+   const Type=k===6?Uint8Array:packed?Int16Array:Float32Array
+   const src=new Type(bytes,offset,width*nv)
+   offset+=src.byteLength
+   if(Type!==Int16Array)return {width,data:src}
+   const scale=info.scales[k]/32767,data=new Float32Array(src.length)
+   for(let j=0;j<src.length;j++)data[j]=src[j]*scale
+   if(k===3)for(let j=0;j<data.length;j+=4){
+     const sum=data[j]+data[j+1]+data[j+2]+data[j+3]
+     if(!(sum>.999&&sum<1.001))throw Error('试演文件蒙皮权重异常')
+     for(let n=j;n<j+4;n++)data[n]/=sum
+   }
    return {width,data}
  })
  const indices=new Uint16Array(bytes,offset,ni)

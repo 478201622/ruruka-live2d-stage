@@ -379,3 +379,13 @@ em{font-style:normal;font-family:"Segoe UI",sans-serif;color:var(--cyan)}
 .gripNote button{flex-shrink:0;min-height:36px;padding:5px 11px;border:1px solid #ffdda46b;color:var(--gold);background:#e8b97013;border-radius:12px;font-size:13px;gap:4px}
 .gripNote button:hover{background:#e8b97028}
 @media(max-width:410px){.gripNote{flex-wrap:wrap}.gripNote button{flex:1}}
+#fairPause{
+ position:fixed;inset:0;padding:0;margin:0;border:0;border-radius:0;
+ width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;
+ background:radial-gradient(ellipse at 30% 40%,#203150,#0a1226)
+}
+#fairPause[open]{display:grid;place-items:center}
+#fairPause>button{border:1px solid #f4c98988;color:#ffe4af;padding:.65em 2em;background:#1f2b46;border-radius:5px}
+#fairOverlay{position:absolute;inset:0;width:100%;height:100%;border:none;opacity:0;pointer-events:none}
+#fairPause.ready>button{display:none}
+#fairPause.ready #fairOverlay{opacity:1;pointer-events:auto}

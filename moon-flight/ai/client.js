@@ -50,6 +50,7 @@ export class ChatAdapter{
    this.url=endpoint(origin)
    this.fetch=request
    this.timeout=timeout
+   this.turn=0
    this.id=''
  }
  cancel(){this.controller?.abort();this.controller=null}
@@ -73,6 +74,7 @@ export class ChatAdapter{
        mode:'same-origin',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'}).catch(()=>{})
    }
    this.sent=false
+   this.turn=0
    this.id=''
  }
  newTopic(){

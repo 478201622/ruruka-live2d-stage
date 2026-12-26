@@ -154,8 +154,24 @@ const vert=[
  '    float palms=min(1.,lapFold.y)*(1.-smoothstep(-.125,.008,q.z));',
  '    float inset=max(0.,abs(q.x)-.142);',
  '    delta.x-=palms*sign(q.x)*inset*inset/(inset+.032);',
- '    delta.y+=paperSeat*(1.-smoothstep(.11,.29,q.z))*max(0.,.783-q.y);',
+ // A suspended lap carries the fabric only over the thighs. Ease into
+ // this fold after the knees bend. The train falls behind the slim moon
+ // seat, while the paper glider has a broad supporting wing.
+ '    if(lapFold.z>0.){',
+ '      float seatedAir=smoothstep(.35,.96,lapFold.z);',
+ '      float wing=smoothstep(.15,.313,abs(q.x-u*.033));',
+ '      float support=(1.-smoothstep(.12,.22,q.z))*mix(smoothstep(-.254,-.159,q.z),1.,paperSeat);',
+ '      float lip=.772+(1.-paperSeat)*.5*pow(min(.64,abs(q.x+delta.x)/.93),3.85);',
+ '      delta.y+=seatedAir*(support*max(0.,lip-q.y)-v*(.079+.108*wing));',
+ '    }',
  '    w.xyz+=mat3(model)*delta;',
+ '  }',
+ // The outer curls drape behind the rim, even on the return swing.
+ '  if(lapFold.z>paperSeat&&j==int(drape.x)){',
+ '    vec3 q=(part[j]*local).xyz;',
+ '    float drop=(1.-smoothstep(.955,1.25,q.y))*smoothstep(.26,.49,abs(q.x));',
+ '    float d=q.z+.17;',
+ '    w.xyz-=model[2].xyz*(smoothstep(.16,.78,lapFold.z)*drop*.5*(d+sqrt(d*d+.0006)));',
  '  }',
  // Spread the trailing locks and train across the ground. Only the cloth
  // behind the seat rests on an actual ledge; its front is free to fall.

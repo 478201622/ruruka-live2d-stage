@@ -163,7 +163,7 @@ export class ReplyAudio{
      old.button.remove();old.data=null
    }
    this.paint(item)
-   if(this.automatic&&!button.hidden)this.play(item,true)
+   if(this.automatic&&!button.hidden&&!this.sound.paused)this.play(item,true)
  }
  stop(){
    const job=this.current

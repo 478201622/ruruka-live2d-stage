@@ -192,7 +192,12 @@ export function townShows(bay,city,sound){
      near=closest(w)
      select(near?.act?near:stageAt(w.p,20.9))
    }
-   frame={maxHeight,reachable,vignettes,travellers:f.travellers,friendMarks:f.friendMarks,friendGL:bay.g,wallDish:f.wallDish,wallSand:f.wallSand,cam:f.cam,hero:f.hero,walk:w,street:streetView,pond:pond.sample(streetView.time),watch:null,inTown:true,hideVisitor:!f.walk,
+   // Reuse the existing portrait sightlines for the few seconds in
+   // which a street guest performs. Other parade members keep walking.
+   const companion=f.travellers?.find(i=>w.streetPortrait?i.body3D===w.streetPortrait:
+     preferred?.item.id===i.street.spot&&preferred.until>street.time)
+   if(companion&&!w.speakerFoot)w.speakerFoot=[companion.x,companion.y,companion.z]
+   frame={maxHeight,reachable,vignettes,travellers:f.travellers,streetMarks:f.streetMarks,friendMarks:f.friendMarks,friendGL:bay.g,wallDish:f.wallDish,wallSand:f.wallSand,cam:f.cam,hero:f.hero,walk:w,street:streetView,pond:pond.sample(streetView.time),watch:null,inTown:true,hideVisitor:!f.walk,
      range:range.sample(streetView.time),market:market.sample(streetView.time),tide:tide.sample(streetView.time,dt,w,calm),
      sights:nature.sample(streetView.time,dt,w,calm),
      clean:!!f.photo,photo:f.photo,stage:reel.stage,clock:score(preview?.reel,streetView.time),light,calm}
@@ -330,6 +335,7 @@ export function townShows(bay,city,sound){
    hall.dispose();music.dispose()
  }
  return {prepare,paint,paths,street,reel,tide,join,tap,instrument,playStroke,hush,prefer,dispose,
+   tapWater:p=>!!frame&&!frame.photo&&street.water(p,tone),
    vignetteSites:encounters,setVignette(list){vignettes=list||[]},
    setPond:pond.setPond,onPondCall:pond.onPondCall,
    setRange:range.setRange,rangePulse:range.rangePulse,

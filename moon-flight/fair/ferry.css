@@ -95,9 +95,9 @@ main{
 #depart a:before,#depart a:after{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--cut)}
 #depart a:before{background:linear-gradient(110deg,#181934ed,#263355dd 52%,#111631f5)}
 #depart a:after{background:url(../moon-choice.svg) center/100% 100%}
-#depart #start{color:#492438;filter:drop-shadow(0 2px 10px #efb85f33)}
-#depart #start:before{background:radial-gradient(ellipse at 45% 8%,#fffcee 0,#ffebbc 48%,transparent 88%),linear-gradient(95deg,#c48646,#ffd383,#d9914f)}
-#start:after{filter:brightness(.57) sepia(.39)}
+#depart a:first-child{color:#492438;filter:drop-shadow(0 2px 10px #efb85f33)}
+#depart a:first-child:before{background:radial-gradient(ellipse at 45% 8%,#fffcee 0,#ffebbc 48%,transparent 88%),linear-gradient(95deg,#c48646,#ffd383,#d9914f)}
+#depart a:first-child:after{filter:brightness(.57) sepia(.39)}
 #depart a:is(:hover,:focus-visible){outline:none;filter:brightness(1.09) drop-shadow(0 0 13px #ffcd7b94);transform:translateX(.21em)}
 #depart i{position:absolute;left:17%;font-size:.72em}
 #depart i svg{stroke-width:1.35}
