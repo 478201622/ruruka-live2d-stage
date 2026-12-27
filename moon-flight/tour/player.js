@@ -22,6 +22,22 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 const sound=chimes(true,false),voice=narration(sound,$('narration'))
 voice.pause(true)
 let time=0,active=-1,last=0,paused=false,loop=false,ended=false,pending=null
+const invited=new URLSearchParams(location.search).has('invite')
+const stops=['gate',null,'chime','pond','range','snack','fireworks','shore','tearoom','gate']
+function writeBack(link){
+ $('where').textContent=link?.textContent||'＿＿＿＿'
+ $('answer').textContent=link?.dataset.hint||'选一处，和露露卡接着走。'
+}
+for(const link of $('places').children){
+ link.onpointerenter=link.onfocus=()=>writeBack(link)
+ link.onpointerleave=link.onblur=()=>writeBack()
+}
+function reply(){
+ const show=ended||time>=594&&!loop
+ if($('closing').hidden!==show)return
+ $('closing').hidden=!show
+ writeBack()
+}
 let showUntil=0,drag=false,menuResume=false,ready=false,redraw=false,muted=false
 function wake(){
  showUntil=performance.now()+3200
@@ -49,7 +65,7 @@ function showPause(){
  theatre.toggleAttribute('data-paused',paused)
  $('play').innerHTML=icon(ended||paused?'play':'pause')
  $('play').setAttribute('aria-label',ended?'重新播放':paused?'继续播放':'暂停')
- $('closing').hidden=!ended
+ reply()
  voice.pause(paused||ended)
  speaker()
  wake()
@@ -77,6 +93,8 @@ function refresh(){
  const i=Math.min(chapters.length-1,Math.floor(time/60)),chapter=chapters[i]
  if(i!==active){
    active=i
+   $('join').href=stops[i]?'./?walk=1&fair=1&via='+stops[i]:'./?flight=1&fair=1'
+   $('join').title=i===1?'进入自由飞行':'去'+['海上鸟居','','太鼓桥','萤鳞湾','星靶摊','小吃摊','海上舞殿','退潮浅滩','風月間','海上鸟居'][i]
    const ordinal=String(i+1).padStart(2,'0')
    $('chapters').querySelector('b').textContent=ordinal+'　'+chapter.name
    tag.querySelector('strong').textContent=chapter.name
@@ -96,7 +114,7 @@ function refresh(){
    clock.textContent=stamp(time)
    seek.setAttribute('aria-valuetext',stamp(time)+' '+chapter.name)
  }
- speaker();controls()
+ reply();speaker();controls()
 }
 for(const [i,c] of chapters.entries()){
  const b=document.createElement('button')
@@ -119,27 +137,31 @@ $('dismiss').onclick=()=>toc.close()
 toc.addEventListener('close',()=>{if(menuResume)pause(false)})
 toc.onclick=e=>{if(e.target===toc&&!toc.matches(':hover'))toc.close()}
 $('play').onclick=play
-$('again').onclick=play
+$('again').onclick=()=>{jump(0);pause(false)}
 $('next').onclick=()=>move((active+1)%chapters.length)
 $('prev').onclick=()=>move(active-1)
 $('loop').onclick=()=>{$('loop').setAttribute('aria-pressed',String(loop=!loop))}
 $('sound').onclick=()=>enable($('sound').dataset.on!=='true')
 $('subtitles').onclick=()=>{
  const mode=voice.subtitles()
- $('subtitles').textContent=['中日','中文','字幕'][mode]
+ $('subtitles').textContent=['中日','中文','无字幕'][mode]
  $('subtitles').toggleAttribute('data-off',mode===2)
  voice.read(time)
 }
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await theatre.requestFullscreen()}catch{}
 }
-$('begin').textContent='开启日语旁白'
+let accept
+const consent=new Promise(resolve=>{accept=resolve})
+$('silent').onclick=()=>{muted=true;accept()}
+$('begin').textContent=invited?'开启日语配音，入场':'开启日语配音'
 $('begin').disabled=false
 $('begin').onclick=()=>{
  // Run the audio unlock in the click itself, even while the town is loading.
  voice.pause(false)
  enable()
- $('begin').textContent='日语旁白已开启'
+ $('begin').textContent='日语配音已开启'
+ accept()
  $('begin').disabled=true
 }
 unlock.onclick=()=>{enable();if(time>2&&time<9)jump(1.8)}
@@ -191,6 +213,8 @@ function fail(e){
  document.body.dataset.error='1'
  voice.pause(true)
  loading.hidden=false
+ loading.removeAttribute('data-lit')
+ $('silent').hidden=true
  loading.querySelector('p').textContent='游览暂时中断，请重新载入或返回首页。'
  $('begin').disabled=false
  $('begin').textContent='重新载入'
@@ -204,12 +228,34 @@ async function start(){
  // Keep the invitation and audio button responsive while the town's
  // larger module graph is still downloading.
  const [{loadSky},{direct}]=await Promise.all([import('../sky.js'),import('./director.js')])
- const sky=await loadSky(canvas,x=>{loading.querySelector('progress').value=x},sound,{preview:true})
+ const sky=await loadSky(canvas,x=>{
+   loading.querySelector('progress').value=x
+   loading.querySelector('p').textContent=x<.4?'正在点亮港湾的灯火':x<.9?'正在搭起夜市的摊位':'露露卡正在写最后一笔'
+ },sound,{preview:true})
  const render=direct(sky,sound,{canvas,veil:$('veil'),detail:$('detail'),moment:$('moment'),souvenirs:$('souvenirs')})
  await render(0,true)
+ if(invited&&!voice.enabled){
+   loading.setAttribute('data-lit','')
+   loading.querySelector('p').textContent='十分钟实时演出　·　中日字幕'
+   loading.querySelector('progress').value=1
+   $('silent').hidden=false
+   // Resizing the WebGL drawing buffer clears it. While the show is
+   // waiting on admission, repaint just this frame, without advancing it.
+   let token=0
+   const preview=()=>{
+     cancelAnimationFrame(token)
+     token=requestAnimationFrame(()=>render(0).catch(fail))
+   }
+   addEventListener('resize',preview)
+   try{await consent}
+   finally{
+     removeEventListener('resize',preview)
+     cancelAnimationFrame(token)
+   }
+ }
  loading.hidden=true
  document.body.dataset.ready='1';ready=true
- if(!voice.enabled&&document.referrer.startsWith(location.origin+'/'))enable()
+ if(!voice.enabled&&!muted&&document.referrer.startsWith(location.origin+'/'))enable()
  showPause();refresh()
  let wait=0
  async function tick(now){
@@ -222,7 +268,11 @@ async function start(){
      if(target>=duration&&loop&&jumpTo===null){target=0;ended=false}
      const jumped=jumpTo!==null||target<time
      if(jumped)voice.pause(true)
-     wait=setTimeout(()=>{$('buffer').hidden=false},400)
+     wait=setTimeout(()=>{
+       const c=chapters[Math.min(9,Math.floor(target/60))]
+       $('buffer').textContent='正在前往　'+c.place
+       $('buffer').hidden=false
+     },650)
      const start=performance.now()
      const cut=await render(target,jumped)
      clearTimeout(wait);$('buffer').hidden=true

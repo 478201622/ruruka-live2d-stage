@@ -337,6 +337,7 @@ export function scenery(g,world,city,paths=city){
    g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
    g.depthMask(true);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE)
    for(let i of figures){
+     if(f.stageCast&&!i.partySeat&&!i.companion&&i.role!=='keeper'&&i.role!=='prop')continue
      if(i.partySeat&&(!f.party||flat(f.walk.p,pos(i))<.63))continue
      const duet=f.photo&&f.walk?.duet?.id===i.id&&f.walk.duet
      if(duet)i=duet
@@ -371,6 +372,12 @@ export function scenery(g,world,city,paths=city){
          }
          const cuePose=i.adventure?adventurePose(i,face,t,!!f.photo):i.rareGuest?visitorCue(i,face,duet,t,speaking):
            (i.companion||duet)&&companionPose(i,face,walk,duet,companion.celebration||companion.reaction,speaking)
+         const voice=f.guestVoice
+         if(voice&&(i.partySeat?i.partyKey:i.model)===voice.key){
+           face.mouth=voice.open?.64:.04
+           face.smile=.81
+           face.look=.21
+         }
          if(duet)actor.settlePortrait?.()
          if(actor.draw(t,face,cuePose?.walk||walk)!==false){
            upload(m,cuePose?.art?companionArt(m,cuePose.art):actor.canvas)

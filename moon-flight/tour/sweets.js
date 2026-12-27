@@ -2,16 +2,11 @@ import {portrait,look,ease,around} from './lens.js'
 import {coords,angle,clamp} from '../sim.js'
 import {marketSites,marketCamera} from '../stalls/registry.js'
 import {reserveParty} from '../social/tea-party.js'
-import {stepPurse} from '../town/purse.js'
 import {project} from '../sky.js'
-import {claimPin} from './inputs.js'
+import {drawSlip,order,cone} from './inputs.js'
 
-const cone='mint_cone'
-function order(purse,action){
- return stepPurse(purse,{op:'food',action,id:cone,seq:purse.food.seq,slot:'held',pay:'snack'})
-}
 function outfit(s){
- s.result=s.previous??claimPin()
+ s.result=s.previous??drawSlip().purse
  s.sky.setPrizes(s.result)
  s.release=()=>s.sky.setPrizes(null)
 }
@@ -50,14 +45,14 @@ async function tea(s){
  const {sky:{decor,world},screen:{moment},w}=s
  const {river}=decor.table.sites
  const p=coords(river.p,river.yaw,-.36,1.78)
- for(const id of ['anna','pixie','moongirl']){
+ for(const id of ['anna','ds','pixie']){
    world.data.tea.party=reserveParty(world.data,{op:'invite',id})
  }
  w.place(p,angle(p,river.seats[0].base),null,river.yaw)
  decor.locate(w,true)
  const {bodies}=decor.table.current
  decor.street.locate(w.p,null,river.yaw,bodies)
- await Promise.all(bodies.map(id=>decor.street.arrive(id)))
+ await Promise.all([...bodies.map(id=>decor.street.arrive(id)),...decor.table.current.people.map(i=>decor.welcome(i))])
  moment.className='talk'
  moment.replaceChildren(document.createElement('b'),document.createElement('span'))
  s.release=()=>{
@@ -70,7 +65,7 @@ async function tea(s){
 function chat({f,t,sky,screen:{moment}}){
  const {line,guests}=f.party
  moment.hidden=true
- if(!line||t<7)return
+ if(!line||t<26.45||t>31.32)return
  const speaker=guests.find(q=>q.id===line.id)
  const at=project(sky.view,coords(speaker.seat.base,0,0,0,1.74))
  if(!at||at.x<0||at.x>innerWidth)return
@@ -84,10 +79,10 @@ function chat({f,t,sky,screen:{moment}}){
 function tableView({f,t}){
  const {site}=f.party
  const focus=coords(site.p,site.yaw,1.13,.31,1.02)
- if(t<10.4)return around(focus,site.yaw-5+t,5.63-t*.09,1.52-t*.058,.19,47)
- if(t<20.8){
+ if(t<7.33)return around(focus,site.yaw-5+t,5.63-t*.09,1.52-t*.058,.19,47)
+ if(t<16.57){
    const center=coords(site.p,site.yaw,2.34,.69,1.22)
-   return around(center,site.yaw+12-1.6*(t-10.4),3.85,.27,.04,40)
+   return around(center,site.yaw+12-1.6*(t-8.7),3.85,.27,.04,40)
  }
  return around(focus,site.yaw+4-9*ease(t,20.8,32),4.74+.046*(t-20),1.04+.047*(t-20),.24,44)
 }
@@ -102,5 +97,5 @@ export const sweets=[
   cues:[[5.37,bite],[8.01,bite],[10.33,bite]],
   camera:({f,u})=>portrait(f,u,[-73,2.31,.16,.25,41,.19],[-14,1.85,.22,.28,38,-.12])},
  {at:327,enter:tea,before:({sky,f,w})=>sky.decor.table.frame(f,w.time),after:chat,
-  landmark:'月读川床　·　三人茶席',cues:[[1,'wave'],[8,'peace'],[22.41,'think'],[29,'wave']],camera:tableView}
+  landmark:'月读川床　·　一起分点心',cues:[[1,'wave'],[7,'peace'],[14.36,'think'],[29,'wave']],camera:tableView}
 ]

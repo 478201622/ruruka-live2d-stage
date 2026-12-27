@@ -145,7 +145,7 @@ export function photoDisplay(g,world){
    frames=result;entries=frames.map(it=>it?.info||null);ready=true
    dirty=true
  }
- let season,lit,log
+ let season,lit,log,prints=null
  function draw(s){
    const w=world.data
    if(w.tea.branch!=='delivered'||s.eye[0]>=b.x||Math.hypot(s.eye[0]-b.x,s.eye[1]-b.y,s.eye[2]-b.z)>23)return
@@ -163,7 +163,7 @@ export function photoDisplay(g,world){
      if(season!==w.purse.season||lit!==flags){dirty=true;lit=flags;season=w.purse.season}
    }
    if(dirty){
-     printFrames(paper,frames,season,lit)
+     printFrames(paper,prints||frames,season,lit)
      g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,paper)
      for(const dir of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,dir,g.CLAMP_TO_EDGE)
      g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
@@ -177,7 +177,11 @@ export function photoDisplay(g,world){
    g.drawArrays(g.TRIANGLE_STRIP,0,4)
    g.bindTexture(g.TEXTURE_2D,null)
  }
- return {mount(source){
+ return {displayPrints(items){
+   // Borrowed, same-context rehearsal canvases. No writes to the album.
+   if(album)return
+   prints=items;dirty=true
+ },mount(source){
    album=source
    const refresh=()=>{if(world.data.wallPhotos.some(Boolean))update(true)}
    window.addEventListener('focus',refresh)

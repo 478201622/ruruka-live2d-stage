@@ -1,4 +1,4 @@
-import {gallery,claimPin,finishRange} from './inputs.js'
+import {gallery,claimPin,finishRange,drawSlip} from './inputs.js'
 import {ease,portrait,look} from './lens.js'
 import {project} from '../sky.js'
 import {rangeSite} from '../revel/range-site.js'
@@ -84,8 +84,22 @@ function pin(s){
  s.sky.setPrizes(purse)
  s.release=()=>s.sky.setPrizes(null)
 }
+function shrine(s){
+ s.site=marketSites(s.sky.town.paths).fortune
+ s.w.place(s.site.p,s.site.facing)
+ pin(s)
+ const done=s.release
+ s.release=()=>{s.sky.town.setMarket(null);done()}
+}
+function shake(s,quiet){
+ const {purse,sign}=drawSlip(s.result)
+ s.result=purse;s.sign=sign
+ s.sky.town.marketPulse({key:'fortune',fortune:s.sign,item:s.sign})
+ s.w.gesture('point')
+ if(!quiet)s.sound.play('pin')
+}
 export const targets=[
- {at:240,p:[-24,52.1],yaw:286,landmark:'渡船夜市　·　水枪射靶',cues:[[2.6,'point']],
+ {at:240,p:[-24,52.1],yaw:286,enter:s=>{s.rack=rangeSite(s.sky.town.paths)},landmark:'渡船夜市　·　水枪射靶',cues:[[2.6,'point']],
   camera:({f,u})=>portrait(f,u,[309,3.65,1.31,.3,46,-.19],[285,2.74,1.04,.19,47,.56])},
  {at:246,enter:aim,before:volley,after:marker,label:rangeHint,
   camera:({rack,ratio,t})=>{
@@ -107,7 +121,12 @@ export const targets=[
     const u=ease(t,4.2,9.9)
     return look(site.toWorld(.82+.39*u,1.24,-2.18),site.toWorld(.15,.84,-.42),mix(44,34,u))
   }},
- {at:290,p:[-21.16,52.45],yaw:180,enter:pin,cues:[[1.8,'peace'],[6.3,'wave']],
+ {at:286.64,p:[-21.16,52.45],yaw:180,enter:pin,cues:[[.32,'peace']],
   landmark:'戴上夜樱发夹',
-  camera:({f,u})=>portrait(f,u,[37,2.39,.27,.32,40,.29],[-21,1.84,.17,.43,39,-.21])}
+  camera:({f,u})=>portrait(f,u,[18,2.18,.22,.35,40,.19],[-4,1.88,.17,.43,39,-.04])},
+ {at:289.48,enter:shrine,cues:[[.70,shake]],
+  before:({t,sky,sign})=>sky.town.setMarket({active:'fortune',fortune:sign,count:sign?1:0,time:t}),
+  label:({t})=>t<1.57?'おみくじ処　·　摇一支签':t>=8.85?'小吉　·　甜点券 ＋1':'',
+  camera:({site,ratio,t})=>t<1.63?marketCamera(site,ratio):
+    look(site.toWorld(.78+.41*ease(t,2,10),1.91,-2.56),site.toWorld(-.60,1.36,-.32),44)}
 ]

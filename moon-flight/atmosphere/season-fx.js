@@ -28,14 +28,15 @@ export function seasonClock(city){
    const q=Math.min(1,t/dissolve),w=q*q*(3-2*q)
    for(let i=0;i<4;i++)weights[i]=from[i]*(1-w)+(target===i?w:0)
  }
- function select(id){
+ function select(id,cut=false){
    const next=ids.indexOf(id)
+   if(cut)age=dissolve
    if(next===target)return
    // An interrupted change begins at the last visible mixture, not at
    // either endpoint. Keep total light stable through repeated changes.
    from.set(weights)
    target=next
-   age=started?0:dissolve
+   age=started&&!cut?0:dissolve
    started=true
  }
  return {
@@ -46,7 +47,7 @@ export function seasonClock(city){
      if(!started||!(walk||free)||f.trial||walk?.audition||f.watchTank)return
      if(!photo&&Number.isFinite(dt)&&dt>0){
        elapsed+=dt
-       age=Math.min(dissolve,age+dt)
+       age=Math.min(dissolve,age+dt*(f.stageCast?3:1))
      }
      // Drift is an absolute offset from the frozen frame. Sampling a
      // photograph repeatedly must not move the live scene or its blend.

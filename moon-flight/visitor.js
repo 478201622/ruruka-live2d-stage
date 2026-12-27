@@ -195,8 +195,12 @@ export async function visitor(g,city,key,signal){
      return actor
    },
    draw(s,f,model=actor){
-     if(model===actor)mesh.draw(s,f,actor,meeting?meeting.face:face)
-     else mesh.draw(s,f,model,portrait.face,portrait.matrices)
+     const expression=model===actor?(meeting?meeting.face:face):portrait.face
+     // These two travelling rigs expose blink and joy. Keep the blink and
+     // accent the smile while the guest's own recorded line is playing.
+     const speaking=f.guestVoice?.key===key
+     const facePose=speaking?[expression[0],(1-expression[0])*(f.guestVoice.open?.88:.64)]:expression
+     mesh.draw(s,f,model,facePose,model===actor?rig.matrices:portrait.matrices)
      if(wheel&&!model.partySeat)wheel.draw(s,model.street?{wind:model.palm,yaw:model.yaw,held:true}:spot)
    }
  }

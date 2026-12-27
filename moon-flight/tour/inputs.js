@@ -1,5 +1,6 @@
 import {createScoop,aim,dip,lift,advance,target} from '../stalls/scoop.js'
 import {blankPond,stepPond} from '../town/ledger.js'
+import {dailySign} from '../stalls/omikuji.js'
 import {emptyPurse,resumeRange,stepPurse} from '../town/purse.js'
 import {rangeTargets,shootTarget} from '../stalls/shooting.js'
 import {mix,smooth} from '../sim.js'
@@ -60,4 +61,16 @@ export function finishRange(){
 export function claimPin(purse=finishRange()){
  const next=stepPurse(purse,{op:'spin',seq:purse.lot.spins,pay:'capsule',roll:.997})
  return stepPurse(next,{op:'wear',slot:'head',id:next.lot.last})
+}
+
+// The performance has its own fixed festival date. Reconstruct the same
+// free first draw when a viewer jumps straight to the snack booth.
+export function drawSlip(purse=claimPin()){
+ const day='2026-12-27'
+ const next=stepPurse(purse,{op:'sign',day,roll:.82,seq:purse.lot.total,cost:0})
+ return {purse:next,sign:dailySign(next,day)}
+}
+export const cone='mint_cone'
+export function order(purse,action){
+ return stepPurse(purse,{op:'food',action,id:cone,seq:purse.food.seq,slot:'held',pay:'snack'})
 }

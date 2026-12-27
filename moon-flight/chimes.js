@@ -6,7 +6,7 @@ const tones={
  bell:[988,1480,1976],ready:[880,1174,1760],finish:[587,740,880,1174,1480,1760,2349],spent:[440,370,294],stop:[294,220]
 }
 export function chimes(enabled,speech=true){
- let paused=false,clip='',mouth=null,startAt=0,chatEnd=null
+ let speaker='',paused=false,clip='',mouth=null,startAt=0,chatEnd=null
  let ctx=null,master=null,started=false,wind=null,musicGain=null,voice=null,ticket=0,level=0
  const samples=new Map(),heard=new Set()
  function caption(key){
@@ -30,7 +30,7 @@ export function chimes(enabled,speech=true){
      voice.onended=null
      voice.stop();voice.disconnect();voice=null
    }
-   caption(null);level=0;clip='';mouth=null
+   caption(null);level=0;clip='';mouth=null;speaker=''
    const done=chatEnd;chatEnd=null
    ambience()
    done?.()
@@ -51,12 +51,12 @@ export function chimes(enabled,speech=true){
  }
  // Dialogue joins the same mix as the authored lines. Samples are decoded
  // by the chat controller, never exposed to the persistent voice library.
- function dialogue(buffer,done,offset=0){
+ function dialogue(buffer,done,offset=0,guest=''){
    if(paused||!enabled||!ctx||ctx.state!=='running'||document.hidden)return false
    silence()
    const id=ticket,src=ctx.createBufferSource()
    src.buffer=buffer;src.connect(master)
-   voice=src;level=Infinity;clip='dialogue';chatEnd=done
+   voice=src;level=Infinity;clip='dialogue';chatEnd=done;speaker=guest
    mouth=envelope(buffer);startAt=ctx.currentTime-offset;ambience()
    src.onended=()=>{if(id===ticket)silence()}
    try{src.start(0,offset)}catch{silence();return false}
@@ -203,7 +203,9 @@ export function chimes(enabled,speech=true){
    get context(){return ctx},get output(){return master},get clip(){return clip},
    stage(n){if(n!==stageLevel){stageLevel=n;ambience()}},
    get speaking(){return !!voice},
-   get talking(){return !!(mouth&&mouth[Math.floor((ctx.currentTime-startAt)*fps)])},
+   get talking(){return !speaker&&this.voiced},
+   get voiced(){return !!(mouth&&mouth[Math.floor((ctx.currentTime-startAt)*fps)])},
+   get speaker(){return speaker},
    get speech(){return speech},
    toggleSpeech(){speech=!speech;if(!speech)silence()},
    get enabled(){return enabled},toggle(){

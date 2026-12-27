@@ -1,7 +1,7 @@
 import {view} from '../js/gpu.js'
 import {planBloom} from '../toys/sky-draw-path.js'
 import {launch,applause} from '../toys/sky-draw-fx.js'
-import {portrait,ease,pass,around} from './lens.js'
+import {portrait,ease,pass} from './lens.js'
 import {smooth} from '../sim.js'
 
 const traceTime=3.37,flyTime=11.02
@@ -54,11 +54,12 @@ function inkLens({w,t}){
  return {p:[x-.15,y+3.25,z+1.29],yaw:180,pitch:6+7.4*ease(t,0,traceTime),fov:53,roll:0}
 }
 export const finale=[
- {at:540,site:'river',yaw:180,landmark:'月读川床　·　河灯',
+ {at:540,site:'river',yaw:180,
   cues:[[1.63,({w,spot,sound},quiet)=>{w.interact(spot);w.event.choice=1;if(!quiet)sound.play('ready')}]],
-  camera:({t,f})=>t<2.82?around(f.hero.p,78+4*t,1.87,.4,.22,46,.29):
-    pass(ease(t,2.8,8),[58.31,-18.53,2.11],[61.96,-18.22,1.38],[58.65,-15.37,.49],[60.91,-15.37,.29],48)},
- {at:548,site:'gate',yaw:180,camera:({u})=>pass(u,[-22,-108,12],[-7,-96,6],[0,-68,3],[0,-74,3],49)},
+  camera:({t})=>pass(ease(t,0,8),[58.31,-18.53,2.11],[61.96,-18.22,1.38],[58.65,-15.37,.49],[60.91,-15.37,.29],48)},
+ {at:548,site:'gate',yaw:180,camera:({u})=>pass(u,[-22,-108,12],[-11,-97,8],[0,-68,4],[0,-74,4],49)},
+ {at:550.52,site:'gate',yaw:0,cues:[[.67,({w})=>w.motion.react({emotion:'happy'})],[2.41,'peace']],
+  camera:({f,u})=>portrait(f,u,[173,2.24,.15,.36,40,.32],[184,1.88,.03,.34,41,.26])},
  {at:554,p:[0,-87.35],yaw:180,enter:draw,before:bloom,camera:inkLens,
   label:({t})=>t<2?'X　·　手绘花火':t<10.68?'在夜空中画一笔':'',
   cues:[[3.18,'point'],[10.93,'clap'],[flyTime,({sound},quiet)=>{if(!quiet)sound.play('launch')}],

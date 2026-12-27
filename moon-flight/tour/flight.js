@@ -5,10 +5,13 @@ const torii={id:'torii',name:'海上鸟居',p:[0,-72,8.2],radius:13,height:13.8}
 const arc=({pilot})=>pilot.use('curl',-1,torii)
 
 export const flight=[
- {at:60,p:[0,-13,4],yaw:180,form:'daily',air:true,landmark:'日常装　·　纸飞机',
+ // The Taiko bridge decks at z=7.75. Use the pilot's normal collision
+ // field and wait until both wings and camera clear the arch before rising.
+ {at:60,p:[46.3,17.84,2.30],yaw:0,form:'daily',air:true,landmark:'日常装　·　纸飞机',
   enter:({pilot})=>{pilot.wings=0},
-  input:({t})=>({forward:t<1?0:.79,up:t<4.3?.73:0}),
-  camera:({f,u})=>portrait(f,u,[28,4.1,.65,-.06,45,.48],[94,5.45,.61,-.34,48,-.29])},
+  input:({t})=>({forward:t<1.34?0:.47,up:t<6.96?0:.79}),
+  camera:({f,t})=>around(f.hero.p,-9+12*ease(t,0,4),4.58+.66*ease(t,5,10),
+    .8-.54*ease(t,3,6)+.92*ease(t,8,10),.16+.51*ease(t,4,7),52,.64-.3*ease(t,6,9))},
  {at:71,p:[0,-57,16],yaw:17,form:'daily',air:true,forward:.76,up:.20,
   camera:({f,u})=>portrait(f,u,[38,5.9,3.47,.2,48,-.9],[-9,7.6,3.3,.21,48,1.18])},
  {at:82,p:[26,2,23],air:true,form:'daily',yaw:42,forward:.6,
@@ -18,7 +21,7 @@ export const flight=[
   camera:({f,t})=>portrait(f,ease(t,0,7.4),[12,2.86,.48,.24,43,.33],[141,5.34,1.42,.4,52,.56])},
  {at:98,p:[22,-15,7.2],air:true,yaw:180,cues:[[1.5,'tide']],forward:.66,landmark:'掠潮　·　低空滑行',
   camera:({f,u})=>portrait(f,u,[133,5.2,1.58,.02,48,.69],[179,4.58,.55,.21,50,.45])},
- {at:106,p:[13,-66,13.8],air:true,yaw:-115,cues:[[.3,arc]],
+ {at:106,p:[13,-66,13.8],air:true,yaw:-115,cues:[[.3,arc],[8.14,'sit']],
   label:({t})=>t<7.7?'弦月　·　环绕鸟居':'空中侧坐',
   camera:({f,u,t})=>{
     const yaw=angle(f.hero.p,torii.p)

@@ -14,10 +14,10 @@ export function narration(sound,element){
      // Keep the current and upcoming lines resident even after repeated scrubbing.
      const record=bank.get(tag);bank.delete(tag);bank.set(tag,record);return
    }
-   const record={duration:7.4}
+   const record={duration:row[5]}
    bank.set(tag,record)
    if(bank.size>5)bank.delete(bank.keys().next().value)
-   record.bytes=fetch('voice/'+tag+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+   record.bytes=fetch('voice/'+tag+'.mp3?v=49a').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
  }
  function decode(row){
    if(!row||!sound.context)return
@@ -52,7 +52,9 @@ export function narration(sound,element){
      origin=line?.[0]??0
      fromStart=!jump&&enabled&&!paused
      if(line){
-       element.firstElementChild.textContent=line[2]
+       element.querySelector('b').textContent=line[4]
+       element.querySelector('p span').textContent=line[2]
+       element.dataset.actor=line[4]
        element.lastElementChild.textContent=line[3]
      }
    }
@@ -63,12 +65,12 @@ export function narration(sound,element){
      // first syllable. Keep a gap before the next cue. Seeks stay exact.
      const end=lines[i]?.[0]??duration
      const full=fromStart&&offset<=2.5&&t+data.duration+.45<end
-     if(sound.dialogue(data.buffer,null,full?0:offset)){
+     if(sound.dialogue(data.buffer,null,full?0:offset,line[4]==='露露卡'?'':line[4])){
        playing=line;fromStart=false
        if(full)origin=t
      }
    }
-   element.hidden=mode===2||!data||t-origin>Math.max(6.4,data.duration+.5)
+   element.hidden=mode===2||!data||t-origin>Math.min((lines[i]?.[0]??duration)-origin-.4,Math.max(5.3,data.duration+.62))
  }
  return {read,pause,setEnabled,get enabled(){return enabled},
    get audible(){return enabled&&sound.context?.state==='running'},

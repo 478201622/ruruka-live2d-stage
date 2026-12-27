@@ -19,7 +19,7 @@ function paintNet(s){
  const {f,t,sound}=s
  f.watchTank=true
  const game=s.play(t)
- if(!s.caught&&game.caught&&t<20)sound.play('finish')
+ if(!s.jumped&&!s.caught&&game.caught&&t<20)sound.play('finish')
  s.caught=game.caught
  paint(s.beforeFish,game,t-time(game),true)
  s.screen.moment.style.opacity=String(smooth(t/.52))
@@ -50,9 +50,9 @@ export const pond=[
  {at:188,p:[-34.16,46.9],yaw:270,enter:poolView,before:paintNet,camera:()=>({...pondWaterCam}),label:s=>s.hint},
  {at:212,p:[-65.22,62.94],yaw:0,enter:bank,landmark:'提着鱼袋　·　去栈桥',
   camera:({f,u})=>portrait(f,u,[134,3.6,.63,-.12,43,-.26],[101,2.19,.24,-.17,40,-.09])},
- {at:222,p:[-65.22,62.94],yaw:0,enter:bank,landmark:'灯籠流し桟橋　·　放生',cues:[[7,letGo]],
+ {at:222,p:[-65.22,62.94],yaw:0,enter:bank,landmark:'灯籠流し桟橋　·　放生',cues:[[2.18,letGo]],
   camera:({f,u,t})=>{
-    const q=ease(t,3,12)
+    const q=ease(t,1.68,9.3)
     return look(blend([-67.41,60.25,3.31],[-65.16,63.86,2.74],q),
       blend([-65.19,63.70,.84],[-64.98,65.97,.05],q),46)
   }}

@@ -4,13 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1226">
-<title>寄给你的花火 · 露露卡的十分钟夜游 | 月读星轨</title>
-<meta name="description" content="跟露露卡逛一次月读的夜市。十分钟的实时游览，从夜樱飞到屋顶，再选一张今晚的明信片。日语旁白，中日字幕。">
+<title>寄给你的花火 · 十分钟夜游剧场 | 月读星轨</title>
+<meta name="description" content="一盏灯、一张明信片。你愿意借她十分钟吗？露露卡与四位旅人的实时夜游剧场，日语配音，中日字幕。">
 <link rel="icon" type="image/svg+xml" href="crest.svg">
 <link rel="preload" as="font" type="font/ttf" crossorigin href="fair/title.ttf">
 <link rel="stylesheet" href="tour/screen.css">
 </head>
 <body>
+<svg id="printing-plates" aria-hidden="true"><defs>
+ <symbol id="i-fish" viewBox="0 0 32 32"><path d="M2 10Q7 10 11 15Q20 4 30 16Q20 28 11 17Q7 22 2 22Q5 16 2 10ZM15 11Q17 6 22 7L23 11M21 11Q17 16 21 21"/><circle cx="25" cy="15" r="1"/></symbol>
+ <symbol id="i-tea" viewBox="0 0 32 32"><path d="M5 14H25Q25 24 15 24Q5 24 5 14ZM25 15Q31 14 28 19Q27 21 23 21M4 26Q15 29 26 26M11 10C6 7 15 7 11 4M18 10C13 6 22 6 18 2"/></symbol>
+ <symbol id="i-tide" viewBox="0 0 32 32"><path d="M2 22Q9 22 13 14C16 8 24 9 24 15Q22 12 20 15Q17 20 29 20M4 26Q12 25 14 21Q19 26 28 24M12 5Q7 10 4 5Q6 12 12 11"/></symbol>
+ <symbol id="i-roof" viewBox="0 0 32 32"><path d="M2 12L4 15Q11 15 16 7Q21 15 28 15L30 12M4 15L6 18H26L28 15M9 18V26H23V18M14 26V21H18V26M4 27H28M16 7V4"/></symbol>
+</defs></svg>
 <main aria-label="月读星轨自动游览" id="theatre" data-controls>
  <canvas id="world" aria-label="实时游玩画面"></canvas>
  <div id="veil"></div>
@@ -18,7 +24,7 @@
  <header>
   <button id="chapters" aria-haspopup="dialog" aria-label="选择章节" title="选择章节 · C">
    <img src="crest.svg" width="36" height="36" alt="">
-   <span><small>月读星轨　·　自动游览</small><b></b></span><i></i>
+   <span><small>月读星轨　·　夜游剧场</small><b></b></span><i></i>
   </button>
   <div id="actions"><a href="fair.html?from=tour" id="back">返回首页</a><a id="join" href="./?walk=1&amp;fair=1">亲自游玩 <span>↗</span></a></div>
  </header>
@@ -30,15 +36,24 @@
  <div id="tag" hidden><span></span><strong></strong></div>
  <div id="detail" hidden></div>
  <div id="moment" hidden></div>
- <div id="narration" hidden><p></p><p lang="ja"></p></div>
+ <div id="paper" hidden></div>
+ <div id="seals" hidden aria-label="明信片上的印记"></div>
+ <div id="narration" hidden><p><b></b><span></span></p><p lang="ja"></p></div>
  <div id="souvenirs" hidden></div>
  <section id="closing" hidden>
-  <div class="mark">月 读 星 轨</div><h2>这一次，换你带路</h2>
-  <p>露露卡在表参道等你</p>
-  <div><a href="./?walk=1&amp;fair=1">开始漫步</a><a href="./?flight=1&amp;fair=1">自由飞行</a></div>
-  <button id="again">再看一次</button>
+  <article id="reply">
+   <div class="posthead"><small>月读星轨　/　回信</small><i>十 分<br>夜 游</i></div>
+   <h2>下一站，想和你去<span id="where">＿＿＿＿</span>。</h2>
+   <div id="places">
+    <a href="./?walk=1&amp;fair=1&amp;via=pond" data-hint="去捞一尾金鱼"><svg><use href="#i-fish"/></svg>萤鳞湾</a>
+    <a href="./?walk=1&amp;fair=1&amp;via=tearoom" data-hint="去茶寮门口看看"><svg><use href="#i-tea"/></svg>風月間</a>
+    <a href="./?walk=1&amp;fair=1&amp;via=gate" data-hint="在海上鸟居描一轮月弧"><svg><use href="#i-tide"/></svg>海上鸟居</a>
+   </div>
+   <p id="answer">选一处，和露露卡接着走。</p>
+   <div id="options"><button id="again">再看一次</button><a href="./?walk=1&amp;fair=1">开始漫步</a><a href="./?flight=1&amp;fair=1">自由飞行</a></div>
+  </article>
  </section>
- <button id="unlock" hidden><i></i><span>开启日语旁白</span></button>
+ <button id="unlock" hidden><i></i><span>开启日语配音</span></button>
  <footer>
   <div id="track">
    <div id="ticks"></div>
@@ -59,16 +74,24 @@
  </footer>
  <div id="loading" role="status">
   <div class="monogram"><img src="crest.svg" alt=""></div>
-  <strong>寄给你的花火</strong><div class="mark">月 读 星 轨</div>
+  <div class="mark">月 读 星 轨</div><strong>寄给你的花火</strong>
+  <span class="teaser">一盏灯、一张明信片。你愿意借她十分钟吗？</span>
+  <span id="overture" aria-hidden="true"><svg><use href="#i-fish"/></svg><svg><use href="#i-tea"/></svg><svg><use href="#i-tide"/></svg><svg><use href="#i-roof"/></svg></span>
   <progress value="0" max="1"></progress>
   <p>正在点亮港湾的灯火</p>
-  <button id="begin" disabled>准备日语旁白…</button>
+  <button id="begin" disabled>准备日语配音…</button>
+  <button id="silent" hidden>静音观看</button>
   <a href="fair.html">返回首页</a>
  </div>
  <div id="buffer" hidden role="status">转场中</div>
  <dialog id="contents" aria-labelledby="toc">
-  <div><h2 id="toc">选择章节</h2><button aria-label="关闭章节" id="dismiss">×</button></div>
+  <div><h2 id="toc">夜游节目单</h2><button aria-label="关闭章节" id="dismiss">×</button></div>
   <div id="destinations"></div>
+  <details id="company"><summary>出场旅人及配音</summary>
+   <p>露露卡　·　安娜　·　大肥鱼　·　蓝精灵　·　绯灯祈</p>
+   <p>日语合成配音　/　45 句对白　/　中日字幕</p>
+   <p>亲自游玩时，打开「找旅伴」可拜访 21 位旅人，或添加自己的角色。演出中的照片与收获只留在这次夜游。</p>
+  </details>
   <p>空格 暂停　　← → 跳转 10 秒　　↑ ↓ 换章　　M 声音　　F 全屏</p>
  </dialog>
 </main>

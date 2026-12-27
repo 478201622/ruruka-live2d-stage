@@ -1,3 +1,5 @@
+import {foley} from './foley.js'
+import {lantern} from './lantern.js'
 import {postcards} from './postcards.js'
 import {Stroll} from '../grounds.js'
 import {FreeFlight} from '../air.js'
@@ -14,18 +16,19 @@ import {opening} from './opening.js'
 import {clamp,smooth} from '../sim.js'
 import {duration} from './timeline.js'
 
+const guestKey={'安娜':'anna','大肥鱼':'ds','蓝精灵':'pixie','绯灯祈':'hiakari-inori'}
 export const shots=[...opening,...flight,...companions,...pond,...targets,...sweets,...parade,...weather,...rooftopTrip,...finale]
 
 // Each cut has a new starting position. Seeking only replays input inside
 // that cut, without rendering intermediate frames or seeking a saved game.
 export function direct(sky,sound,screen){
  const {decor,town,wardrobe}=sky
- const print=postcards(screen)
+ const album=screen.album=postcards(screen),light=lantern(),fx=foley(sound)
  const w=new Stroll(sky),pilot=new FreeFlight(town.paths)
  let current=null,local=0,cursor=0,scene=null
  const fresh=async (shot,jump)=>{
    const previous=jump?null:scene?.result
-   scene?.release?.()
+   await scene?.release?.()
    screen.moment.removeAttribute('style')
    current=shot
    local=cursor=0
@@ -38,7 +41,7 @@ export function direct(sky,sound,screen){
    if(wardrobe.id!==(shot.form||'white'))await wardrobe.change(shot.form||'white')
    wardrobe.hold(shot.grip||'free',true)
    sky.setWeather(shot.weather||'clear')
-   sky.setSeason(shot.season||'sakura')
+   sky.setSeason(shot.season||'sakura',true)
    w.time=pilot.time=shot.at
    w.place(p,yaw)
    if(air)pilot.place(p,yaw)
@@ -101,8 +104,12 @@ export function direct(sky,sound,screen){
    sky.advance(dt);town.advance(dt);sky.water.advance(dt)
    shot.before?.(scene,dt)
    f.cam=shot.camera?.(scene)??f.cam
+   light(scene)
+   f.stageCast=true
+   fx(at,jump)
+   if(sound.speaker)f.guestVoice={key:guestKey[sound.speaker],open:sound.voiced}
    sky.render(f,at)
-   print(at,jump)
+   album.print(at,jump)
    shot.after?.(scene,dt)
    const tag=shot.label?shot.label(scene):shot.landmark
    screen.detail.hidden=!tag||(!shot.label&&(t<.4||t>Math.min(span-.4,5.3)))

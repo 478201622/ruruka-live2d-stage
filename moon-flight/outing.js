@@ -58,7 +58,7 @@ export class Outing{
    const first=!this.entered&&params.get('fair')==='1'
    const via=first?params.get('via'):null
    if(first&&!landing&&via!=='pond'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
-     const stop=via==='tea'?(this.tea.target||w.list.find(s=>s.id==='sakura')):w.list.find(s=>s.id===via)
+     const stop=via==='tearoom'?this.tea.points.gate:via==='tea'?(this.tea.target||w.list.find(s=>s.id==='sakura')):w.list.find(s=>s.id===via)
      if(via==='tea'&&this.tea.open)this.tea.greeted=this.tea.host
      if(stop)w.place(stop.p,stop.yaw)
      else w.place([0,-16],180)
@@ -90,6 +90,10 @@ export class Outing{
      else if(via==='boats')this.boats.jump()
      else if(via==='friends')this.tea.friends.directory()
      else if(Object.hasOwn(destinations,via))this.field.visit(destinations[via])
+   }
+   if(via==='tearoom'&&!landing){
+     this.env.say(this.tea.open?'風月間北门　·　进门找店主聊聊，茶席就在窗边。':
+       this.tea.hasFlower?'風月間北门　·　按 E 送上樱枝。':'風月間北门　·　按 E 叩门，听听店主的邀约。',5500)
    }
    if(via==='tea'){
      const tea=this.tea
