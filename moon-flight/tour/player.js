@@ -257,11 +257,31 @@ async function start(){
  document.body.dataset.ready='1';ready=true
  if(!voice.enabled&&!muted&&document.referrer.startsWith(location.origin+'/'))enable()
  showPause();refresh()
- let wait=0
+ let wait=0,holdCue=false,holdSince=0
  async function tick(now){
-   if(document.hidden){last=0;return requestAnimationFrame(loopFrame)}
+   if(document.hidden){last=holdSince=0;return requestAnimationFrame(loopFrame)}
    const jumpTo=pending
    pending=null
+   // A seek can land in the last seconds of a line before its MP3 arrives.
+   // Keep the requested frame and exact offset. Never delay linear playback
+   // or wait for a future line. A new seek or mute cancels this hold.
+   if(holdCue){
+     if(jumpTo!==null||drag||!voice.pendingAt(time)||holdSince&&now-holdSince>=7000){
+       holdCue=false
+     }else if(!paused){
+       holdSince||=now
+       if(now-holdSince>=500){
+         $('buffer').textContent='正在载入日语配音'
+         $('buffer').hidden=false
+       }
+       last=0
+       // Web Audio may resume between frames while the scene is held.
+       speaker();controls()
+       return requestAnimationFrame(loopFrame)
+     }
+     holdSince=0
+     $('buffer').hidden=true
+   }
    if(jumpTo!==null||!drag&&(!paused&&!ended||redraw)){
      let target=jumpTo??Math.min(duration,time+(last&&!paused&&!ended?clamp((now-last)/1000,0,1):0))
      last=now;redraw=false
@@ -281,6 +301,7 @@ async function start(){
      time=target
      if(time>=duration&&!ended){ended=true;showPause()}
      voice.read(time,jumped)
+     if(jumped)holdCue=voice.pendingAt?.(time)
      refresh()
    }else controls()
    requestAnimationFrame(loopFrame)

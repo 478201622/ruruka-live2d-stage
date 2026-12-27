@@ -23,10 +23,10 @@ export function narration(sound,element){
    if(!row||!sound.context)return
    const data=bank.get(row[1])
    if(data.decode)return
+   data.loading=true
    data.decode=data.bytes.then(bytes=>bytes&&sound.context.decodeAudioData(bytes)).then(sample=>{
      if(sample){data.buffer=sample;data.duration=sample.duration}
-     data.bytes=null
-   }).catch(()=>{})
+   }).catch(()=>{}).finally(()=>{data.loading=false;data.bytes=null})
  }
  function setEnabled(value){
    enabled=value
@@ -74,6 +74,10 @@ export function narration(sound,element){
  }
  return {read,pause,setEnabled,get enabled(){return enabled},
    get audible(){return enabled&&sound.context?.state==='running'},
+   pendingAt(t){
+     const data=phrase&&bank.get(phrase[1])
+     return enabled&&data?.loading&&t-origin<data.duration-.1
+   },
    subtitles(){
      mode=(mode+1)%3
      element.lastElementChild.hidden=mode!==0
