@@ -13,6 +13,7 @@ import {travelName} from './passage.js'
 import {strideName} from './stride.js'
 import {behavior as checkedBehavior} from './routines.js'
 import {blankPond,checkPond,stepPond} from './town/ledger.js'
+import {byId as anglingFish,quote} from './fishing/records.js'
 import {blankWall,checkWall,placePhoto} from './fugetsu/photo-wall.js'
 import {emptyPurse,checkPurse,stepPurse,riverThanks} from './town/purse.js'
 import {cleanFairSky,fairPurse} from './atmosphere/weather.js'
@@ -128,8 +129,8 @@ export function change(w,event){
    const pond=stepPond(w.pond,event,opened(w))
    if(pond===w.pond)return w
    let purse=w.purse
-   if(event.op==='release'){
-     const value=riverThanks[w.pond.bag.species]
+   if(event.op==='release'||event.op==='letGo'){
+     const value=event.op==='release'?riverThanks[w.pond.bag.species]:quote(anglingFish(w.pond,event.id))
      purse={...purse,coins:purse.coins+value+bonus(purse,value,event.day)}
    }
    if(event.op==='feed')purse=tip(feedTreat(purse),event.day)

@@ -42,7 +42,11 @@ export function drawPromenade(g,frame,t){
     const c=walking&&!frame.calm?street.rehearsal(s):street.read(s)
     // The mirror pool remembers the last release, without consuming the
     // player's separate reunion at the river or copying a fish into the save.
-    if(s.id==='fish3')c.returning=frame.pond?.pond?.river.at(-1)?.species
+    if(s.id==='fish3'){
+      const fish=frame.pond?.pond?.river.at(-1)
+      c.returning=fish?.species
+      c.returnMark=fish?.mark
+    }
     // The hand and the stall can be in different parts of the frustum.
     if(c.partner||frame.walk?.streetPortrait){
       const i=frame.travellers?.find(i=>i.street.spot===s.id)

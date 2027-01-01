@@ -338,9 +338,25 @@ function pond(){
    flower(55,201,15,'#ffe3b9')+flower(184,94,9,'#f8b99a')+
    ring(53,115,5,paper,2)+ring(39,107,2.5,'#aaf0df',1.6)+dot(45,98,2.4)
 }
-export function pondSeal(){
+// A split bamboo rod and a lacquered float hang beneath a crescent.
+function angling(){
+ return dot(120,141,94,'#132d51',gild,2)+ring(120,141,88,gold)+
+   rays(120,141,64,i=>[95,i%4?98:101],glint,.9)+
+   path('M104 63A34 34 0 1 0 117 125A32 32 0 0 1 104 63Z',gild)+
+   star(113,92,10,paper)+star(98,104,4)+star(171,116,6,gild)+
+   path('M31 178Q84 62 156 78Q87 69 41 183Z','#b96246',gild,2.4)+
+   outline('M47 148l10 6M49 144l10 6M71 113l6 6M94 94l4 5',paper,2.5)+
+   outline('M155 78Q138 97 142 130M142 154Q135 165 124 174',glint,1.7)+
+   oval(142,154,43,8,'none','#8bd9db',2)+oval(142,154,24,4,'none',glint,1.5)+
+   path('M142 122Q124 142 142 156Q160 142 142 122Z','#e45a48',gild,2)+
+   outline('M135 139H149M142 121V111',paper,3)+
+   group('translate(126 196) rotate(-9) scale(.75)',koi())+
+   flower(61,185,10,'#ffcbba')+flower(189,153,9,'#ffe9c2')+
+   ring(71,157,4,paper,1.5)+dot(64,149,2.5)+star(141,212,7)
+}
+export function pondSeal(line=false){
  return illuminated('<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 32 224 222" stroke-linejoin="round" stroke-linecap="round">'+
-   frameDefs('#16283e','#226574','#e3ad84','#92e4e9')+pond()+'</svg>')
+   frameDefs('#16283e','#226574','#e3ad84','#92e4e9')+(line?angling():pond())+'</svg>')
 }
 // The target is also the face of a festival drum. A stream bursts across
 // its gold centre, leaving the lower band of the print free for the title.
@@ -447,6 +463,7 @@ const illustrations={
  ride:[ride,'#221844','#485c9e','#e78081','#a5e3ff'],
  night:[night,'#181936','#523e81','#ed6678','#ffd890'],
  street:[street,'#141b40','#2d7387','#9edcc1','#a7f5ed'],
+ angling:[angling,'#172039','#215162','#da8a79','#f4d599'],
  pond:[pond,'#16283e','#226574','#e3ad84','#92e4e9'],
  range:[range,'#161637','#354566','#cc5c4a','#92e4e9'],
  sakura:[sakura,'#253767','#628ed3','#ffc3b5','#ffdeed'],

@@ -33,6 +33,7 @@ const icons={
 const symbol=key=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'
 for(const n of document.querySelectorAll('i[data-icon]'))n.innerHTML=symbol(n.dataset.icon)
 document.querySelector('#pondGo img').src=pondSeal()
+document.querySelector('#anglingGo img').src=pondSeal(true)
 const scene=foyer($,symbol,tonight)
 
 const costumes={white:'白色礼装',shadow:'黑色礼装',daily:'日常装'}
@@ -115,7 +116,7 @@ function destination(id){
  if(id==='challenge')return route('flight',skin)+'&mode=challenge'
  if(id==='crane')return route('walk',skin)+'&parade=crane'
  if(id==='tea')return route('walk',skin,'tea')
- if(['pond','range','fortune','capsule','snack','streets'].includes(id))return route('walk',skin,id)
+ if(['pond','angling','range','fortune','capsule','snack','streets'].includes(id))return route('walk',skin,id)
  return route(id,skin)
 }
 function updateLook(){
@@ -350,6 +351,7 @@ window.addEventListener('keydown',e=>{
  const left=e.key==='ArrowLeft',right=e.key==='ArrowRight',up=e.key==='ArrowUp',down=e.key==='ArrowDown'
  if(!(left||right||up||down))return
  const items=panel?Array.from(panel.querySelectorAll('nav a,#leaves a,#pier,#looks button,#kept:not([hidden]) a')):doors
+ if(panel===$('arcade'))items.push($('anglingGo'))
  if(!items.length)return
  const current=items.indexOf(e.target)
  let i=current<0?(panel?0:doors.indexOf(landing)):current

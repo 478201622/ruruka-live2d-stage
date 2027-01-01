@@ -1,8 +1,9 @@
-import {add,blend,smooth} from '../sim.js'
+import {add,blend,clamp,smooth} from '../sim.js'
 import {diving,glide,wake} from './pond-swim.js'
 import {times} from '../ornaments.js'
 import {gate,gold,ice,milk,pearl,rod,sea,space,star,tau,wave,Z} from './stagecraft.js'
 import {drawGoldfish} from './pond-fish.js'
+import {windowPaper} from '../fishing/paper.js'
 import {slab} from './pond-stall.js'
 import {bellCharm} from './range-prizes.js'
 
@@ -106,12 +107,12 @@ function glass(g,at,t,low){
 // the same row sweep their own ends, offset by just under a quarter turn.
 const place=(i,n)=>(i-(n-1)*.5)*.371
 const row=(i,n)=>n===1?0:i%2?.115:-.115
-export function tankPose(index,count,t,feed,home,tempo=1){
+export function tankPose(index,count,t,feed,home,tempo=1,knock=null){
   const pair=count===4||count===3&&index!==1
   const phase=index%2*2.93+(index>1?1.05:0)
   const center=pair?(index<2?-.386:.386):0,reachX=pair?.265:.659
   const food=place(index,count)
-  const path=u=>{
+  const swimPath=u=>{
     const time=t+u*tempo,a=time*.692+phase+.086*sin(.41*time+index)
     const level=diving(time/(6.28+index*.173),index*.268+.341)
     const swim=[center+reachX*sin(a),.079*cos(a),-.145+.302*level]
@@ -132,6 +133,18 @@ export function tankPose(index,count,t,feed,home,tempo=1){
     p[2]=swim[2]+(eat[2]-swim[2])*rise+(-.145-swim[2])*dive
     return p
   }
+  const path=u=>{
+    const p=swimPath(u)
+    if(!knock||feed)return p
+    const {taps,age,follow}=knock
+    const a=age+u,tauAge=clamp((a-.52)/1.35,0,taps)*tau
+    const orbit=taps?gate(a,0,.52,.52+taps*1.35,1.32+taps*1.35):0
+    const aim=clamp(knock.x+u*knock.dx,center-reachX,center+reachX)
+    const height=clamp(knock.z+u*knock.dz,-.13,.141)
+    const seek=[aim+.012*sin(a*3),-.058+.016*cos(a*3),height+.015*sin(a*4)]
+    const circle=[center+(pair?.216:.308)*cos(tauAge),-.07-.057*sin(tauAge),.148*sin(tauAge)]
+    return blend(blend(p,seek,follow),circle,orbit)
+  }
   // As it leaves the food, the trailing upper lobe needs room to turn.
   const pitch=.431-.169*smooth((path(0)[2]-.084)/.077)
   const turn=feed?{age:feed.age,step:.45}:home?{age:home.age,step:.4625}:null
@@ -151,10 +164,14 @@ export function drawTank(g,state,t,low,tempo,bell=false){
   if(bell)bellCharm(g,at,t,low)
   garden(g,at,t,low)
   const swimmers=[]
+  const screen=state.knock?.id||pond.tank.findLast(f=>f.kind)?.id
   for(let i=0;i<pond.tank.length;i++){
     const fish=pond.tank[i],arriving=fish.id===home?.fish.id?home:null
-    const q=tankPose(i,pond.tank.length,t,feed,arriving,tempo)
-    const size=q.size*(arriving?.38+.62*smooth(arriving.age/.57):1)
+    const listening=state.knock?.id===fish.id?state.knock:null
+    const q=tankPose(i,pond.tank.length,t,feed,arriving,tempo,listening)
+    q.mark=fish.mark
+    if(screen===fish.id)windowPaper(g,at,fish,q,t,state.knock,low)
+    const size=q.size*(fish.kind?.755+.0059*fish.cm:1)*(arriving?.38+.62*smooth(arriving.age/.57):1)
     const swimmer={p:at(...q.p),dir:at.dir(...q.dir),size}
     drawGoldfish(g,swimmer.p,swimmer.dir,size,fish.species,t+4*i,low,q)
     swimmers.push(swimmer)
@@ -166,6 +183,28 @@ export function drawTank(g,state,t,low,tempo,bell=false){
     wake(g,q,t+i*.389,q.size,sites.tank.aim[2]+water,undefined,extra)
   }
   g.flush(2)
+  if(state.knock&&!feed){
+    const {id,taps,age,ring}=state.knock
+    const i=pond.tank.findIndex(f=>f.id===id)
+    if(i>=0){
+      const q=swimmers[i]
+      const hue=pond.tank[i].kind==='petal'?[2.6,1.02,1.31]:gold
+      if(ring<.89){
+        const o=at(0,-.382,water+.06)
+        g.ring(o,at.dir(.033+.255*ring),[0,0,.026+.153*ring],.005,hue,1-smooth(ring/.89),28)
+        g.glow(o,.186,hue,.81*(1-smooth(ring/.7)))
+      }
+      if(taps&&age>.52&&age<.52+taps*1.35){
+        const portion=(age-.52)/1.35%1
+        g.glow(q.p,.145,hue,.29)
+        for(let n=0;n<=Math.floor((age-.52)/1.35);n++){
+          const o=add(q.p,at.dir((n-1)*.046,0,.059+portion*.094+.013*sin(n)))
+          star(g,o,.023,hue,.94*(1-portion),n+age*2)
+        }
+      }
+      g.flush(2)
+    }
+  }
   if(feed||home){
     const a=(feed||home).age
     for(let j=0;j<(feed?18:10);j++){

@@ -1,5 +1,6 @@
 // A traveller remembers only a conversation or a show the player actually
 // joined. Visiting the programme, crossing the street or taking a photo is free.
+import {latestRelease as pondFriend} from '../fishing/records.js'
 import {missingVeil} from '../stalls/omikuji.js'
 import {nearby} from '../npc.js'
 import {guestStories} from '../invitation.js'
@@ -98,7 +99,7 @@ export function streetLine(w,key,seen){
  }
  const played=w.street.shows.includes(key)
  if(key==='lady_koi'){
-   const guest=w.pond.river.at(-1)
+   const guest=pondFriend(w.pond)
    if(guest){
      if(!played)return '你放归的「'+guest.name+'」游到这里了。去「红鲤漫游」唤一声，看它认不认得你？'
      return '看，最先跃起来的那尾「'+guest.name+'」，就是你放归的老朋友。池边的结带也染上了它的颜色。'
@@ -309,7 +310,7 @@ export class StreetFriends{
        c.key==='anna'&&i.carries?'这阵风还认得我们，风车也跟着转起来了！':lines[c.key].watch
      const result=first&&streetResult(this.current.street,c.key)
      const tag=result||(fresh?'新回忆 · '+title:'')
-     const returning=c.key==='lady_koi'&&this.current.pond.river.at(-1)
+     const returning=c.key==='lady_koi'&&pondFriend(this.current.pond)
      const line=returning?'是你放归的「'+returning.name+'」！它又认出你了。':watch
      env.say((tag?tag+'　':'')+c.name+'「'+line+'」',4100)
    }

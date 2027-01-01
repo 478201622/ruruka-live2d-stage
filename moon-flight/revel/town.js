@@ -201,6 +201,9 @@ export function townShows(bay,city,sound){
      range:range.sample(streetView.time),market:market.sample(streetView.time),tide:tide.sample(streetView.time,dt,w,calm),
      sights:nature.sample(streetView.time,dt,w,calm),
      clean:!!f.photo,photo:f.photo,stage:reel.stage,clock:score(preview?.reel,streetView.time),light,calm}
+   frame.angling=f.angling
+   if(f.angling)frame.sights=frame.sights.filter(s=>s.id!=='shadow_star_butterflies')
+   frame.pond.knock=f.knock
    reserveSetpieceSeats(bay.life,f.adventure)
    if(f.adventure){
      frame.adventure=f.adventure

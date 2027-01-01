@@ -72,6 +72,20 @@ p.storage{margin:16px 0 0;color:#cdbfc3;text-align:center;font-size:13px}
 @media(max-width:980px){#streetGo small{display:none}}
 @media(max-width:550px){#streetGo{font-size:13px;padding:5px 8px}#streetGo i{display:none}}
 #nightBalance{margin-left:auto;margin-right:1.7em;color:var(--gold);font:14px/1.5 var(--serif)}
+#arcade #anglingGo{
+ display:flex;align-items:center;gap:1em;color:#ffdda0;min-height:42px;margin-top:1.7vh;padding:.36em 1.05em;
+ font:600 clamp(14px,1.21vw,20px)/1.5 var(--serif);letter-spacing:.08em;
+ background:linear-gradient(93deg,#15314bf5,#203048c7 46%,#2b1c33da 90%),url(views/sakura.jpg) center 50%/cover;
+ border:1px solid #ddb57585;border-radius:3px 15px;box-shadow:inset 0 0 0 3px #10182ea1,inset 0 0 0 4px #ffe3a62e
+}
+#arcade #anglingGo:is(:hover,:focus-visible){border-color:#ffe8ab;filter:brightness(1.2)}
+#anglingGo small{color:#fcf0e3;font:clamp(12px,1.01vw,16px)/1.4 system-ui;letter-spacing:.04em}
+#anglingGo img{width:clamp(30px,4.5vh,48px);height:auto}
+#anglingGo span{margin-left:auto;font-size:.9em;white-space:nowrap}
+#anglingGo i{font-size:16px}
+#anglingGo+#gamesList{margin-top:1.9vh;row-gap:1.8vh}
+#anglingGo+#gamesList .ticket{width:min(94%,clamp(76px,calc(16.2vh - 16px),160px))}
+@media(max-width:820px){#anglingGo small{display:none}}
 #gamesList{display:grid;gap:clamp(10px,2.6vh,25px) 1.6vw;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(12px,2.8vh,30px)}
 #gamesList a{min-width:0;position:relative;display:flex;align-items:center;flex-direction:column;gap:clamp(5px,1.1vh,13px)}
 #gamesList .ticket{

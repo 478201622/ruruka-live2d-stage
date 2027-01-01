@@ -1,4 +1,6 @@
 import {capacity,found,nextReturn,released,species} from './ledger.js'
+import {box,fishIcon} from '../fishing/views.js'
+import {aquarium,residents,creel} from '../fishing/records.js'
 import {riverThanks} from './purse.js'
 import {bonus} from '../stalls/omikuji.js'
 
@@ -39,12 +41,12 @@ export function gameTile(p,stamp,skin){
    <span>${p.bag?p.bag.name+'在袋里，放生赚星币或带回家。':'捞金鱼 · 放生赚星币，或带回家养。'}</span></div></button>`
 }
 export function tankLink(p){
- return `<button class="fuBook pondHome" data-pond="go:tank"><b>窗边鱼缸</b><span>${p.tank.length} / ${capacity} 尾</span><small>${p.bag?'带'+p.bag.name+'去窗边':p.tank.length?'去喂鱼':'去看看'}　›</small></button>`
+ return `<button class="fuBook pondHome" data-pond="go:tank"><b>窗边鱼缸</b><span>${aquarium(p).length} / ${capacity} 尾</span><small>${p.bag?'带'+p.bag.name+'去窗边':aquarium(p).length?'去喂鱼':'去看看'}　›</small></button>`
 }
 const visit=(key,text,main=false)=>action('go:'+key,text,main)
 function tankRoute(tea,p){
  if(!tea.open)return action('invite',tea.hasFlower?'带樱枝去北门':tea.available?'给店主带一枝花':'先去摇落夜樱')
- return visit('tank','去鱼缸 · '+p.tank.length+'/'+capacity)
+ return visit('tank','去鱼缸 · '+aquarium(p).length+'/'+capacity)
 }
 // The catch is still in the net here. Only the transaction at the bank pays.
 export function fishRoutes(s,purse){
@@ -55,11 +57,13 @@ export function fishRoutes(s,purse){
  </span>`
 }
 export function fishBag(tea){
- const p=tea.world.data.pond,{bag,tank,river}=p
+ const p=tea.world.data.pond,{bag,river}=p,tank=aquarium(p)
  const atHome=!!bag&&tank.length<capacity
  const hint=!tea.open?'先送一枝夜樱给店主，就能带鱼回风月间。':atHome?'窗边还空着 '+(capacity-tank.length)+' 个位置。':'鱼缸已满。放生袋里的鱼后，可以到窗边取回别的鱼。'
- const nearby=tea.env.inAir()?'':tea.out.pond.focus()?.key
+ const w=tea.env.inAir()?null:tea.out.trip
+ const nearby=w?tea.out.pond.focus()?.key:''
  const release=nearby==='bank'?action('bank','在这里放生',true):visit('bank','去放流埠',true)
+ const canWalk=!!w&&nearby!=='bank'&&!w.roof&&!w.actor?.aboard
  const stroll=nearby==='stall'?action('walk:bank','沿岸步行'):''
  const active=bag?sign(bag.species,'鱼袋里有一尾'+bag.name,fishRoutes(bag.species,tea.world.data.purse)+hint,
     release+stroll+tankRoute(tea,p)+(tea.env.sky.wardrobe.grip!=='free'||tea.env.sky.water.active?action('hold','提在手上'):'')
@@ -73,7 +77,7 @@ export function fishBag(tea){
    const text=[bag?.species===s?'随身':'',home?'缸里 '+home:'',free?'放生 '+free.count:''].filter(Boolean).join(' · ')
    return `<li class="${seen?'':'unknown'}">${fishMark(seen?s:null)}<b>${seen||s!=='mirror'?name:'？？'}</b><small>${text||(s==='mirror'?'倒影':'未遇见')}</small></li>`
  }).join('')
- return `<div class="pondBag">${active}${note}<h3>鱼谱　<small>${known.size} / 7</small></h3><ul>${cards}</ul>
+ return `<div class="pondBag">${box(p,canWalk)}${active}${note}<h3>纸网鱼谱　<small>${known.size} / 7</small></h3><ul>${cards}</ul>
    <p class="pondFoot">缸里的星斑鱼会点亮茶室窗角。放回河里的每一尾鱼，都会在鱼灯旁认出你的脚步。<br>${known.has('mirror')?'镜月 · 在灯影与真鱼重合的一刻，捞起了水里的月亮。':'摊主悄悄说，巨鲤灯游过水面时，试试把倒影和真鱼一起捞起来。'}</p></div>`
 }
 export function bankPage(p,extra=0){
@@ -82,25 +86,29 @@ export function bankPage(p,extra=0){
    sign(nextReturn(p)?.species||'gold','河面上漾着灯影',p.river.length?'之前放走的鱼，已经跟到鱼灯旁边。':'去萤鳞湾捞一尾金鱼，再来这里放生。',(p.river.length?visit('parade','去看鱼灯',true):'')+visit('stall','去捞金鱼',!p.river.length))
 }
 export function tankPage(p,bell=false,rest=false,feed='撒一撮鱼食',tip=''){
- const {bag,tank}=p,full=tank.length===capacity
+ const {bag}=p,tank=aquarium(p),full=tank.length===capacity
+ if(!bag&&!p.tank.length&&(residents(p).length||creel(p).length)){
+   const options=(tank.length?action('feed:'+p.fed,feed):'')+(rest?action('rest','窗边小憩 · 慢吉 +15',true):'')
+   return (options?row(options):'')+(tip?'<p class="pondFoot">'+tip+'</p>':'')
+ }
  const title=bag?full?'鱼缸已经住满了':'让'+bag.name+'住在窗边？':tank.length?'窗边鱼缸 · '+tank.length+' 尾':'这里能养四尾鱼'
- const text=bag?full?'可以先去放流埠，再回来给鱼缸腾个位置。':'入缸后可以喂食、看鱼吐泡泡，也能随时用空鱼袋带它出门。':tank.length?'喂食时看看它们会游向哪里。也可以挑一尾鱼陪你出门。':'在萤鳞湾捞到金鱼后，把它带回家吧。'
+ const text=bag?full?'可以先去放流埠，再回来给鱼缸腾个位置。':'入缸后可以喂食、看鱼吐泡泡，也能随时用空鱼袋带它出门。':tank.length?'喂食时看看它们会游向哪里。也可以挑一尾鱼陪你出门。':'在霞樱汀钓鱼，或去萤鳞湾捞一尾金鱼带回家。'
  const guest=tank.some(f=>f.species==='star')?' 夜光星斑已入住，摆上茶点试着引来稀客吧。':' 养一尾夜光星斑，再摆上茶点，可能会有稀客来访。'
  const primary=bag?(full?visit('bank','去放流埠',true):action('home:'+bag.id,'放进鱼缸',true)):(!tank.length?visit('stall','去捞金鱼',true):'')
  const food=tank.length?action('watch','近看鱼缸',!primary)+action('feed:'+p.fed,feed):''
  return sign(bag?.species||tank[0]?.species||'moon',title,text+tip+guest+(bell?' 你在夜市赢的金铃熊挂在鱼缸右上角。':''),primary+food+(rest?action('rest','窗边小憩 · 慢吉 +15',true):''))+
-   `<ul class="pondResidents">${tank.map(f=>`<li>${fishMark(f.species)}<b>${f.name}</b>${bag?'':action('take:'+f.id,'装进鱼袋')}</li>`).join('')}</ul>`
+   `<ul class="pondResidents">${p.tank.map(f=>`<li>${fishMark(f.species)}<b>${f.name}</b>${bag?'':action('take:'+f.id,'装进鱼袋')}</li>`).join('')}</ul>`
 }
 export function watchPage({tank,fed},feed='撒一撮鱼食'){
  return `<section class="pondWatch"><h2 hidden id="nightHeading">近看窗边鱼缸</h2>
-    <div class="pondNames">${tank.map(f=>`<span>${fishMark(f.species)}${f.name}</span>`).join('')}</div>
+    <div class="pondNames">${tank.map(f=>f.kind?`<button type="button" data-resident="${f.id}">${fishIcon(f)}${f.name} · ${f.cm} cm</button>`:`<span>${fishMark(f.species)}${f.name}</span>`).join('')}</div>
     <div class="pondWatchBar">${action('feed:'+fed,feed,true)}${action('close','回到窗边')}</div>
   </section>`
 }
 export function guide(p,key,inHand){
  const f=p.bag||(key==='tank'?p.tank[0]:nextReturn(p))
  if(!f)return ''
- const headline=p.bag?(inHand?'提着':'收好')+' · '+f.name:key==='tank'?'窗边鱼缸 · '+p.tank.length+' 尾':'放生 · '+released(p)+' 尾'
+ const headline=p.bag?(inHand?'提着':'收好')+' · '+f.name:key==='tank'?'窗边鱼缸 · '+aquarium(p).length+' 尾':'放生 · '+released(p)+' 尾'
  const next=p.bag?'放生赚星币 · 回家养鱼':key==='bank'?'去鱼灯巡城重逢':key==='parade'?'再去捞一尾鱼':'近看鱼缸 · 喂食'
  const target=p.bag?'map':key==='bank'?'go:parade':key==='tank'?'watch':'go:stall'
  return `<button data-pond="${target}">${fishMark(f.species)}<span><b>${headline}</b><small>${next}　›</small></span></button>`

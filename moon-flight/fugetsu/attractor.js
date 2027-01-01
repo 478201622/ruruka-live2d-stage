@@ -1,3 +1,4 @@
+import {aquarium} from '../fishing/records.js'
 import {hosts,pos} from '../npc.js'
 import {flat,angle,wrap,coords} from '../sim.js'
 import {pairPortrait} from '../social/companion-photo.js'
@@ -110,7 +111,7 @@ export class TeaAttractor{
    this.entered=true
    const {purse,pond}=this.world.data,others=this.company()
    const blocked=others.map(i=>i.model).filter(Boolean)
-   const id=chooseGuest({fox,sakura,wall,tank:pond.tank,season:purse.season,owned:purse.owned,blocked},this.roll())
+   const id=chooseGuest({fox,sakura,wall,tank:aquarium(pond),season:purse.season,owned:purse.owned,blocked},this.roll())
    if(!id||id==='light_fox')return this.id=id
    const point=station(w,id,others)
    if(!point)return ''

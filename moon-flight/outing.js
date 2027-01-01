@@ -57,7 +57,7 @@ export class Outing{
    const params=new URLSearchParams(location.search)
    const first=!this.entered&&params.get('fair')==='1'
    const via=first?params.get('via'):null
-   if(first&&!landing&&via!=='pond'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
+   if(first&&!landing&&via!=='pond'&&via!=='angling'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
      const stop=via==='tearoom'?this.tea.points.gate:via==='tea'?(this.tea.target||w.list.find(s=>s.id==='sakura')):w.list.find(s=>s.id===via)
      if(via==='tea'&&this.tea.open)this.tea.greeted=this.tea.host
      if(stop)w.place(stop.p,stop.yaw)
@@ -78,6 +78,7 @@ export class Outing{
    this.boats.enter()
    if(via==='shore'&&!landing)this.play.command('shore')
    else if(via==='pond'&&!landing)this.pond.arrive('stall')
+   else if(via==='angling'&&!landing)this.pond.line.start()
    else if(via==='range'&&!landing)this.range.arrive()
    else if(this.market.has(via)&&!landing)this.market.arrive(via)
    else this.show()

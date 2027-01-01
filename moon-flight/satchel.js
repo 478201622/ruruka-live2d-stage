@@ -158,7 +158,7 @@ function teaRoom(tea){
 }
 // Each route still names the original leaf. The bookshelf is navigation only.
 const shelves=[
- ['prizes','逛街随身','bag','查星币与券，带金鱼去放生，或给旅伴挑一份惦记的点心。',[['prizes','夜市奖品'],['pond','鱼袋'],['snacks','祭典小吃']]],
+ ['prizes','逛街随身','bag','查星币与券，带金鱼去放生，或给旅伴挑一份惦记的点心。',[['prizes','夜市奖品'],['pond','鱼袋与鱼篓'],['snacks','祭典小吃']]],
  ['charms','穿搭图鉴','parasol','三套造型都能搭配。手上只展示一件物品，点被遮挡的配饰就能换上。',[['charms']]],
  ['wild','风物与天象','gate','拍下 24 种风物，照明信片找机位。到茶室北门可以换季、召回见过的天象。',[['wild','风物志'],['cards','明信片寻景'],['sky','祈愿铃与换季'],['streets','街头游玩']]],
  ['friends','旅伴与玩法','pals','查看信物与心愿，准备水战装备，或回茶室听铃、分享点心。',[['friends','旅伴信物'],['gear','水战道具'],['tea','茶席收藏']]]
@@ -200,7 +200,7 @@ const games=[
 ]
 const gameStamps=[
  ['street',1,'锦鲤'],['sakura',2,'樱浪'],['chimes',3,'风铃'],['treats',4,'茶点'],
- ['ride',0,'纸翼'],['night',8,'花火'],['revel',7,'赤狐'],['pond',6,'灯影'],['range',5,'星靶']
+ ['ride',0,'纸翼'],['night',8,'花火'],['revel',7,'赤狐'],['pond',6,'灯影'],['range',5,'星靶'],['angling',10,'钓月']
 ]
 function stamp(n){
  const [id,index,word]=gameStamps[n]
@@ -211,6 +211,9 @@ export function gameMenu(tea){
  const via=tea.env.inAir?.()?'flight':tea.w.nearby()?.id||'walk'
  const stage=tea.env.sky.town?.current
  const show=stage?.act?{...stage,title:stage.name}:showAt(via)
+ const angling='<button type="button" class="gameTile anglingTile" data-rod="start"><img alt="" src="fair/views/sakura.jpg">'+
+   stamp(9)+'<div><small>霞樱汀　·　茶寮風月間　›</small><strong>窗边的第一尾鱼</strong>'+
+   '<span>钓鱼 · 养在窗边，或放生后与它重逢。</span></div></button>'
  const poster='<button type="button" class="gameTile tourTile" data-city="programme"><img alt="" src="revel/bill/'+(show?.id||'drum')+'.webp">'+
    stamp(6)+'<div><small>'+(show?show.place+' · '+show.title:'城市演出 · 17 场')+'　›</small><strong>月下巡演</strong>'+
    '<span>选一处演出，靠近后按 V 回应。</span></div></button>'
@@ -222,5 +225,5 @@ export function gameMenu(tea){
  }).join('')
  tea.env.page('games',heading('互动游戏','close','选择一项开始')+
     '<button class="playFold" type="button" data-fu="bag/streets"><strong>街头游玩</strong> 街头奇遇　·　拾星砂　·　画烟花　·　漂流纸船　·　风铃道 <span>打开手册　›</span></button>'+
-    '<div class="gameGrid">'+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
+    '<div class="gameGrid">'+angling+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
 }

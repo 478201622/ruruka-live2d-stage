@@ -117,7 +117,7 @@ function koiWell(g,s,c,at){
     const o=at(r*cos(u),r*sin(u),.585+.015*sin(4*t+i))
     const dir=at.dir(-sin(u),cos(u),0)
     if(!i&&c.returning){
-      if(!(k&&c.partner==='lady_koi'&&a<4.17))drawGoldfish(g,o,dir,.294,c.returning,t,low,{size:.294})
+      if(!(k&&c.partner==='lady_koi'&&a<4.17))drawGoldfish(g,o,dir,.294,c.returning,t,low,{size:.294,mark:c.returnMark})
     }else if(s.id==='fish1'&&!low)drawGoldfish(g,o,dir,.206,['gold','sakura','koi','star'][i],t+i)
     else fish(g,o,dir,.177,i%2?berry:milk,sin(11*t+i))
   }
@@ -134,7 +134,7 @@ function koiWell(g,s,c,at){
       const o=path(u),col=(i+s.variation)%4?i%2?berry:gold:milk
       const dir=sub(path(u+.012),o)
       if(!i&&c.returning&&c.partner==='lady_koi'){
-        drawGoldfish(g,o,dir,.294+.36*f,c.returning,t,low,{size:.294+.36*f})
+        drawGoldfish(g,o,dir,.294+.36*f,c.returning,t,low,{size:.294+.36*f,mark:c.returnMark})
         list.push({u,path,tint:coatFor(c.returning).glaze})
       }else{
         fish(g,o,dir,f*.522+.13,col,sin(a*13+i))

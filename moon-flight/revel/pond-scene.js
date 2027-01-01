@@ -9,7 +9,7 @@ const last=(list,fish)=>fish?list.find(f=>f.id===fish.id):list.at(-1)
 
 export function pondScene(city,street){
   const sites=pondSites(city),effects={}
-  let snapshot=empty,onCall=null
+  let snapshot=empty,onCall=null,chooseFish=null
   function setPond(value){
     snapshot=value||empty
     for(const [key,q] of Object.entries(effects)){
@@ -43,7 +43,7 @@ export function pondScene(city,street){
     return target
   }
   function meet(frame,path){
-    const fish=pulse('call',frame,null,path)
+    const fish=pulse('call',frame,chooseFish?.(),path)
     if(fish)onCall?.(fish)
   }
   function sample(t){
@@ -54,7 +54,7 @@ export function pondScene(city,street){
     }
     return state
   }
-  return {sites,setPond,pulse,meet,sample,onPondCall(fn){onCall=fn}}
+  return {sites,setPond,pulse,meet,sample,onPondCall(fn,choose){onCall=fn;chooseFish=choose}}
 }
 
 export function lanternPose(call,calm){
@@ -64,10 +64,11 @@ export function lanternPose(call,calm){
   const arc=Math.sin(Math.PI*enter)*wave
   const drift=Math.sin(t*1.61)*wave
   const glow=Math.sin(t*1.94)*.5+.5
+  const echo=call.fish?.echo||0,answer=echo?Math.min(echo,Math.max(0,t-2)/1.35)*Math.PI*2:0
   const p=coords(blend(from,end,1-(1-enter)**2),yaw,
-    .12*drift+.63*arc+2*leave,side*(arc*.72+.147*Math.sin(1.29*t)*wave+leave),
-    arc*.81+wave*.118*Math.cos(t*1.83)+leave*3.65)
+    .12*drift+.63*arc+2*leave+.22*wave*Math.sin(answer),side*(arc*.72+.147*Math.sin(1.29*t)*wave+leave),
+    arc*.81+wave*(.118*Math.cos(t*1.83)+.166*(1-Math.cos(answer)))+leave*3.65)
   return {p,yaw:yaw-side*(110+22*drift+44*arc-58*leave),pitch:5*drift-18*arc+37*leave,
-    roll:7*drift,scale:.052*call.size*(.42+.58*enter)*(1-leave),flash:.085+.212*glow+.29*arc,
+    roll:7*drift+12*wave*Math.sin(answer),scale:.052*(call.fish?.cm?.87+call.fish.cm*.004:1)*call.size*(.42+.58*enter)*(1-leave),flash:.085+.212*glow+.29*arc,
     time:t,beat:t*1.75,calm}
 }

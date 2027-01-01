@@ -6,6 +6,7 @@ import {coatFor,drawGoldfish,drawFriend} from './pond-fish.js'
 import {lanternPose} from './pond-scene.js'
 import {drawScoopStall} from './pond-stall.js'
 import {drawTank} from './pond-tank.js'
+import {drawShore} from '../fishing/shore.js'
 const {cos,sin,PI}=Math
 const water=[.025,.314,.407],peach=[2.62,.419,.233]
 const current=(bank,x,y,z=0)=>add(bank.aim,[x,y,z])
@@ -88,14 +89,20 @@ function drawBank(g,frame,t,low){
     shoal.push(o)
   }
   const friends=[],project=throughWater(g.view.eye)
-  for(const [i,f] of pond.river.entries()){
+  // Show only two recent rod catches here. Older individuals can still be
+  // called by ID at the parade. Keep the just-released one in the shot.
+  const visitors=pond.river.filter(f=>f.kind&&f.id!==release?.fish.id).slice(release?.fish.kind?-1:-2)
+  if(release?.fish.kind)visitors.push(release.fish)
+  const river=visitors.length?[...pond.river.filter(f=>!f.kind),...visitors]:pond.river
+  for(const [i,f] of river.entries()){
     const recent=f.id===release?.fish.id?release:null
-    const q=riverPose(bank,i,pond.river.length,t,recent?proximity:near,recent,frame.calm?.425:1)
+    const q=riverPose(bank,i,river.length,t,recent?proximity:near,recent,frame.calm?.425:1)
+    q.mark=f.mark
     // Only the brief airborne portion casts a reflection. The underwater
     // fish are seen through the main surface, never duplicated below it.
     if(g.view.mirror&&q.p[2]<.073)continue
     if(!g.view.mirror)q.project=project
-    drawGoldfish(g,q.p,q.dir,.515,f.species,t+i,low,q)
+    drawGoldfish(g,q.p,q.dir,f.cm?.33+f.cm*.007:.515,f.species,t+i,low,q)
     friends.push({...q,hue:coatFor(f.species).glaze})
   }
   for(const e of [-1,1]){
@@ -169,6 +176,7 @@ function reunion(g,call,calm,low){
 }
 
 export function drawPond(g,frame,t){
+  drawShore(g,frame,t)
   const {sites,call}=frame.pond
   const v=g.view,low=frame.light||v.mirror
   const time=frame.calm?t*.425:t

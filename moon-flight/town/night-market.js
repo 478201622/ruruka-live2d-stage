@@ -3,13 +3,17 @@ import {project} from '../sky.js'
 import {heading} from '../nightui.js'
 import {pondSites,pondWaterCam} from '../revel/pond-sites.js'
 import {openScoop} from '../stalls/ui.js'
-import {nextReturn} from './ledger.js'
 import {extraBubbles,nextFeed} from '../fugetsu/hosting.js'
 import {riverThanks} from './purse.js'
 import {bonus,dailySign,dayKey} from '../stalls/omikuji.js'
 import {guide,bankPage,tankPage,watchPage} from './pond-view.js'
+import {FishingVisit} from '../fishing/visit.js'
+import {anglingSite} from '../fishing/angler.js'
+import {aquarium,creel,residents} from '../fishing/records.js'
+import {WindowVisit} from '../fishing/window.js'
 
 const venues={
+ angling:['霞樱汀 · 樱汀桥畔','在这里下竿',2.15],
  stall:['金魚すくい・蛍鱗庵','捞金鱼',2.45],
  bank:['灯籠流し桟橋','在水边放生',2.15],
  tank:['窗边鱼缸','照看金鱼',1.7],
@@ -26,9 +30,11 @@ export class NightMarket{
    this.badge=document.getElementById('pondGuide')
    const {sky,root}=this.env
    const spots=pondSites(sky.town.paths)
+   spots.angling=anglingSite(sky.town.paths)
    this.sites=Object.entries(venues).map(([key,[name,verb,r]])=>({...spots[key],id:'pond.'+key,key,name,verb,r}))
+   this.line=new FishingVisit(this)
    this.sync()
-   sky.town.onPondCall(f=>{if(f)this.reunion(f,false)})
+   sky.town.onPondCall(f=>{if(f)this.reunion(f,false)},()=>this.line.returning())
    root.addEventListener('click',e=>{
      const b=e.target.closest('[data-pond]')
      if(!b||b.disabled)return
@@ -43,7 +49,7 @@ export class NightMarket{
    const old=this.last
    if(p===old)return
    this.last=p
-   sky.town.setPond(p)
+   this.line.sync()
    if(!old)return
    if(p.bag&&old.bag?.id!==p.bag.id)this.carry()
    if(!p.bag&&old.bag&&this.transient){
@@ -66,18 +72,21 @@ export class NightMarket{
    if(this.tea.editing||this.w.actor.aboard)return null
    const {p}=this.w
    for(const s of this.sites){
-     if(s.key==='tank'&&!this.tea.open||s.key==='parade'&&!this.data.river.length)continue
      if(Math.abs(s.p[2]-p[2])>1.25||flat(s.p,p)>s.r)continue
+     if(s.key==='tank'&&!this.tea.open||s.key==='parade'&&!this.line.returning())continue
      if(s.key==='stall'&&this.data.bag)return {...s,verb:'查看鱼袋'}
-     if(s.key==='bank'&&!this.data.bag)return {...s,verb:'望向河面'}
-     if(s.key==='tank'&&(this.data.bag||!this.data.tank.length))return {...s,verb:'看看鱼缸'}
+     if(s.key==='bank'){
+       if(this.line.goal==='parade'&&this.line.fish?.where==='river')return {...s,verb:'沿河灯去重逢'}
+       if(!this.data.bag&&!creel(this.data).length)return {...s,verb:'望向河面'}
+     }
+     if(s.key==='tank'&&(this.data.bag||!aquarium(this.data).length))return {...s,verb:'看看鱼缸'}
      return s
    }
    return null
  }
  tap(x,y,depth){
    const s=this.focus()
-   if(!s||this.w.destination||s.key==='parade'||s.key==='bank'&&!this.data.bag)return false
+   if(!s||this.w.destination||s.key==='parade'||s.key==='bank'&&!this.data.bag&&!creel(this.data).length)return false
    const q=project(this.env.sky.view,s.aim)
    if(!q||depth+.65<q.d)return false
    const scale=innerHeight/(2*q.d*Math.tan(this.out.frame.cam.fov*Math.PI/360))
@@ -88,17 +97,21 @@ export class NightMarket{
  update(near){
    const {sky}=this.env,p=this.data
    const key=near?.key,held=sky.wardrobe.grip==='free'&&!sky.water.active&&!this.tea.world.data.purse.food.held&&!sky.snacking&&!sky.wardrobe.showing(this.tea.world.data.purse.hand)
-   const show=!!(p.bag||key==='bank'&&p.river.length||key==='parade'||key==='tank'&&p.tank.length)
-   const hidden=!show||this.tea.editing||!this.tea.words.hidden||!!this.w.destination
+   const step=this.line.goingHome?[this.tea.open,this.tea.hasFlower,this.tea.available,this.w.nearby()?.id].join('/'):''
+   if(this.badgeData!==p||this.badgeKey!==key||this.held!==held||this.step!==step){
+     this.step=step;this.badgeData=p;this.badgeKey=key;this.held=held
+     const legacy=p.bag||key==='bank'&&p.river.length||key==='parade'||key==='tank'&&p.tank.length
+     this.badge.innerHTML=this.line.badge(key)||(legacy?guide(p,key,held):'')
+   }
+   const hidden=!this.badge.firstElementChild||this.tea.editing||!this.tea.words.hidden||!!this.w.destination
    if(this.badge.hidden!==hidden)this.badge.hidden=hidden
-   if(hidden||this.badgeData===p&&this.badgeKey===key&&this.held===held)return
-   this.badgeData=p;this.badgeKey=key;this.held=held
-   this.badge.innerHTML=guide(p,key,held)
  }
  disposePanel(){
    const off=this.unmount
    this.unmount=null
-   if(this.water||this.aquarium){
+   if(this.water||this.aquarium||this.line.active){
+     this.line.dispose()
+     this.aquarium?.knock?.dispose()
      this.water=null
      this.aquarium=null
      delete this.env.stage.dataset.dipping
@@ -107,18 +120,21 @@ export class NightMarket{
  }
  // View the tank in place, in real time. Keep walk input paused, so a feed
  // runs on the same town clock before, during and after this close-up.
- watch(){
-   this.env.page('aquarium',watchPage(this.data,nextFeed(this.tea.world.data.purse))+errorLine)
+ watch(arrival=false){
+   this.env.page('aquarium',watchPage({...this.data,tank:aquarium(this.data)},nextFeed(this.tea.world.data.purse))+errorLine)
    const cam={p:[82.42,9.51,2.15],yaw:90,pitch:-12.5,fov:32,roll:0}
    const button=this.dialog.querySelector('[data-pond^="feed:"]')
    this.aquarium={frame:{...this.out.frame,cam,watchTank:true},age:0,button}
+   if(residents(this.data).length)this.aquarium.knock=new WindowVisit(this,arrival)
    this.env.stage.dataset.dipping='tank'
    this.waterView(0)
  }
  waterView(dt){
+   if(this.line.active)return this.line.active.tick(dt)
    if(this.aquarium){
      const v=this.aquarium
      v.age+=dt
+     v.frame.knock=v.knock?.tick(dt)
      v.frame.cam.fov=Math.max(32,Math.atan(.51*innerHeight/innerWidth)*360/Math.PI)
      this.env.sky.render(v.frame,this.w.time+v.age)
      const feeding=this.env.sky.town.pondFeeding
@@ -145,7 +161,8 @@ export class NightMarket{
  }
  site(key){
    const site=this.sites.find(q=>q.key===key)
-   return site&&Object.assign(site,pondSites(this.env.sky.town.paths)[key])
+   const paths=this.env.sky.town.paths
+   return site&&Object.assign(site,key==='angling'?anglingSite(paths):pondSites(paths)[key])
  }
  stroll(key){
    const s=this.site(key)
@@ -187,6 +204,8 @@ export class NightMarket{
    const [op,id]=key.split(':'),p=this.data
    if(op==='close')return this.env.close()
    if(op==='map')return this.tea.run('bag/pond')
+   if(op==='bank'||(op==='go'||op==='walk')&&id==='bank')this.line.select('','')
+   if((op==='go'||op==='walk')&&id==='parade')this.line.select('','paper')
    if(op==='go')return this.arrive(id)
    if(op==='walk')return this.stroll(id)
    if(op==='bank'&&this.focus()?.key==='bank')return this.act()
@@ -222,7 +241,7 @@ export class NightMarket{
      finally{this.tea.busy=false}
      return
    }
-   if(op==='watch'&&p.tank.length)return this.watch()
+   if(op==='watch'&&aquarium(p).length)return this.watch()
    const f=op==='home'?p.bag:p.tank.find(x=>x.id===id)
    const previous=this.tea.world.data.purse.coins
    const treat=extraBubbles(this.tea.world.data.purse)
@@ -230,6 +249,7 @@ export class NightMarket{
      this.env.sky.town.pondPulse('feed',null,treat)
      const tipped=previous<this.tea.world.data.purse.coins
      if(this.aquarium){
+       this.aquarium.knock?.feeding()
        this.aquarium.button.dataset.pond='feed:'+this.data.fed
        this.aquarium.button.textContent=nextFeed(this.tea.world.data.purse)
        if(tipped)this.dialog.querySelector('.pondNames')?.insertAdjacentHTML('beforeend','<span>慢吉 · 谢礼 +15 星币</span>')
@@ -253,26 +273,36 @@ export class NightMarket{
    this.w.stop();this.tea.dismiss();this.out.hideTray()
    const p=this.data
    switch(s.key){
+   case 'angling':
+     this.line.start()
+     break
    case 'stall':
      if(p.bag)this.tea.run('bag/pond')
      else this.scoop()
      break
-   case 'bank':
-     this.env.page('pond',heading('灯籠流し桟橋','close','放生与重逢')+bankPage(p,p.bag?bonus(this.tea.world.data.purse,riverThanks[p.bag.species]):0)+errorLine)
+   case 'bank':{
+     if(this.line.goal==='parade'&&this.line.fish?.where==='river'){
+       this.arrive('parade')
+       break
+     }
+     const card=this.line.bank()
+     this.env.page('pond',heading('灯籠流し桟橋','close','放生与重逢')+(card||bankPage(p,p.bag?bonus(this.tea.world.data.purse,riverThanks[p.bag.species]):0))+errorLine)
      break
+   }
    case 'tank':
      const purse=this.tea.world.data.purse,rest=dailySign(purse)?.id==='gentle'&&!purse.lot.tipped
-     this.env.page('pond',heading('窗边鱼缸','close','茶寮・風月間')+tankPage(p,purse.owned.includes('bell_charm'),rest,nextFeed(purse),
+     this.env.page('pond',heading('窗边鱼缸','close','茶寮・風月間')+this.line.tank()+tankPage(p,purse.owned.includes('bell_charm'),rest,nextFeed(purse),
         extraBubbles(purse)==='all'?' 星砂鱼食让整缸金鱼吐双倍泡泡，用完还有普通鱼食。':extraBubbles(purse)==='sakura'?' TML 留下的花瓣让樱花斑吐双倍泡泡。':'')+errorLine)
      break
    case 'parade':
-     this.reunion(nextReturn(p),true)
+     this.reunion(this.line.returning(),true)
      break
    }
    return true
  }
  async reunion(f,trigger){
    if(!f||this.tea.busy)return
+   if(f.kind)return this.line.reunion(f,trigger)
    const fresh=this.data.river.find(x=>x.id===f.id)
    if(!fresh||!fresh.called&&!await this.save({op:'call',id:f.id}))return
    if(trigger)this.env.sky.town.pondPulse('call',f)

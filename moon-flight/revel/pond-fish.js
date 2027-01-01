@@ -9,6 +9,8 @@ const {sin,cos,PI,sqrt,max}=Math
 const ink=[.008,.006,.025],pearl=[1.87,1.89,1.66],vermilion=[2.36,.039,.017]
 const indigo=[.04,.08,.39],honey=[3.12,1.97,.35],lilac=[1.15,.62,2.76]
 const pigments={
+  petal:[[1.97,.155,.537],[2.44,1.428,1.79],[.758,.023,.315],sakura],
+  lantern:[[1.965,.157,.025],[2.86,.921,.143],[.421,.031,.062],honey],
   gold:[[2.69,.39,.018],honey,[1.76,.103,.015],gold],
   sakura:[[2.12,.45,.87],[2.63,1.63,1.45],[1.77,.023,.259],sakura],
   ink:[[.046,.041,.113],[.257,.186,.39],ink,gold],
@@ -19,13 +21,14 @@ const pigments={
 }
 export function coatFor(species){
   const [dye,light,trim,glaze]=pigments[species]||pigments.gold
-  const silk=species==='ink'?indigo:species==='mirror'?[.53,.28,1.27]:pearl
+  const silk=species==='petal'||species==='lantern'?blend(dye,light,.24):
+    species==='ink'?indigo:species==='mirror'?[.53,.28,1.27]:pearl
   return {dye,light,trim,glaze,mid:times(dye,.45),pearl:silk,foil:species==='mirror'?milk:gold}
 }
 
 // u measures distance down the back, v runs around the girth. Keep the
 // motifs on a bent surface so they also read from above and at the tail.
-function markings(g,species,at,fine=false){
+function markings(g,species,at,fine=false,mark=1){
   function dot(x,y,w,h,color,points=10,cut=1){
     const center=at(x,y)
     let p=at(x+w,y),inner=fine&&at(x+w*.5,y)
@@ -40,6 +43,24 @@ function markings(g,species,at,fine=false){
       }else g.tri(center,p,q,color)
       p=q
     }
+  }
+  if(species==='petal'||species==='lantern'){
+    const flower=species==='petal',tip=flower?milk:honey
+    for(const r of [0,-1.38,1.38]){
+      for(let j=0;j<mark;j++){
+        const x=.03+(j-(mark-1)*.5)*.426
+        const radius=mark===1?.328:mark===2?.219:.184
+        if(flower){
+          for(let l=0;l<5;l++){
+            const a=l*tau/5
+            const center=x+radius*.55*cos(a),y=r+radius*1.08*sin(a)
+            dot(center,y,radius*.435,radius*.847,tip,fine?10:5)
+          }
+          dot(x,r,.048,.096,vermilion,6)
+        }else dot(x,r,radius,1.97*radius,tip,8,.37)
+      }
+    }
+    return
   }
   if(species==='koi'){
     dot(.48,0,.25,.97,vermilion)
@@ -135,7 +156,7 @@ function liveMesh(g,o,dir,length,species,t,low,motion){
     }
     prev=row
   }
-  if(!low||species==='koi'||species==='star')markings(g,species,(x,r)=>body(x,r,low?.036:fine?.009:.016),fine)
+  if(!low||species==='koi'||species==='star'||motion?.mark)markings(g,species,(x,r)=>body(x,r,low?.036:fine?.009:.016),fine,motion?.mark)
   const eyes=species==='ink'?.069:.041
   for(const e of [-1,1]){
     const eye=(x,z,k=0)=>body(.692+x*eyes*2.51,e*(1.222+z*eyes*5.72),(fine?.004:.016)+k)
@@ -178,5 +199,5 @@ function liveMesh(g,o,dir,length,species,t,low,motion){
 export function drawFriend(g,q,fish,tier){
   const coat=coatFor(fish.species)
   drawKoi(g,{...q,coat,tier,emblem:s=>markings(g,fish.species,
-    (x,r)=>s.surface(6.02*x-1.14,r,.289))})
+    (x,r)=>s.surface(6.02*x-1.14,r,fish.kind?.38:.289),false,fish.mark)})
 }

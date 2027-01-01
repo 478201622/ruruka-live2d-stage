@@ -4,6 +4,8 @@ import {heading} from './nightui.js'
 import {publishNight} from './town/events.js'
 import {lights,opened,packWorld,unpackWorld} from './moonworld.js'
 import {tankLink} from './town/pond-view.js'
+import {totalCaught} from './fishing/records.js'
+import {button as rodButton} from './fishing/views.js'
 import {atTea,teaPoints} from './teahouse.js'
 import {SceneEditor,btn} from './scene-editor.js'
 import {readAsset} from './scene-assets.js'
@@ -235,7 +237,7 @@ export class Fugetsu{
  store(msg=''){
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
      `<div class="fuPanel"><h3>${this.open?'北门已开 · '+lights[this.tea.light]:this.hasFlower?'樱枝在手':'未送花'}</h3>
-     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。夜市已捞到 ${this.world.data.pond.seq} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
+     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。已钓到或捞到 ${totalCaught(this.world.data.pond)} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
      <p>备份含天象、祭典季、夜市与茶室进度、旅伴回忆、同行进度、小聚邀约、专注票根、声景和场景素材。八景印记、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
       <label class="mcBackup"><input type="checkbox" id="withMemory" checked>一并导出游记和记忆卡（不含对话原文与截图）</label>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
@@ -269,7 +271,7 @@ export class Fugetsu{
    this.out.market.afterWorldChange(e)
    const highlight={take:'在北门拾起了樱枝',gift:'送出樱枝，打开北门',place:'摆放了一件新布景',
       wall:'调整了茶室照片墙','window-rest':'在茶室窗边休息'}[e.type]||
-      (e.type==='pond'&&{release:'在河畔放生金鱼',feed:'在鱼缸喂鱼'}[e.op])
+      (e.type==='pond'&&{release:'在河畔放生金鱼',feed:'在鱼缸喂鱼',land:'在霞樱汀钓到一尾鱼',stock:'让鱼住进茶寮窗边',knock:'敲了鱼缸，鱼儿跟着绕圈',letGo:'在放流埠送鱼回河',recall:'在鱼灯巡城遇见放生的鱼'}[e.op])
    if(highlight)this.out.chat?.note(highlight)
    publishNight(this.world,before,e)
    this.env.sky.tea.sync(e.type==='gift')
@@ -386,13 +388,18 @@ export class Fugetsu{
      case 'take':
        if(!this.available||!await this.commit({type:'take'}))return
        env.sound.play('spring');this.out.seal.hidden=true;this.dismiss();this.home()
-       el('nightPage').querySelector('.fuPanel').insertAdjacentHTML('afterbegin','<div class="giftNotice" role="status">'+sign('sakura')+'樱枝已放入物品栏'+btn('bag','打开物品栏')+'</div>')
+       el('nightPage').querySelector('.fuPanel').insertAdjacentHTML('afterbegin','<div class="giftNotice" role="status">'+sign('sakura')+'樱枝已放入物品栏'+(this.out.pond.line.goingHome?btn('sendBranch','带鱼去北门送花','smallGold'):btn('bag','打开物品栏'))+'</div>')
        return
      case 'jump':case 'route':return this.go(this.target,k==='jump')
      case 'meet':return await this.meet()
      case 'gift':
        if(!this.here||!this.hasFlower||!await this.commit({type:'gift'}))return
        this.met=true;w.gesture('promise',false);env.sound.play('finish')
+       if(this.out.pond.line.goingHome){
+         const {fish}=this.out.pond.line
+         this.speak('花枝放在窗边吧。你还带了一尾'+fish.name+'呀，要不要让它住在花影底下？',rodButton('window:'+fish.id,'带鱼去窗边',true)+btn('quiet','等会儿再去'),'gift')
+         return
+       }
        this.speak('好香啊……谢谢你特意带来。我把它插在窗边。往后从桥上来，就走这扇门吧。',btn('enter',this.here===room?'一起看花':'入席看花','smallGold')+btn('adventure/tea','赴屋顶茶会')+btn('bag','物品栏'),'gift');return
      case 'enter':if(this.here===room)return this.talk();return this.go(room)
      case 'leave':this.met=false;return this.go(tree,true)
@@ -418,7 +425,7 @@ export class Fugetsu{
        this.extras={}
        this.pending=await unpackWorld(files,readAsset,this.extras)
        if(!el('nightPage').open||el('nightPage').dataset.tab!=='store')return
-       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆、专注票根和场景素材。'+(this.extras.soundscape?'同时恢复已收集的声景和混音。':'')+'备份中有 '+this.pending.items.length+' 件素材、'+this.pending.pond.seq+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
+       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆、专注票根和场景素材。'+(this.extras.soundscape?'同时恢复已收集的声景和混音。':'')+'备份中有 '+this.pending.items.length+' 件素材、'+totalCaught(this.pending.pond)+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
      case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
      case 'undo':case 'reset':case 'replace':{
        const dialog=el('nightPage'),panel=dialog.firstElementChild
