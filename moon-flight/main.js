@@ -51,7 +51,7 @@ export async function start(stage,progress){
      if(race.done&&!movie)plan()
    }
  })
- const ui=airControls({stage,canvas,pilot,sound,sky,active:()=>free&&!trip.active&&!modal.open,
+ const ui=airControls({stage,canvas,pilot,sound,sky,net:trip.net,active:()=>free&&!trip.active&&!modal.open,
    dispatch:(name,x,y)=>{
      if(name==='tap'){
        if(trip.adventures.active)return
@@ -113,6 +113,7 @@ export async function start(stage,progress){
    trip.adventures.decorate(f,pilot.time)
    cam=f.cam
    trip.market.environment(pilot.p,true)
+   trip.net.prepare(f,dt,trip.adventures.active||trip.market.active||trip.range.active||pilot.chiming||trip.focus.active)
    sky.render(f,pilot.time)
    ui.update(sky.locationTitle(pilot.p),trip.adventures.active)
    trip.adventures.render()
@@ -547,6 +548,7 @@ export async function start(stage,progress){
      if(outfit&&outfit!==sky.wardrobe.id)sky.wardrobe.change(outfit)
      lastTime=0
      sound.pauseGame(false)
+     if(typeof mode==='string'&&mode.startsWith('night/'))trip.visitNight(mode.slice(6))
      if(mode==='walk'&&!trip.active)command('walk')
      if(mode==='flight'&&trip.active)trip.depart()
    }

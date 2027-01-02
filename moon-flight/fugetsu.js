@@ -226,6 +226,7 @@ export class Fugetsu{
        <small>${this.open?'北门已开　/　'+this.next:'茶室邀约　/　'+(i+1)+' · 3'}</small>
        <h3>${titles[i]}</h3><p>${story[i]}</p>${row(primary)}
      </section><div class="fuSteps">${['摇落夜樱','带上樱枝','推开北门'].map((txt,k)=>'<span class="'+(k<i?'done':'')+'">'+(k<i?'✓ ':k+1+'　')+txt+'</span>').join('')}</div>
+     <button class="fuBook" data-loop="service"><b>深夜茶席</b><span>${this.open?this.world.data.teahouse?.shift?'继续营业':'备菜 · 翻新 · 摆件':'带一枝夜樱开门'}</span><small>经营茶寮　›</small></button>
      ${guestLink(this)}${this.open?tankLink(this.world.data.pond):''}${this.homeward.link()}${this.friendLink()}${this.friends.companion.desk.link()}
      <div class="fuRow hostChoice">${this.open?'<button class="smallBtn" data-wall="jump">照片墙 · 祭典日历</button>':''}<button class="smallBtn" data-wild="gate">北门祈愿铃</button>${btn('findHost','去见店主','smallGold')}${btn('cast','换店主 · 试演')}</div>
      ${row(btn('art','场景布置 · 图片 / Live2D')+btn('store','世界存档'))}${notice}`)
@@ -237,7 +238,7 @@ export class Fugetsu{
  store(msg=''){
    this.env.page('store',heading('世界存档','close','本机 · 第 '+this.world.revision+' 版')+
      `<div class="fuPanel"><h3>${this.open?'北门已开 · '+lights[this.tea.light]:this.hasFlower?'樱枝在手':'未送花'}</h3>
-     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。已钓到或捞到 ${totalCaught(this.world.data.pond)} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
+     <p>与店主见面 ${this.tea.visits} 次，场景中有 ${this.world.data.items.length} 件素材。已收集 ${this.friends.total} / 16 段旅伴回忆。归灯游记有 ${this.homeward.j.album.length} 种结局。茶寮 Lv.${this.world.data.teahouse?.level||1}，开店 ${this.world.data.teahouse?.nights||0} 晚，演出印章 ${this.world.data.rhythm?.stamps||0} 枚，异变 ${this.world.data.alley?.seen.length||0} / 24。已钓到或捞到 ${totalCaught(this.world.data.pond)} 尾鱼，射靶完成 ${this.world.data.purse.rounds} 局，现有 ${this.world.data.purse.coins} 星币。</p>
      <p>备份含天象、祭典季、夜市与茶室进度、旅伴回忆、同行进度、小聚邀约、专注票根、声景和场景素材。八景印记、愿笺、照片、茶室小游戏和飞行记录单独保留。</p>
       <label class="mcBackup"><input type="checkbox" id="withMemory" checked>一并导出游记和记忆卡（不含对话原文与截图）</label>
      ${row(btn('export','导出 JSON','smallGold')+btn('import','导入备份'))}
@@ -339,7 +340,7 @@ export class Fugetsu{
    const [k,a]=key.split('/'),{w,env}=this,{gate,room}=this.points
    const tree=w.list.find(s=>s.id==='sakura')
    try{
-     if(env.inAir?.()&&!['bag','games','use'].includes(k))env.enterWalk()
+     if(env.inAir?.()&&!['bag','games','nightnote','use'].includes(k))env.enterWalk()
      switch(k){
      case 'hostBook':return guestBook(this)
      case 'setDish':return await changeDish(this,a)
@@ -356,6 +357,7 @@ export class Fugetsu{
      case 'remember':return this.friends.companion.desk.shelf(a)
      case 'bag':return openBag(this,a)
      case 'games':return gameMenu(this)
+     case 'nightnote':return this.out.visitNight('nightnote')
      case 'use':{
        const item=token(this,a?.slice(0,-1),Number(a?.slice(-1)))
        if(item)playToken(this,item)
@@ -425,8 +427,8 @@ export class Fugetsu{
        this.extras={}
        this.pending=await unpackWorld(files,readAsset,this.extras)
        if(!el('nightPage').open||el('nightPage').dataset.tab!=='store')return
-       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、茶室进度、旅伴回忆、专注票根和场景素材。'+(this.extras.soundscape?'同时恢复已收集的声景和混音。':'')+'备份中有 '+this.pending.items.length+' 件素材、'+totalCaught(this.pending.pond)+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
-     case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
+       this.confirm('import','导入将替换星币、射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、茶席营业、演出成绩、八番街进度、风车之约、归灯游记、茶室进度、旅伴回忆、专注票根和场景素材。'+(this.extras.soundscape?'同时恢复已收集的声景和混音。':'')+'备份中有 '+this.pending.items.length+' 件素材、'+totalCaught(this.pending.pond)+' 尾鱼、'+this.pending.purse.coins+' 星币。');return
+     case 'askReset':return this.confirm('reset','将合上北门，重置星币，清除射靶进度、奖品、夜市鱼谱、鱼袋、鱼缸、茶席营业、演出成绩、八番街进度、风车之约、归灯游记、送花进度、店主记忆、旅伴回忆和场景素材。')
      case 'undo':case 'reset':case 'replace':{
        const dialog=el('nightPage'),panel=dialog.firstElementChild
        const restore=k==='replace'&&el('restoreMemory')?.checked&&this.extras.memory

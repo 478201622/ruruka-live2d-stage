@@ -1,6 +1,6 @@
-import {capacity,found,nextReturn,released,species} from './ledger.js'
+import {waterLimit,found,nextReturn,released,species} from './ledger.js'
 import {box,fishIcon} from '../fishing/views.js'
-import {aquarium,residents,creel} from '../fishing/records.js'
+import {aquarium,atGlass,creel} from '../fishing/records.js'
 import {riverThanks} from './purse.js'
 import {bonus} from '../stalls/omikuji.js'
 
@@ -38,15 +38,15 @@ export function trailButton(p){
 export function gameTile(p,stamp,skin){
  return `<button type="button" class="gameTile marketTile" data-pond="${p.bag?'map':'go:stall'}">
    <img alt="" src="fair/views/ferry-${skin}.jpg">${stamp}<div><small>渡舟夜店・星願夜市　›</small><strong lang="ja">金魚すくい・蛍鱗庵</strong>
-   <span>${p.bag?p.bag.name+'在袋里，放生赚星币或带回家。':'捞金鱼 · 放生赚星币，或带回家养。'}</span></div></button>`
+   <span>${p.bag?p.bag.name+'在袋里，放生赚星币或带回家。':'纸网捞金鱼 · 放生赚星币，或带回家养。'}</span></div></button>`
 }
 export function tankLink(p){
- return `<button class="fuBook pondHome" data-pond="go:tank"><b>窗边鱼缸</b><span>${aquarium(p).length} / ${capacity} 尾</span><small>${p.bag?'带'+p.bag.name+'去窗边':aquarium(p).length?'去喂鱼':'去看看'}　›</small></button>`
+ return `<button class="fuBook pondHome" data-pond="go:tank"><b>窗边鱼缸</b><span>${aquarium(p).length} / ${waterLimit(p)} 尾</span><small>${p.bag?'带'+p.bag.name+'去窗边':aquarium(p).length?'去喂鱼':'去看看'}　›</small></button>`
 }
 const visit=(key,text,main=false)=>action('go:'+key,text,main)
 function tankRoute(tea,p){
  if(!tea.open)return action('invite',tea.hasFlower?'带樱枝去北门':tea.available?'给店主带一枝花':'先去摇落夜樱')
- return visit('tank','去鱼缸 · '+aquarium(p).length+'/'+capacity)
+ return visit('tank','去鱼缸 · '+aquarium(p).length+'/'+waterLimit(p))
 }
 // The catch is still in the net here. Only the transaction at the bank pays.
 export function fishRoutes(s,purse){
@@ -58,7 +58,7 @@ export function fishRoutes(s,purse){
 }
 export function fishBag(tea){
  const p=tea.world.data.pond,{bag,river}=p,tank=aquarium(p)
- const atHome=!!bag&&tank.length<capacity
+ const capacity=waterLimit(p),atHome=!!bag&&tank.length<capacity
  const hint=!tea.open?'先送一枝夜樱给店主，就能带鱼回风月间。':atHome?'窗边还空着 '+(capacity-tank.length)+' 个位置。':'鱼缸已满。放生袋里的鱼后，可以到窗边取回别的鱼。'
  const w=tea.env.inAir()?null:tea.out.trip
  const nearby=w?tea.out.pond.focus()?.key:''
@@ -86,12 +86,12 @@ export function bankPage(p,extra=0){
    sign(nextReturn(p)?.species||'gold','河面上漾着灯影',p.river.length?'之前放走的鱼，已经跟到鱼灯旁边。':'去萤鳞湾捞一尾金鱼，再来这里放生。',(p.river.length?visit('parade','去看鱼灯',true):'')+visit('stall','去捞金鱼',!p.river.length))
 }
 export function tankPage(p,bell=false,rest=false,feed='撒一撮鱼食',tip=''){
- const {bag}=p,tank=aquarium(p),full=tank.length===capacity
- if(!bag&&!p.tank.length&&(residents(p).length||creel(p).length)){
-   const options=(tank.length?action('feed:'+p.fed,feed):'')+(rest?action('rest','窗边小憩 · 慢吉 +15',true):'')
+ const {bag}=p,tank=aquarium(p),full=tank.length===waterLimit(p)
+ if(!bag&&!p.tank.length&&(atGlass(p).length||creel(p).length)){
+   const options=(atGlass(p).length?action('feed:'+p.fed,feed):'')+(rest?action('rest','窗边小憩 · 慢吉 +15',true):'')
    return (options?row(options):'')+(tip?'<p class="pondFoot">'+tip+'</p>':'')
  }
- const title=bag?full?'鱼缸已经住满了':'让'+bag.name+'住在窗边？':tank.length?'窗边鱼缸 · '+tank.length+' 尾':'这里能养四尾鱼'
+ const title=bag?full?'鱼缸已经住满了':'让'+bag.name+'住在窗边？':tank.length?'窗边鱼缸 · '+tank.length+' 尾':'这里能养 '+waterLimit(p)+' 尾鱼'
  const text=bag?full?'可以先去放流埠，再回来给鱼缸腾个位置。':'入缸后可以喂食、看鱼吐泡泡，也能随时用空鱼袋带它出门。':tank.length?'喂食时看看它们会游向哪里。也可以挑一尾鱼陪你出门。':'在霞樱汀钓鱼，或去萤鳞湾捞一尾金鱼带回家。'
  const guest=tank.some(f=>f.species==='star')?' 夜光星斑已入住，摆上茶点试着引来稀客吧。':' 养一尾夜光星斑，再摆上茶点，可能会有稀客来访。'
  const primary=bag?(full?visit('bank','去放流埠',true):action('home:'+bag.id,'放进鱼缸',true)):(!tank.length?visit('stall','去捞金鱼',true):'')
@@ -100,7 +100,7 @@ export function tankPage(p,bell=false,rest=false,feed='撒一撮鱼食',tip=''){
    `<ul class="pondResidents">${p.tank.map(f=>`<li>${fishMark(f.species)}<b>${f.name}</b>${bag?'':action('take:'+f.id,'装进鱼袋')}</li>`).join('')}</ul>`
 }
 export function watchPage({tank,fed},feed='撒一撮鱼食'){
- return `<section class="pondWatch"><h2 hidden id="nightHeading">近看窗边鱼缸</h2>
+ return `<section class="pondWatch"><h2 hidden id="nightHeading">${tank[0]?.where==='cup'?'窗边星盏':'近看窗边鱼缸'}</h2>
     <div class="pondNames">${tank.map(f=>f.kind?`<button type="button" data-resident="${f.id}">${fishIcon(f)}${f.name} · ${f.cm} cm</button>`:`<span>${fishMark(f.species)}${f.name}</span>`).join('')}</div>
     <div class="pondWatchBar">${action('feed:'+fed,feed,true)}${action('close','回到窗边')}</div>
   </section>`

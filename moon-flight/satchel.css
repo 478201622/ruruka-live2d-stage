@@ -26,6 +26,29 @@
 .questRow strong,.tokenTile strong,.gameTile strong{display:block;font:700 16px var(--serif);color:#fff0d9}
 .questRow i,.tokenTile svg{color:#ffdb96}
 .quests .smallBtn,.bagTitle .smallBtn{display:inline-flex;align-items:center;justify-content:center;border-color:#ffd99763;color:#ffe3a9;background:#22293b;height:33px;text-decoration:none;cursor:pointer}
+.routeMemo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+#stage #nightPage .routeMemo button{font:14px/1.45 var(--serif);color:#ffe0a7;background:#0f203499;padding:6px 11px}
+#stage #nightPage .routeMemo button:hover{color:white;background:#304768cc}
+#stage #nightPage .gameGrid.nightStops{grid-template-columns:1.24fr repeat(3,minmax(0,1fr));gap:8px}
+.gameFishing{display:grid;gap:4px;grid-template-rows:1fr 1fr}
+#stage #nightPage .nightStops .gameTile{min-height:0;padding:12px;display:flex;text-align:left}
+#stage #nightPage .nightStops .gameFishing .gameTile{padding:9px 12px}
+#stage #nightPage .nightStops .gameTile strong{font-size:clamp(17px,1.55vw,23px)}
+#stage #nightPage .nightStops .gameTile small{display:none}
+@media(min-width:820px) and (min-height:625px){
+ #stage #nightPage .nightStops>.gameTile{align-items:flex-end;padding:10px 14px 12px}
+ #stage #nightPage .nightStops>.gameTile>img:first-child{
+   width:100%;height:71%;opacity:.8;object-position:50% 49%;
+   mask-image:linear-gradient(#000 46%,#0009 70%,transparent 99%)
+ }
+ #stage #nightPage .nightStops>.gameTile div{padding:5px 0 0;text-shadow:0 1px 4px #170c16}
+ #stage #nightPage .nightStops>.gameTile small{display:block}
+ #stage #nightPage .nightStops>.gameTile span{display:block;min-height:3.1em;text-wrap:pretty}
+ #stage #nightPage .nightStops .gameFishing .gameArt{margin:5px 14px 5px 5px;width:52px}
+ #stage #nightPage .nightStops .gameFishing div{padding:4px 0}
+}
+#stage #nightPage .sideGames{margin:16px 0 8px;font:600 17px/1.3 var(--serif);color:#ebd6b9}
+@media(max-width:840px){#stage #nightPage .gameGrid.nightStops{grid-template-columns:1fr 1fr}}
 .tokenGrid,.gameGrid,.gearGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .tokenTile,.gameTile,.gearItem{border-radius:13px;border:1px solid #a6bed83a;background:#172a45c7;overflow:hidden;min-width:0}
 .tokenTile{height:auto;padding:13px;gap:12px;justify-content:flex-start;text-align:left;white-space:normal}

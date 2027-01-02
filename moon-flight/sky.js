@@ -35,6 +35,7 @@ import {seasonFx} from './atmosphere/season-fx.js'
 import {wardrobe} from './wardrobe.js'
 import {stance,visitorPose,braceParasol,expression} from './stance.js'
 import {flightPose} from './flight.js'
+import {skyFishRenderer} from './fishing/sky-mesh.js'
 import {readPilot,bodyMatrix} from './pilot.js'
 import {ornaments} from './ornaments.js'
 import {pathLights} from './lights.js'
@@ -118,6 +119,10 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    city.hull=a.tide.hull
    const beings=new Life(a)
    await beings.setup();a.life=beings;city.tideLamps=beings.current
+   // During the fox-lantern walk, only the observed set of passers-by
+   // belongs on the street. Leave the instance buffers and city intact.
+   const drawLife=beings.draw.bind(beings)
+   beings.draw=(s,t,host)=>{if(frame?.loop?.mode!=='alley')drawLife(s,t,host)}
  })
  const [data]=await Promise.all([readPilot(document.body.dataset.pilot),life,city.ground(),city.air(),...parts.map(([k])=>a.page(k))])
  meter.stop();progress(.96)
@@ -153,6 +158,7 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    if(trail)drawTrail??=trailView(g,effects)
  }
  a.exposure=-.24;a.bloom=.9
+ let renderShoal=null
  let view=null,frame=null,quality='fine',lastLoad=-10,busy=false,filled=false
  let clip=null,pace=null,fastClip=false
  const maxDim=Math.min(g.getParameter(g.MAX_RENDERBUFFER_SIZE),g.getParameter(g.MAX_TEXTURE_SIZE))
@@ -212,7 +218,7 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    g.drawBuffers(s.mirror?[g.COLOR_ATTACHMENT0]:[g.COLOR_ATTACHMENT0,g.NONE])
    g.enable(g.DEPTH_TEST);g.depthMask(true);g.depthFunc(g.LEQUAL);g.disable(g.BLEND);g.disable(g.CULL_FACE)
    const yaw=frame.cam.yaw
-   if(frame.walk||frame.free&&frame.event)street(s,frame,t)
+   if(frame.walk||frame.free&&frame.event){if(!frame.loop)street(s,frame,t)}
    else if(!frame.free&&(!frame.photo||frame.photo.route)){
      const stop=board.stops[frame.reached]
      obj.begin(s)
@@ -293,7 +299,7 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
        options.recital=lensGaze(key,h.p,yaw,frame.cam.p,h.size||1.07)
      }
      closet.draw(s,model,options)
-     if(drawPrize){
+     if(drawPrize&&!frame.loop){
        const {pose}=options.recital||flightPose(options)
        trinkets.paint(s,drawPrize,model,pose,closet.id,prizes,fan)
      }
@@ -305,12 +311,18 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    water?.draw(s,body)
    if(body&&bag)drawBag(s,bag)
    if(!s.mirror)g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE])
-   weather.draw(s,quality==='light')
-   season.draw(s,quality==='light')
+   if(!s.mirror&&frame.shoal?.fish.length){
+     renderShoal??=skyFishRenderer(g)
+     renderShoal(s,frame.shoal)
+   }
+   if(frame.loop?.mode!=='alley'){
+     weather.draw(s,quality==='light')
+     season.draw(s,quality==='light')
+   }
    if(trail&&frame.free&&!frame.photo?.landscape)drawTrail(s,h,trail,prizes.aura==='gold_bell_note')
    if(frame.propLights&&!s.mirror)effects.cast(s,frame.propLights)
    skyDraw.paint(s,effects)
-   decor.companion.diary?.paint(s,frame,effects)
+   if(!frame.loop)decor.companion.diary?.paint(s,frame,effects)
    if(body&&trinkets.glowing)effects.cast(s,draw=>trinkets.glow(draw))
    if(spell)effects.cast(s,draw=>castLights(city,h,cast,spell,draw))
    if(!frame.walk&&(frame.free?frame.travel&&!frame.photo?.landscape:!frame.photo||frame.photo.route))effects(s,frame,t)
@@ -326,7 +338,8 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    f.wallSand=world.data.tea.branch==='delivered'?world.data.purse.outdoor.bottles:null
    if(f.adventure?.phase==='done'&&f.free)catchPose(f,closet.id,f.photo?.poseTime??t,city)
    if(town)decor.promenade(f,delta)
-   decor.companion.diary?.advance(f,delta)
+   if(!f.loop)decor.companion.diary?.advance(f,delta)
+   f.teahouse=world.data.teahouse
    town?.prepare(f,quality==='light')
    const was=rod.active?.time
    cast=rod.prepare(f,closet,water?.active,delta)
@@ -348,9 +361,9 @@ export async function loadSky(canvas,progress,sound,{preview=false}={}){
    const fish=showing||prizes.food||chew.bite?null:savedBag,busy=water?.active||ride||cast||f.seat||f.catch
    const gear=showing?{...prizes,food:null}:prizes
    if(f.stance?.preview)drawPrize??=accessoryDraw(g)
-   held=cast||water?.active?null:heldPose(f,closet,gear,chew.bite,ride)
-   fan=held?held.prop:drawPrize?carryObject(f,closet,gear,chew.bite,fish||busy,savedBag):null
-   bag=drawBag===false?null:carryFish(f,closet,fish,busy||held)
+   held=f.loop||cast||water?.active?null:heldPose(f,closet,gear,chew.bite,ride)
+   fan=f.loop?null:held?held.prop:drawPrize?carryObject(f,closet,gear,chew.bite,fish||busy,savedBag):null
+   bag=f.loop||drawBag===false?null:carryFish(f,closet,fish,busy||held)
    gaze.prepare(f,step,busy||fan?.eating)
    if(drawPrize)trinkets.prepare(f,closet,prizes,fan,step,t)
    if(bag&&drawBag===null){

@@ -115,7 +115,7 @@ main{
  padding:.38em 1.6em;position:relative;isolation:isolate
 }
 #tourLink:before{
- content:"";position:absolute;inset:0 -1em;z-index:-1;
+ content:"";position:absolute;inset:0;z-index:-1;
  background:linear-gradient(90deg,transparent,#142342dc 21%,#162847cc 79%,transparent),
  linear-gradient(90deg,transparent,#edc17f 36%,#edc17f 64%,transparent) center bottom/100% 1px no-repeat
 }
@@ -235,6 +235,10 @@ main{
  #hello.speaking small{display:none}
  #ruruka{height:63%}
  #dock strong{font-size:clamp(14px,4.5vh,21px)}
+}
+@media(max-height:354px) and (orientation:landscape){
+ .logotype{width:96%;margin-inline:auto}
+ #name{font-size:calc(7.8 * var(--unit))}
 }
 @media(max-aspect-ratio:11/10){
  body.tarotHall{--cx:50%;--top:5vh}

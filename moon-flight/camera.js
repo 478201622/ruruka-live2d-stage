@@ -118,7 +118,7 @@ export class Camera extends Gallery{
  sampleRecording(){
    if(!this.recording||this.busy)return
    this.recording.sample()
-   const text='停止　'+timecode(this.recording.seconds)
+   const text=this.recording.preparing?'准备录像…':'停止　'+timecode(this.recording.seconds)
    const label=this.view?el('cameraRecord').querySelector('span'):this.badge
    if(label.textContent!==text)label.textContent=text
  }
@@ -139,7 +139,7 @@ export class Camera extends Gallery{
      this.recording=startClip(this.env,f?.format,(clip,err)=>this.saveClip(clip,err,where),this.prefs)
      addEventListener('beforeunload',this.protectClip)
      if(f){this.update();this.draw()}
-     else this.playMessage('停止　00:00')
+     else this.playMessage(this.recording.preparing?'准备录像…':'停止　00:00')
    }catch(e){
      const error=e?.message||'录像启动失败，请重试。'
      if(f)say(error,4500)

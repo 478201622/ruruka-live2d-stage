@@ -5,6 +5,7 @@ import {pondSites,portrait} from './pond-sites.js'
 
 const empty={bag:null,tank:[],river:[]}
 const seconds={release:4,feed:5.4,home:3.7,call:17}
+const housed=p=>p.stars?[...p.tank,...p.stars]:p.cup?[...p.tank,p.cup]:p.tank
 const last=(list,fish)=>fish?list.find(f=>f.id===fish.id):list.at(-1)
 
 export function pondScene(city,street){
@@ -13,13 +14,13 @@ export function pondScene(city,street){
   function setPond(value){
     snapshot=value||empty
     for(const [key,q] of Object.entries(effects)){
-      const fish=key==='call'||key==='release'?snapshot.river:snapshot.tank
+      const fish=key==='call'||key==='release'?snapshot.river:housed(snapshot)
       if(!fish.some(f=>f.id===q.fish.id))delete effects[key]
     }
   }
   function pulse(kind,frame,fish,path,bubbles=''){
     if(!Object.hasOwn(seconds,kind)||frame?.photo)return null
-    const group=kind==='release'||kind==='call'?snapshot.river:snapshot.tank
+    const group=kind==='release'||kind==='call'?snapshot.river:housed(snapshot)
     const target=kind==='call'&&!fish?group.findLast(f=>!f.called)||group.at(-1):last(group,fish)
     if(!target)return null
     const q={fish:target,start:street.time,bubbles}

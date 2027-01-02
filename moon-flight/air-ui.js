@@ -12,7 +12,7 @@ const key=e=>e.key.length===1?e.key.toLowerCase():e.key
 const moves=['w','s','d','a','e','q',' ','Control','Shift','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 const shortcuts={Escape:'stop',r:'home',b:'walk',p:'photo',g:'greet',m:'sound',f:'center',i:'bag',h:'guide',x:'side',l:'folio'}
 const btn=(id,icon,label,hint=label,cls='nightBtn')=>'<button class="'+cls+'" data-air="'+id+'" title="'+hint+'" aria-label="'+hint+'">'+icon+'<span>'+label+'</span></button>'
-export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
+export function airControls({stage,canvas,pilot,sound,sky,net,active,dispatch}){
  const hud=document.createElement('div')
  hud.id='airHud'
  hud.innerHTML=`
@@ -42,7 +42,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
      <div class="airCards">${ids.map((id,i)=>flightCard(id,i)).join('')}</div>
    </section>
    <div id="airNav"><span><b>W A S D</b> 移动　<b>Shift</b> 加速</span>
-     <span><b>空格</b> 升高　<b>Q</b> 下降</span><span>拖动转向　<b>1 – 6</b> 用卡</span></div>
+     <span class="airHeight"><b>空格</b> 上升　<b>Q</b> 下降</span><span>拖动转向　<b>1 – 6</b> 用卡</span></div>
    <div id="airActions">
      ${btn('home',I('reset',18),'回参道','返回表参道 [R]')}
      ${btn('stop',I('pause',17),'悬停','打断飞行卡，立即悬停 [Esc]')}
@@ -50,6 +50,8 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
    </div>
  `
  stage.append(hud)
+ net?.mount(hud)
+ let netTap=null
  const byId=id=>hud.querySelector('#'+id)
  const place=byId('airPlace'),hint=byId('airHint'),stick=byId('airStick')
  const titleText=byId('airTitle'),needle=hud.querySelector('.needle')
@@ -95,7 +97,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
  function reset(){
    if(picking)pick(false)
    poses.hidden=true
-   keys.clear();climb.clear();lever=look=null
+   keys.clear();climb.clear();lever=look=netTap=null
    stick.firstElementChild.style.transform=''
  }
  const sideName=()=>{side.textContent=pilot.side>0?'弦月向右':'弦月向左'}
@@ -175,11 +177,22 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
    else{
      if(k===' '&&pilot.motion.active)pilot.motion.release()
      if(picking)pick(false)
-     sound.unlock();keys.add(k);poses.hidden=true
+     sound.unlock();poses.hidden=true
+     const fish=k==='e'&&net?net.candidate():null
+     if(fish!=null)netTap={fish,start:performance.now()}
+     else keys.add(k)
    }
  }
  window.addEventListener('keydown',held)
- window.addEventListener('keyup',e=>keys.delete(key(e)))
+ window.addEventListener('keyup',e=>{
+   const k=key(e)
+   keys.delete(k)
+   if(k==='e'&&netTap){
+     const {fish,start}=netTap
+     netTap=null
+     if(active()&&performance.now()-start<235)net.catch(fish)
+   }
+ })
  window.addEventListener('blur',reset)
  document.addEventListener('visibilitychange',reset)
  canvas.addEventListener('pointerdown',e=>{
@@ -234,6 +247,7 @@ export function airControls({stage,canvas,pilot,sound,sky,active,dispatch}){
  })
  const down=(...names)=>Number(names.some(k=>keys.has(k)))
  function input(){
+   if(netTap&&performance.now()-netTap.start>=235){keys.add('e');netTap=null}
    return {forward:lever?.forward??down('w','ArrowUp')-down('s','ArrowDown'),
      side:lever?.side??down('d')-down('a'),turn:down('ArrowRight')-down('ArrowLeft'),
      up:clamp(down(' ','e')-down('q','Control')+[...climb.values()].reduce((a,b)=>a+b,0),-1,1),

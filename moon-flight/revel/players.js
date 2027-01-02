@@ -97,7 +97,7 @@ export function geometry(gfx,stage,light){
 
 // A waisted lacquer barrel with stretched hide, braided lacing and a
 // three-comma crest. Contact points lie on the horizontal striking surface.
-function taiko(g,p){
+export function taiko(g,p){
   const {center:o,radius:r}=p.drum
   const n=g.full?36:g.mid?24:16, count=g.full?16:12
   const point=(a,r,z)=>add(o,[sin(a)*r,-cos(a)*r,z])
@@ -182,7 +182,7 @@ function stick(g,a){
 
 // A folding fan is a hinged set of pleats. The gilded ribs, the screen of
 // coloured paper and the silhouette on it all follow the opening angle.
-function foldingFan(g,p,a){
+export function foldingFan(g,p,a){
   const {hub,dir,edge,radius,open}=a.prop
   const angle=mix(.099,2.48,open*open*.43+open*.57), n=g.full?24:g.mid?20:12
   const front=scale(cross(dir,edge),a.side)

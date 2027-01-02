@@ -3,6 +3,7 @@ import {foyer} from './foyer.js'
 import {meal} from './tray.js'
 import {restore,highTides,photoMarks,look,wear,route,lampNames,modeNames,persistent,summaries} from './pass.js'
 import {recommendations,renderBulletin,mountClimate,reflectClimate,emblems} from './bulletin.js'
+import {nightNote} from '../town/night-note.js'
 import {titleRecord} from '../town/events.js'
 import {bySky,weatherAt,readFairSky,saveFairSky} from '../atmosphere/weather.js'
 import {bySeason,defaultSeason} from '../atmosphere/seasons.js'
@@ -83,6 +84,7 @@ function tonight(){
  const picks=recommendations(n,sky,season.id)
  suggested=scene.moving?'点夜空放烟花　·　点露露卡说话':picks[0].detail
  hint()
+ if($('arcade').open)updateDoors(n,sky,sign)
  if($('bulletin').open)refreshPanel(n,sky,season,sign,picks)
  return {n,sky,season,sign,picks}
 }
@@ -116,7 +118,7 @@ function destination(id){
  if(id==='challenge')return route('flight',skin)+'&mode=challenge'
  if(id==='crane')return route('walk',skin)+'&parade=crane'
  if(id==='tea')return route('walk',skin,'tea')
- if(['pond','angling','range','fortune','capsule','snack','streets'].includes(id))return route('walk',skin,id)
+ if(['pond','angling','starfish','nightnote','service','rhythm','alley','range','fortune','capsule','snack','streets'].includes(id))return route('walk',skin,id)
  return route(id,skin)
 }
 function updateLook(){
@@ -129,7 +131,7 @@ const games=[
  ['range','range','星的堂','水枪射靶','瞄准架上奖品','赢扭蛋券和小吃券'],
  ['capsule','capsule','星軌ガチャ','配饰扭蛋','投入扭蛋券或星币','收集十二件配饰'],
  ['snack','snack','月見亭','祭典小吃','带一份边走边吃','给旅伴送一份伴手礼'],
- ['pond','pond','蛍鱗庵','捞金鱼','网圈变金再松手','提回家或放生'],
+ ['pond','pond','蛍鱗庵','纸网捞金鱼','网圈变金再松手','提回家或放生'],
  ['challenge','ride','航线挑战','卡牌规划','组合飞行牌','依次穿过三道月门'],
  ['splash','street','花灯街','俯视水战','沿街取水迎战','护送锦鲤穿过灯街'],
  ['water3d','sakura','霞樱汀','第三人称水战','走近伙伴发出邀请','躲开水柱守住花灯'],
@@ -141,12 +143,23 @@ function teaMarks(){
  $('kept').hidden=!(tunes||guests)
  $('teaMarks').textContent=tunes||guests?'旋律 '+tunes+'/3　·　同席客人 '+guests+'/3':''
 }
-function arcade(){
- const pack=$('gamesList')
- const night=titleRecord(),sign=signs.find(s=>s.id===night?.sign)
+function updateDoors(night,sky,sign){
+ const mark=night?.afterDark
+ const note=nightNote(mark,sky)
+ $('nightNote').querySelector('span').textContent=note.text
+ $('serviceGo').querySelector('small').textContent=mark?.guest?'接待第 '+mark.guest+' 位客人':
+   mark?.fans?'慕名观众 ＋'+mark.fans:mark?.level?'茶寮 Lv.'+mark.level+' · 经营':'款待来客 · 翻新'
+ $('rhythmGo').querySelector('small').textContent=mark?.seals?'演出印章 ×'+mark.seals:'跟拍 · 四处舞台'
+ $('alleyGo').querySelector('small').textContent=mark?.lamp?'第 '+mark.lamp+' 灯 · '+mark.seen+'/24':'找异变 · 领鱼饵'
  const label=$('nightBalance')
  label.hidden=!night
  if(night)label.textContent=(sign?sign.rank+' · '+sign.title+'　 /　':'')+night.coins+' 星币　 /　扭蛋券 ×'+night.tickets
+ return $(note.door+'Go')
+}
+function arcade(focus){
+ const pack=$('gamesList')
+ const night=titleRecord(),sign=signs.find(s=>s.id===night?.sign)
+ const first=updateDoors(night,night?.sky||weatherAt({}),sign)
  if(!pack.childElementCount)games.forEach(([id,art,title,kind,action,goal],i)=>{
    const link=create('a',{href:destination(id)})
    link.dataset.id=id
@@ -155,7 +168,7 @@ function arcade(){
  })
  teaMarks()
  const recent=Array.from(pack.children).find(b=>b.dataset.id===from)
- openPanel('arcade',recent||pack.firstElementChild)
+ openPanel('arcade',focus==='loop'?first:recent||first)
 }
 function outings(){
  for(const img of $('venues').querySelectorAll('img[data-src]')){
@@ -309,11 +322,14 @@ if(game){
  here.replaceChildren(here.firstElementChild,'继续游玩',here.lastElementChild)
  here.setAttribute('aria-label','继续游玩，返回'+game.dataset.place)
  $('depart').prepend(here)
- for(const door of $('depart').querySelectorAll('a')){
+ // Resume the paused visit in the parent for the four stops and the note.
+ // Keep normal URLs for a cold start, a new tab and unrelated activities.
+ for(const door of document.querySelectorAll('#depart a,#nightNote,.fishDoors a')){
    door.onclick=e=>{
      if(e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
      e.preventDefault()
-     continueGame(door.dataset.id===from?'':door.dataset.id)
+     const id=door.dataset.id
+     continueGame(door.closest('#arcade')?'night/'+id:id===from?'':id)
    }
  }
 }
@@ -351,12 +367,20 @@ window.addEventListener('keydown',e=>{
  const left=e.key==='ArrowLeft',right=e.key==='ArrowRight',up=e.key==='ArrowUp',down=e.key==='ArrowDown'
  if(!(left||right||up||down))return
  const items=panel?Array.from(panel.querySelectorAll('nav a,#leaves a,#pier,#looks button,#kept:not([hidden]) a')):doors
- if(panel===$('arcade'))items.push($('anglingGo'))
+ const deck=panel===$('arcade'),start=items.length
+ if(deck)items.push(...panel.querySelectorAll('.fishDoors a'))
  if(!items.length)return
  const current=items.indexOf(e.target)
  let i=current<0?(panel?0:doors.indexOf(landing)):current
  if(!panel&&(up||down))i=(up?[5,0,6,6,6,6,1]:[1,6,0,0,0,0,2])[i]
- else if(panel===$('arcade')&&(up||down)&&i<games.length&&getComputedStyle($('gamesList')).display==='grid')i=(i+5)%games.length
+ else if(deck&&getComputedStyle($('gamesList')).display==='grid'&&(i<games.length||i>=start)){
+   if(up||down){
+     const n=i>=start?i-start:i+5,row=Math.floor(n/5)
+     const to=(row+(up?2:1))%3
+     i=(to?5*(to-1):start)+n%5
+   }else if(i<games.length)i=(i+(left?games.length-1:1))%games.length
+   else i=start+(i-start+(left?4:1))%5
+ }
  else i=(i+(left||up?-1:1)+items.length)%items.length
  e.preventDefault()
  items[i].focus()
@@ -377,6 +401,7 @@ updateLook()
 refresh()
 scene.greet(from?'back':'arrival')
 if(from)landing.focus({preventScroll:true})
+else if(!game&&new URLSearchParams(location.search).get('games')==='loop')arcade('loop')
 document.body.dataset.ready='1'
 game?.dispatchEvent(new Event('moon:ready'))
 loadPictures()

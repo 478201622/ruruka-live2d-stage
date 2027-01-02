@@ -1,15 +1,15 @@
 /* The game owns only the net and the fish. Keep the original city water visible. */
 #stage[data-dipping]>:not(#world,#moonTools),#stage[data-dipping] #moonTools>:not(#nightPage){visibility:hidden!important}
-#stage[data-dipping] #moonTools #nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling]){
+#stage[data-dipping] #moonTools #nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling],[data-tab=loop]){
  width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;padding:0;margin:0;inset:0;
  border:0;border-radius:0;background:transparent;box-shadow:none;
  overflow:hidden;isolation:isolate;color-scheme:dark
 }
-#stage #nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling])::backdrop{background:transparent;backdrop-filter:none}
-#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling])::before,#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling])::after{display:none}
+#stage #nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling],[data-tab=loop])::backdrop{background:transparent;backdrop-filter:none}
+#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling],[data-tab=loop])::before,#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling],[data-tab=loop])::after{display:none}
 #scoopHost{width:100%;height:100%;display:grid;place-items:center;background:transparent}
 .pondError:empty{display:none}
-#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling]) .pondError:not(:empty){position:absolute;bottom:0;left:0;right:0;background:#451831;padding:8px 14px;margin:0;pointer-events:none;z-index:2}
+#nightPage:is([data-tab=scoop],[data-tab=aquarium],[data-tab=angling],[data-tab=loop]) .pondError:not(:empty){position:absolute;bottom:0;left:0;right:0;background:#451831;padding:8px 14px;margin:0;pointer-events:none;z-index:2}
 .pondWatch{
  height:100%;display:flex;align-items:center;flex-direction:column;justify-content:space-between;
  padding:3.2vh 3vw 3.8vh;box-sizing:border-box;

@@ -75,7 +75,9 @@ export function seatPose(snap,skin,drift=0){
  const {seed,sit,move,stride}=snap
  const time=snap.time+drift,clock=snap.clock+drift
  const action=seatAction(seed,time),t=time%8
- const hold=arc(t,0,.84,7.16,8)*smooth((sit-.4)/.6)
+ // A seated tea break loops with the cup in both hands. Street seats
+ // still put the cup down before the next randomly chosen action.
+ const hold=(snap.keepCup?1:arc(t,0,.84,7.16,8))*smooth((sit-.4)/.6)
  const swing=action==='swing'?hold:0
  const tea=action==='tea'?hold:0
  const spark=action==='sparkler'?hold:0

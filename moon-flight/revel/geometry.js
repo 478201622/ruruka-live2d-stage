@@ -90,7 +90,7 @@ export function geometry(g,city){
    g.bindVertexArray(null);g.disable(g.BLEND);g.depthMask(true)
    return n/10
  }
- function tri(a,b,d,c,k=1){point(a,c,k);point(b,c,k);point(d,c,k)}
+ function tri(a,b,d,c,k=1,kb=k,kd=k){point(a,c,k);point(b,c,kb);point(d,c,kd)}
  function quad(a,b,d,e,c,k=1){tri(a,b,d,c,k);tri(d,e,a,c,k)}
  function line(a,b,w,c,k=1){
    const l=times(unit(cross(sub(a,b),view.F)),w)

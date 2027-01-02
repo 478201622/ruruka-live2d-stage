@@ -126,6 +126,20 @@ export function cityTools(env,walk,blocked){
      const follow=(env.inAir()?'落地见':'去找')+friend.name+'　›'
      if(note.textContent!==follow)note.textContent=follow
    }
+   const lead=walk.loop?.near()
+   if(lead?.link.startsWith('rhythm/')){
+     join.hidden=false
+     if(join.firstChild.textContent!==lead.label){
+       join.firstChild.textContent=lead.label
+       join.style.setProperty('--glow','#ffd77f')
+       report.textContent='跟拍演出'
+       hint.textContent='先跟一小节，或开始完整演出'
+       hint.hidden=false
+       join.classList.remove('answered')
+       feedback=0
+     }
+     return
+   }
    join.hidden=!s
    if(!s)return
    const label=titleOf(s)
@@ -156,7 +170,7 @@ export function cityTools(env,walk,blocked){
    return true
  }
  function answer(){
-   if(!allowed())return
+   if(!allowed()||walk.loop?.invite(true))return
    if(town.join())confirm(town.current)
    else programme()
  }

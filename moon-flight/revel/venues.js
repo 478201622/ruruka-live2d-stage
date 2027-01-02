@@ -1,5 +1,6 @@
 // Both the in-town walk/flight and the optional director's view use one
 // performance pass inside their host Harbor, including reflections & stills.
+import {nightScenery} from '../loop/scenery.js'
 import {dist,flat,add} from '../sim.js'
 import {createTheatre} from './theatre.js'
 import {geometry} from './geometry.js'
@@ -25,7 +26,8 @@ export function venues(bay,city,draw,sheet){
     }
     if(walk?.path&&!s.mirror&&!bay.capture)trail(gfx,walk.path,t)
     const {stage,clock,calm}=frame
-    for(let i=0;i<shows.length;i++){
+    const focused=frame.loop?.mode==='alley'||frame.loop?.mode==='rhythm'
+    for(let i=0;!focused&&i<shows.length;i++){
       const spot=shows[i],d=flat(s.eye,spot.p),focus=spot===stage&&(!walk||clock.playing||clock.touches?.length&&d<14)
       const {center,radius,limit}=volumes[i]
       // The moving lantern is culled at its current location, not its berth.
@@ -36,7 +38,8 @@ export function venues(bay,city,draw,sheet){
       const state={...play,calm,light:light||s.mirror||(!focus&&d>13),far:!focus&&d>(frame.inTown&&!s.mirror?34:21),distance:d,focus}
       draw.stage(gfx,spot,state,frame)
     }
-    draw.street?.(gfx,frame,t)
+    if(!focused)draw.street?.(gfx,frame,t)
+    nightScenery(gfx,frame,t,draw)
     const vertices=gfx.submit()
     bay.stats.tris+=vertices/3
     theatre.project(s)

@@ -1,3 +1,6 @@
+import {checkAlley,walkAlley} from './loop/alley-loop.js'
+import {checkMusic,performanceReward} from './loop/rewards.js'
+import {checkHouse,runService} from './sim/service.js'
 import {blankRamble,rememberAnswer} from './social/ramble.js'
 import {teaList,reserveParty} from './social/tea-party.js'
 import {restoreRamble,outing} from './social/journal.js'
@@ -13,6 +16,8 @@ import {travelName} from './passage.js'
 import {strideName} from './stride.js'
 import {behavior as checkedBehavior} from './routines.js'
 import {blankPond,checkPond,stepPond} from './town/ledger.js'
+import {rodDesign} from './fishing/finishes.js'
+import {baits,price as fishPrice} from './fishing/catalog.js'
 import {byId as anglingFish,quote} from './fishing/records.js'
 import {blankWall,checkWall,placePhoto} from './fugetsu/photo-wall.js'
 import {emptyPurse,checkPurse,stepPurse,riverThanks} from './town/purse.js'
@@ -102,7 +107,16 @@ export function checkWorld(w){
  if(items.filter(a=>a.asset.kind!=='image').length>2)throw Error('可导入两位动态角色，请先收起一位')
  if(items.filter(a=>a.role==='keeper').length>1)invalid()
  const purse=checkPurse(w.purse)
- return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),street:checkStreet(w.street,purse),ramble:restoreRamble(w.ramble),pond:checkPond(w.pond,opened(w)),purse,wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits,...teaList(w.tea.party,items)},events:journal(w.events,w.tea),items}
+ const streetLog=checkAlley(w.alley)
+ // Only the first opening expands the old tank. Winning fans before
+ // opening or placing a souvenir should never alter the slot count.
+ const activeShop=w.teahouse?.nights||w.teahouse?.shift
+ const pond=checkPond(w.pond,opened(w),activeShop?w.teahouse.level:0)
+ const used=pond.angling?.fish.reduce((n,f)=>n+Number(f.source?.bait==='hyakki'),0)||0
+ if((pond.tackle?.hyakki||0)+used!==(streetLog.alley?.clears||0)*3)throw Error('百鬼夜行饵与八番街通关记录不一致')
+ const extra=checkHouse(w.teahouse,opened(w),streetLog.alley,pond,purse)
+ if(pond.tackle?.rods?.owned.some(id=>!rodDesign(id).ready(w)))invalid()
+ return {schema:1,world:'moon-bay',keeper,keeperChosen,encounters:memories(w.encounters),journey:checkTrip(w.journey,w.tea),invitation:checkInvitation(w.invitation),street:checkStreet(w.street,purse),ramble:restoreRamble(w.ramble),pond,...extra,...streetLog,...checkMusic(w.rhythm),purse,wallPhotos:checkWall(w.wallPhotos,opened(w)),tea:{branch,light,visits,...teaList(w.tea.party,items)},events:journal(w.events,w.tea),items}
 }
 function remember(w,site,choice){
  const old=w.encounters[site]
@@ -115,6 +129,10 @@ export function change(w,event){
  let items=w.items,keeper=w.keeper
  const retire=i=>i.role==='keeper'?{...i,role:'reserve'}:i
  switch(type){
+ case 'alley':case 'performance':case 'service':{
+   const next=type==='alley'?walkAlley(w,event):type==='performance'?performanceReward(w,event):runService(w,event)
+   return next===w?w:checkWorld(next)
+ }
  case 'host':{
    if(!opened(w))return w
    const purse=hostGuest(w.purse,event)
@@ -129,6 +147,18 @@ export function change(w,event){
    const pond=stepPond(w.pond,event,opened(w))
    if(pond===w.pond)return w
    let purse=w.purse
+   if(event.op==='buyRod'){
+     const {cost,ready}=rodDesign(event.id)
+     if(!ready(w)||purse.coins<cost)return w
+     purse={...purse,coins:purse.coins-cost}
+   }
+   if(event.op==='buyBait'){
+     const cost=baits[event.bait].price
+     if(purse.coins<cost)return w
+     purse={...purse,coins:purse.coins-cost}
+   }
+   if(event.op==='cashStick')purse={...purse,coins:purse.coins+25}
+   if(event.op==='sell')purse={...purse,coins:purse.coins+fishPrice(anglingFish(w.pond,event.id))}
    if(event.op==='release'||event.op==='letGo'){
      const value=event.op==='release'?riverThanks[w.pond.bag.species]:quote(anglingFish(w.pond,event.id))
      purse={...purse,coins:purse.coins+value+bonus(purse,value,event.day)}

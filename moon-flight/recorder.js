@@ -69,6 +69,14 @@ export function startClip({canvas,sky,sound},format,done,prefs){
  const {video:resolution,fps}=settings(prefs)
  const size=movieSize(format,resolution,w,h)
  const ready=frameClock(fps)
+ // A resolution change reallocates the color, depth, reflection and history
+ // targets. Start video AND audio together after four actual warm-up draws.
+ let warming=sky.videoFrame?4:0
+ function startEncoding(){
+   recorder.start()
+   start=performance.now()
+   timer=setTimeout(finish,maxSeconds*1000)
+ }
  function release(){
    clearTimeout(timer)
    tap?.disconnect()
@@ -78,7 +86,10 @@ export function startClip({canvas,sky,sound},format,done,prefs){
  function finish(){
    if(stop!==undefined)return
    stop=performance.now()
-   if(recorder.state!=='inactive')recorder.stop()
+   if(start===undefined){
+     release()
+     queueMicrotask(()=>done(null,error||'已取消录像。'))
+   }else if(recorder.state!=='inactive')recorder.stop()
  }
  function collect(){
    const seconds=((stop??performance.now())-start)/1000
@@ -111,12 +122,19 @@ export function startClip({canvas,sky,sound},format,done,prefs){
    recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
    recorder.onerror=()=>{error='录像编码中断，请调低录像分辨率或帧率。';finish()}
    recorder.onstop=collect
-   recorder.start()
-   start=performance.now()
-   timer=setTimeout(finish,maxSeconds*1000)
+   if(!warming)startEncoding()
  }catch(err){release();throw err}
- return {finish,get seconds(){return (performance.now()-start)/1000},sample(){
+ return {finish,get preparing(){return start===undefined&&stop===undefined},
+   get seconds(){return start===undefined?0:((stop??performance.now())-start)/1000},sample(){
    if(stop!==undefined)return
+   if(warming>0){warming--;return}
+   if(start===undefined){
+     try{startEncoding()}catch(e){
+       error=e.message||'录像启动失败，请重试。'
+       finish()
+       return
+     }
+   }
    if(track&&(sky.videoFrame||ready(performance.now())))track.requestFrame()
    // A thumbnail has to be copied before WebGL discards the drawing buffer.
    if(poster)return

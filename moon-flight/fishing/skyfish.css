@@ -1,0 +1,122 @@
+/* Moonlit brass, glass and ink. Keep the centre free for the fishing line. */
+.lineBait button+button{margin-left:.55em}
+.rodChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7em;margin:.8em 0}
+#moonTools .rodChoices button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.7em;text-align:left;padding:.8em;border:1px solid #bdcfee42;border-radius:.5em;background:#07152f6b;color:#fff4db;font-size:1em}
+#moonTools .rodChoices button:is(:focus-visible,:hover,[aria-pressed=true]){background:#ffe6ad13;border-color:var(--dye)}
+.rodChoices i{grid-row:span 2;display:grid;place-items:center;width:1.95em;aspect-ratio:1;color:var(--dye);border:1px solid;border-radius:50%;font:600 1.24em var(--serif)}
+.rodBench{display:grid;grid-template-columns:1.36fr 1fr;align-items:center;padding:1.32em 1.18em;gap:1.5em;background:linear-gradient(125deg,#3856735e,#0917349e);border-block:1px solid #ffe7b34b}
+.rodBench svg{width:100%;display:block}
+.rodBench h3{margin:0}.rodBench p{line-height:1.6;color:#e3eafa;margin:.55em 0}
+.rodPrice{min-height:2.8em;color:#ffda9d;display:flex;align-items:center}
+.rodGo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6em;margin:1em 0 .2em}
+@media(max-width:760px){.rodChoices{grid-template-columns:1fr 1fr}.rodBench{grid-template-columns:1fr;gap:.5em}.rodBench svg{max-height:7em}}
+.lineBait{position:absolute;top:calc(clamp(16px,3.7vh,52px) + 5.6em);left:3.2vw}
+#stage #nightPage .lineBait button{background:var(--haze);color:#fee7b6;border-color:var(--thread);font-weight:600}
+.lineBait>small{display:block;line-height:2;margin-top:.4em;color:#f8ecdb;text-shadow:0 1px 3px #0a1726,0 0 6px #071220}
+.lineDock:not([data-phase=aim],[data-phase=lost]) :is(.lineBait,.lineNav button:not([data-rod=exit])){display:none}
+#moonTools .linePools button span{bottom:calc(100% + 3vh);flex-wrap:wrap;gap:.45em .7em;padding:.53em .95em;width:max-content}
+#moonTools .linePools button small{font:500 .77em/1.3 system-ui;color:#bef2ee;letter-spacing:.04em;border-left:1px solid #ffdf9766;padding-left:.7em}
+#moonTools .lineDock[data-realm=roof] .linePools button i{height:5em;width:5em;border-color:#bff6ffbc;box-shadow:0 0 10px #90ebff55,inset 0 0 20px #b4eeff42}
+#moonTools .lineDock[data-realm=roof] .linePools button i::before,#moonTools .lineDock[data-realm=roof] .linePools button i::after{content:"✦";position:absolute;top:36%;left:-.41em;color:#ffe6a8;text-shadow:0 0 7px #ffcc66}
+#moonTools .lineDock[data-realm=roof] .linePools button i::after{left:auto;right:-.41em}
+#moonTools .lineDock[data-realm=roof] .linePools button span{bottom:calc(100% + 1.2em)}
+#moonTools .lineDock[data-realm=roof] .linePools button span::after{height:2.2em}
+.lineCard h3 em{display:inline-block;vertical-align:middle;color:#a8ebe9;border:1px solid #91e7d57a;border-radius:4px;padding:.16em .42em;font:600 .56em/1.2 Georgia,serif;letter-spacing:.06em;margin-right:.7em}
+.lineCard p small{display:block;color:#ebcb96;margin-top:.37em}
+#stage #nightPage .lineCard [data-rod=finds]{margin:0 auto .76em;padding:.36em .82em;font-size:.88em;color:#ffde95}
+#stage #nightPage .lineCard .lineFoot{gap:.23em;flex-wrap:wrap}
+#stage #nightPage .lineCard .lineFoot button{font-size:.88em;padding-inline:.46em}
+#stage #nightPage .lineCard .lineFish{width:min(13.2em,23vh);margin:.46em auto}
+#stage #nightPage .lineCard p{margin-bottom:1em}
+.lineJump{display:flex;gap:.33em}
+#airHud:has(.airNet:not([hidden])) #airHint{top:14%;left:var(--edge);transform:none}
+/* The net prompt owns the vertical keys while a star is in reach.
+   A pointer can still use any card in place. Tab restores the whole fan. */
+#airHud:has(.airNet[data-ready=yes]:not([hidden])) #airNav .airHeight{display:none}
+@media(min-width:900px) and (min-height:560px){
+ #airHud #airDeck{transform-origin:50% 100%;transition:transform .23s ease-out,opacity .18s ease-out}
+ #airHud:has(.airNet[data-netting]:not([hidden])) #airDeck:not(:focus-within){
+   transform:translate(-50%,min(3%,6px)) scale(.76);opacity:.38
+ }
+ #airHud:has(.airNet[data-netting]:not([hidden])) #airDeck:hover{opacity:1}
+ #stage[data-flight=free]:not([data-moon]):has(.airNet[data-netting]:not([hidden])):not(:has(#airDeck:focus-within)) #roamCaption{
+   bottom:calc(var(--ground) + var(--deck,200px) * .72 + 10px);padding:5px 14px;gap:1px 9px;max-width:43vw
+ }
+ #stage:has(.airNet[data-netting]:not([hidden])) #roamCaption :is(strong,b){font-size:14px}
+ #stage:has(.airNet[data-netting]:not([hidden])) #roamCaption span{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#airHud #airDeck{transition:none}}
+.airNet{position:absolute;left:50%;top:max(8vh,62px);transform:translateX(-50%);display:flex;align-items:stretch;gap:7px;pointer-events:none;font-size:clamp(13px,1vw,18px)}
+#stage :is(.airNet[hidden],#airHud.selectView .airNet),#stage:has(#nightPage[open],#modal[open],#outfitPanel:not([hidden])) .airNet{display:none}
+#stage #airHud .airNet :is(button,span){
+ min-height:3.88em;display:grid;grid-template-columns:auto 1fr;gap:.15em .64em;justify-content:center;align-items:center;
+ align-content:center;text-align:left;color:#ffe6ac;font:600 1em/1.3 var(--serif);
+ background:linear-gradient(105deg,#182a44f7,#0e1e32dd);border:1px solid #c4ab7f;box-shadow:0 3px 17px #040c2277,inset 0 0 0 3px #132541,inset 0 0 0 4px #e1d49840;
+ padding:.55em 1.12em .55em .92em;border-radius:1.1em .4em;white-space:nowrap;position:relative
+}
+#stage #airHud .airNet button:hover{border-color:#fff4ca;background:#2b4762}
+#stage #airHud .airNet [data-net=cast]{border-color:#fff0bb;box-shadow:0 0 18px #ffd78577,inset 0 0 0 3px #14263d,inset 0 0 0 4px #ffd37599}
+#stage #airHud .airNet :is(i,svg){grid-row:1/3;grid-column:1;align-self:center}
+#stage #airHud .airNet small{font:400 .84em/1.46 system-ui;color:#d2e4f5}
+#stage #airHud .airNet i{width:1.9em;line-height:1.9em;text-align:center;border:1px solid #ceab74;border-radius:50%;font-family:Georgia;font-style:normal;color:#ffe2aa;background:#28425e88}
+#stage #airHud .airNet [data-net=cast] i{background:#ffe3aa;color:#253251}
+.lineDock .starCount{display:flex;justify-content:center;gap:1em;font-size:1.47em;margin-top:.3em}
+.lineDock .starCount i{color:#5b788d;font-style:normal;line-height:1.12}
+.lineDock .starCount i.lit{color:#ffdf94;text-shadow:0 0 10px #ffbc55}
+#moonTools .lineDock[data-ready=yes] .linePull{background:linear-gradient(#fff2c7,#eabc72);color:#1e223d;box-shadow:0 0 25px #ffd57699}
+#moonTools .lineDock[data-ready=yes] .linePull :is(i,small){color:#493048}
+.lineDock[data-ready=yes] .lineHint{border-color:#fff0b8;box-shadow:0 0 22px #ffd07380}
+#stage:has(#waterStrip:not([hidden])) #moonTools #pondGuide:has(.hereCast){
+ visibility:visible;bottom:calc(var(--ground) + 225px);max-width:34vw
+}
+#stage #moonTools .hereCast i{font:2.05em var(--serif);padding:.05em .34em;color:#ffe190}
+#stage #moonTools #nightPage[data-tab=skyfish]{
+ width:min(904px,95vw);max-height:92vh;padding:clamp(19px,2.3vw,38px);
+ background:radial-gradient(ellipse at 0 0,#25486688,transparent 65%),radial-gradient(ellipse at 100% 95%,#40375566,transparent 55%),#0c172dfc;
+ color:#f1eddf;border-color:#f6d191bb;font-size:clamp(14px,1.08vw,19px)
+}
+#nightPage[data-tab=skyfish] .moonHead{margin-bottom:.85em}
+#nightPage[data-tab=skyfish] h3{font:700 1.26em/1.55 var(--serif);color:#ffe3ad;margin:.81em 0 .47em;letter-spacing:.08em}
+#nightPage[data-tab=skyfish] small,.starFoot{color:#bad1e0;font:400 .91em/1.5 system-ui;letter-spacing:.03em}
+#nightPage[data-tab=skyfish] h3 small{margin-left:.83em;font-size:.75em}
+.fishNav,.starBookTop,.fishTrail,.lureIntro{display:flex;align-items:center;gap:.67em;flex-wrap:wrap}
+.fishNav{padding:.82em 0;border-block:1px solid #ebc88450;margin:.45em 0}
+.fishNav b,.starBookTop>small,.lureIntro span{margin-left:auto;color:#ffdfa3;font-weight:600;letter-spacing:.05em}
+#stage #moonTools #nightPage[data-tab=skyfish] :is(.smallBtn,.smallGold){font-size:.97em;height:auto;min-height:2.35em;padding:.5em .97em}
+.starRoutes>div,.guideTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.68em}
+#moonTools .starRoutes button,#moonTools .guideTiles button{
+ background:linear-gradient(124deg,#203955,#13213b);border:1px solid #c8e6ed48;border-radius:4px 14px;
+ padding:.77em .95em;color:#fff2d2;text-align:left;min-width:0;min-height:0;height:auto;font-size:1em;position:relative
+}
+#moonTools .starRoutes button{display:flex;align-items:start;flex-direction:column;gap:.19em}
+#moonTools .starRoutes button[aria-current=true],#moonTools .guideTiles button[aria-pressed=true],#moonTools :is(.starRoutes,.guideTiles) button:hover{
+ background:linear-gradient(122deg,#335670,#1a324b);border-color:#ffd38a;box-shadow:inset 0 0 0 3px #0c243b,inset 0 0 0 4px #ffdf893b
+}
+#moonTools .starRoutes button::after{content:'›';color:#edcd8b;position:absolute;right:.73em;top:31%;font-size:1.4em}
+#moonTools .starRoutes button b{font:700 1.07em/1.5 var(--serif);letter-spacing:.065em}
+#moonTools .starRoutes button small{display:block;color:#aadbdc}
+.fishTrail{margin-top:1.23em;border-top:1px solid #d6b0784f;padding-top:1.02em}
+.starBookTop{margin:1.15em 0}
+.starBook{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(200px,1fr);gap:1.12em}
+#moonTools .guideTiles button{padding:1.08em .12em .72em;text-align:center;display:block}
+.guideTiles .lineFish{width:72%;max-height:4.2em;margin:0 auto .45em}
+.guideTiles .sealed .lineFish{filter:brightness(0) invert(.91) sepia(.15) hue-rotate(160deg);opacity:.26}
+#moonTools .guideTiles button small{position:absolute;left:.72em;top:.38em;color:#ffe3ad;font-size:.75em;font-weight:bold}
+#stage #moonTools .guideTiles button b{font-size:.86em;color:#fbebcf}
+#stage #moonTools .starRoutes button b{color:#fbebcf}
+.starBook aside,.fishOffer{text-align:center;padding:.83em 1em 1em;border:1px solid #edcc885e;border-radius:5px 22px;background:radial-gradient(ellipse at top,#34738466,transparent 66%),#0e1e38}
+.starBook aside .lineFish,.fishOffer .lineFish{margin:.62em auto;width:70%;max-height:8.6em;filter:drop-shadow(0 0 14px #b6e4ff42)}
+#nightPage[data-tab=skyfish] aside h3{margin:.22em 0}
+.starBook aside p{font-size:.92em;line-height:1.5;color:#efdfbb;margin:.62em 0}
+.starBook aside .starNeed{padding:.65em .7em;background:#273654;border-radius:.48em;color:#bdd9ed}
+.starBook aside button{display:block;width:100%;margin-top:.53em}
+.fishOffer{margin-top:1em}.fishOffer button{margin:.4em}
+.lureList>section,.lureList>section>div{display:flex;align-items:center;gap:.86em}
+.lureList>section{border-bottom:1px solid #ffdc9142;padding:1.32em .48em}
+.lureList>section>span{flex:1}
+.lureList>section i{font:1.52em/2 var(--serif);background:#204359;box-shadow:inset 0 0 0 3px #12213c;border:1px solid #e7c47680;border-radius:50%;width:2em;color:#ffe4a6;text-align:center}
+.lureList>section b,.lureList>section small{display:block;line-height:1.7}
+.lureList>section b{font:700 1.16em var(--serif);margin-bottom:.22em;color:#f9dda7}
+.starFoot{margin-top:1.14em}
+@media(max-height:740px){#stage #moonTools #nightPage[data-tab=skyfish]{font-size:14px;padding:20px}.lureList>section{padding:.91em .3em}}
+@media(max-width:860px){.starBook{grid-template-columns:1fr}.starRoutes>div{grid-template-columns:repeat(2,1fr)}.lureList>section{flex-wrap:wrap}}

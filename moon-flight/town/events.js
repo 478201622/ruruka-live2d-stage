@@ -1,3 +1,4 @@
+import {readProgress,nightProgress} from './night-note.js'
 import {dailyCards} from '../photo/viewfinder.js'
 import {dayKey,dailySign} from '../stalls/omikuji.js'
 import {defaultSeason,bySeason} from '../atmosphere/seasons.js'
@@ -20,7 +21,7 @@ export function titleRecord(){
  try{
    const q=JSON.parse(localStorage.getItem(key))
    if(q?.schema===1&&q.source==='moon.world.v1'&&Number.isSafeInteger(q.coins)&&Number.isSafeInteger(q.vouchers?.gacha))
-     return {coins:q.coins,progress:journalSummary(q.progress),sign:q.fortune?.dateKey===dayKey()?q.fortune.tier:'',tickets:q.vouchers.gacha,
+     return {coins:q.coins,...(q.afterDark?{afterDark:readProgress(q.afterDark)}:{}),progress:journalSummary(q.progress),sign:q.fortune?.dateKey===dayKey()?q.fortune.tier:'',tickets:q.vouchers.gacha,
        snack:Number.isSafeInteger(q.vouchers.snack)?q.vouchers.snack:0,
        season:typeof q.season==='string'&&Object.hasOwn(bySeason,q.season)?q.season:defaultSeason,
        ...(Number.isSafeInteger(q.weather?.until)&&q.weather.until>Date.now()&&typeof q.weather.lock==='string'&&Object.hasOwn(bySky,q.weather.lock)?{temporarySky:true}:{}),
@@ -39,6 +40,7 @@ export function rememberNight(world){
    }
    localStorage.setItem(key,JSON.stringify({
      schema:1,source:'moon.world.v1',revision:world.revision,coins:p.coins,
+     afterDark:nightProgress(world.data),
      setpieces:p.setpieces,
      progress:{adventures:Object.keys(p.setpieces?.done||{}).length,day:dayKey(),wild:Object.keys(p.book.best).length,
        stamps:dailyCards(p.cards).filter(id=>p.cards.stamps[id]).length,

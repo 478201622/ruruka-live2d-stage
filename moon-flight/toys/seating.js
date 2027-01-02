@@ -141,7 +141,7 @@ export function createSeating(paths,g,grid=null){
    f.seat={...snap,recital,prop,hidden,action}
  }
  function draw(s,f,body){
-   if(!(f.walk||f.free)||f.trial||f.walk?.audition||f.watchTank||!g)return
+   if(!(f.walk||f.free)||f.trial||f.walk?.audition||f.watchTank&&!f.party&&!f.loop?.lounge||!g)return
    view??=seatView(g,list)
    view(s,f,body)
  }

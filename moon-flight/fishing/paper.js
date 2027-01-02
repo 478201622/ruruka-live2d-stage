@@ -1,9 +1,15 @@
 import {blend,smooth} from '../sim.js'
 import {rod,tau} from '../revel/stagecraft.js'
+import {coatFor} from '../revel/pond-fish.js'
+import {catalog} from './catalog.js'
 
 const {sin,cos}=Math
 const wood=[.169,.045,.021],edge=[1.14,.536,.145],vein=[.767,.29,.088]
-const shades={petal:[.508,.054,.103],lantern:[.325,.043,.016]}
+// Retain the two original pigments. Tint every other silhouette with the
+// fish's lacquer, keeping the contrast against the backlit paper.
+const shades=new Map(catalog.map(({kind})=>[kind,blend(wood,coatFor(kind).dye,.16)]))
+shades.set('petal',[.508,.054,.103])
+shades.set('lantern',[.325,.043,.016])
 
 // A paper lamp sits on the rear crossbar. The shadow takes its position,
 // turn and tail from the corresponding fish, even outside the close-up.
@@ -38,7 +44,7 @@ export function windowPaper(g,at,fish,pose,t,knock,low){
  }
  const [x,,z]=pose.p
  const a=pose.dir[0],d=pose.dir[2],swish=.011*sin(t*5+pose.tail)
- const shadow=shades[fish.kind],cx=-.649+x*.206,cz=.593+z*.411
+ const shadow=shades.get(fish.kind)??wood,cx=-.649+x*.206,cz=.593+z*.411
  // Seen head-on, the body still has thickness. The tail foreshortens
  // naturally as it crosses behind the nose.
  const ink=(u,v,r=.009)=>p(cx+u*a-v*d,cz+u*d+v,r)

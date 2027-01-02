@@ -1,0 +1,77 @@
+.foxStreet{touch-action:none;font-size:clamp(14px,1.19vw,18px);background:linear-gradient(#06122572,transparent 18%,transparent 74%,#030b1687)}
+.foxNav,.foxPlaque,.foxWalk,.foxFoot,.foxLoot,.foxLog header{display:flex;align-items:center;gap:.8em}
+.foxNav{position:absolute;right:clamp(12px,2vw,35px);top:clamp(12px,2.5vh,25px);font-size:.9em}
+.foxStreet .foxPlaque{
+ position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);
+ justify-content:center;gap:1em;padding:.6em 1.6em;
+ color:var(--butter);background:linear-gradient(#39232aef,#271d2aed);
+ outline:1px solid #e9a16c55;outline-offset:-4px;box-shadow:0 3px 20px #0b102969;
+ border:1px solid #e0aa6f;border-radius:18px 4px;white-space:nowrap
+}
+.foxPlaque>b,.foxStreet h2,.foxStreet h3{font:700 1.35em/1.4 "STKaiti","KaiTi",serif;letter-spacing:.13em}
+.foxPlaque>span{display:flex;gap:.39em}
+.foxPlaque i{display:block;background:#100e1c9e;border:1px solid #c7a188;width:.76em;height:.99em;border-radius:40%}
+.foxPlaque .active,.foxPlaque .lit{background:#ffbc73;box-shadow:0 0 9px #ffb577a1}
+.foxPlaque .active{background:#fff1b9;border-color:#fff5d0;transform:scale(1.36)}
+.foxPage{position:absolute;right:clamp(18px,3.3vw,80px);bottom:clamp(18px,4vh,72px);width:min(30em,45vw);padding:1.8em 1.9em;max-height:82%;overflow:auto}
+.foxPage>small,.foxLog header small,.foxHint small{color:var(--butter);letter-spacing:.14em}
+.foxStreet .foxPage h2,.foxStreet .foxLog h2,.foxStreet .foxHint h3{
+ margin:.18em 0 .55em;color:var(--ivory);text-align:left;font-size:1.76em
+}
+.foxStreet .foxHint h3{margin:.24em 0;font-size:1.26em}
+.foxStreet :is(.foxPage,.foxLog,.foxHint) p{
+ margin:.42em 0 .8em;text-align:left;line-height:1.68;font-size:.96em;color:var(--dim)
+}
+.foxWays,.foxPrizes{display:grid;grid-template-columns:repeat(2,1fr);gap:.53em;margin:1em 0}
+.foxWays>div,.foxReason{padding:.82em .94em;background:#2f425c77;border-radius:8px;border-left:2px solid #ffc07e}
+.foxWays>div+div{border-color:#bba3f1}
+.foxWays span,.foxLoot small{display:block;font-size:.85em;color:var(--dim);margin-top:.3em}
+.foxStreet .foxReason{margin-bottom:1em}
+.foxStreet .foxReason p{margin-bottom:0}
+.foxFoot{margin-top:1.04em;justify-content:flex-start;flex-wrap:wrap}
+.foxLoot{justify-content:space-between;color:var(--butter);font-weight:bold}
+.foxPrizes{grid-template-columns:repeat(3,1fr)}
+.foxPrizes span{font-size:.83em;line-height:1.6;background:#06152ba3;padding:.47em .5em;text-align:center;border:1px solid #7183a144;border-radius:7px;color:var(--dim)}
+.foxPrizes .lit{background:#2c3844;border-color:var(--rib);color:var(--butter)}
+.foxPrizes .lit small{color:var(--ivory)}
+.foxWalk{
+ position:absolute;bottom:3.2vh;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:95vw;display:grid;grid-template-columns:auto auto;
+ padding:.76em 1.42em;border:1px solid var(--rib);border-radius:6px 14px;
+ background:linear-gradient(120deg,#101f37e7,#071226e0);box-shadow:0 7px 28px #0409144a;gap:.54em 2em
+}
+.foxWalk b{display:block;font-size:.9em;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
+.foxWalk small{color:var(--ivory);font-size:1.03em;font-weight:650}
+.foxWalk span{grid-column:1/-1;font-size:.81em;color:#c0cde0;text-align:center}
+.foxButtons{display:flex;gap:.6em;flex-wrap:wrap}
+.foxStreet .foxWalk .stride{background:#273857;border-color:#6f87a9;font-size:.95em}
+.foxStreet .foxWalk .stride:last-child{border-color:#ba93d8;background:#49365c}
+.foxNote:not(:empty){
+ position:absolute;bottom:23%;left:50%;transform:translateX(-50%);pointer-events:none;
+ border-radius:8px;border:1px solid var(--rib);background:#0e1b30eb;color:var(--butter);padding:.53em 1.13em;font-size:.91em
+}
+.foxLog{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);max-height:91vh;width:min(56em,89vw);padding:1.7em 2em;overflow:auto}
+.foxLog header,.foxLog .foxFoot{justify-content:space-between}
+.foxLog .foxFoot span{color:var(--dim);font-size:.87em}
+.foxTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}
+.foxLog .foxEntry{display:grid;gap:.1em;text-align:left;padding:.49em .78em;color:var(--ivory);background:#2e405c8c;border-radius:6px;border:1px solid var(--rib);font-size:.93em}
+.foxLog .foxEntry:disabled{color:var(--dim);border-color:#7380962b;background:#061427a1}
+.foxLog .foxEntry:disabled b{font-weight:400;color:#899bb4}
+.foxLog .foxEntry:enabled:hover{border-color:var(--butter);color:var(--butter)}
+.foxLog .foxEntry small{font-size:.81em;color:var(--dim)}
+.foxHint{position:absolute;right:3vw;top:5vh;padding:1.3em 1.5em .65em;width:min(21em,34vw)}
+@media(max-width:900px){
+ .foxPlaque>span{gap:.27em}
+ .foxStreet .foxPlaque{top:10.7vh;font-size:.9em}
+ .foxPage{max-height:77%;width:min(25em,74vw);padding:1.2em}
+ .foxWalk{gap:.37em .85em}
+ .foxTiles{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-aspect-ratio:9/10){
+ .foxStreet .foxPage{width:93vw;max-height:65vh}
+ .foxWalk{grid-template-columns:1fr}
+ .foxWalk span{display:none}
+ .foxLog{padding:1.25em}
+ .foxTiles{grid-template-columns:repeat(2,1fr)}
+ .foxHint{width:54vw;font-size:12px}
+}

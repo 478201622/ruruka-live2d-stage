@@ -1,3 +1,5 @@
+import {nightNote,nightProgress,noteAction} from './town/night-note.js'
+import {loopRoute} from './loop/session.js'
 import {returnFromTour} from './fair/position.js'
 import {Fugetsu} from './fugetsu.js'
 import {destinations} from './fair/bulletin.js'
@@ -46,6 +48,16 @@ export class Outing{
    this.guide=new StreetGuide(this)
    this.shortcuts=el('walkShortcuts')
  }
+ visitNight(door){
+   if(door==='angling')return this.pond.line.start()
+   if(door==='starfish')return this.pond.line.start('roof','tea')
+   if(loopRoute(door))return this.loop.open(door)
+   if(door!=='nightnote')return
+   const data=this.tea.world.data,tip=nightNote(nightProgress(data),this.market.weather)
+   const action=noteAction(data,tip)
+   if(loopRoute(action.split('/')[0]))return this.loop.open(action)
+   return this.pond.line.command(...action.split(':')).catch(err=>this.tea.error(err.message))
+ }
  start(course,landing){
    const w=this.trip
    if(this.course!==course){
@@ -57,7 +69,7 @@ export class Outing{
    const params=new URLSearchParams(location.search)
    const first=!this.entered&&params.get('fair')==='1'
    const via=first?params.get('via'):null
-   if(first&&!landing&&via!=='pond'&&via!=='angling'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
+   if(first&&!landing&&via!=='pond'&&via!=='starfish'&&via!=='angling'&&via!=='range'&&!this.market.has(via)&&!returnFromTour(w)){
      const stop=via==='tearoom'?this.tea.points.gate:via==='tea'?(this.tea.target||w.list.find(s=>s.id==='sakura')):w.list.find(s=>s.id===via)
      if(via==='tea'&&this.tea.open)this.tea.greeted=this.tea.host
      if(stop)w.place(stop.p,stop.yaw)
@@ -78,12 +90,13 @@ export class Outing{
    this.boats.enter()
    if(via==='shore'&&!landing)this.play.command('shore')
    else if(via==='pond'&&!landing)this.pond.arrive('stall')
-   else if(via==='angling'&&!landing)this.pond.line.start()
+   else if(!landing&&(via==='angling'||via==='starfish'))this.visitNight(via)
    else if(via==='range'&&!landing)this.range.arrive()
    else if(this.market.has(via)&&!landing)this.market.arrive(via)
    else this.show()
    if(via&&!landing){
-     if(['streets','cards','wild'].includes(via))this.tea.run('bag/'+via)
+     if(via==='nightnote'||loopRoute(via))this.visitNight(via)
+     else if(['streets','cards','wild'].includes(via))this.tea.run('bag/'+via)
      else if(via==='collage')this.field.post.command('collage').catch(err=>this.tea.error(err.message))
      else if(via==='adventures')this.adventures.open()
      else if(via==='encounters')this.vignettes.open()
@@ -193,6 +206,7 @@ export class Outing{
    const w=this.trip,s=w.nearby()
    if(w.roof){
      if(w.roof.standOnly)return this.env.shoot()
+     if(this.loop?.invite())return
      this.command('stance',w.motion.holding?'stand':'sit_ledge')
      return
    }
@@ -203,7 +217,7 @@ export class Outing{
      else this.tea.dismiss()
      return
    }
-   else if(this.market.act()||this.range.act()||this.pond.act()||this.play.act()||this.wall.act()||!this.tea.here&&this.boats.open())return
+   else if(this.loop?.invite()||this.market.act()||this.range.act()||this.pond.act()||this.play.act()||this.wall.act()||!this.tea.here&&this.boats.open())return
    else if(this.giftReady(s,this.tea.here)&&this.market.snacks.offer())return
    else if(this.tea.here)this.tea.run('meet')
    else if(!s&&(this.tea.visitor||this.tea.friends.nearest))this.tea.run('chat',this.tea.visitor||this.tea.friends.nearest)
@@ -391,7 +405,7 @@ export class Outing{
    if(this.title.textContent!==here)this.title.textContent=here
    const visitor=!s&&!goal&&(this.tea.visitor||this.tea.friends.nearest)
    const text=this.tea.guestPrompt||this.market.snacks.conversation||(gift?'打开礼袋 · 确认赠礼':visitor?'与'+(visitor.site?visitor.name:visitor.label||'旅人')+'交谈':goal?'停步 · '+(goal.spot?.name||'前往落点')+' '+unit(w.left):s?(local?this.tea.verb:s.verb):this.market.snacks.canBite?'尝一口':'前往'+aim.name+' · '+unit(d))
-   const cue=w.roof?roofHint(w):text
+   const cue=this.loop?.near()?.label||(w.roof?roofHint(w):text)
    if(this.go.textContent!==cue)this.go.textContent=cue
    const roofMode=w.roof?.standOnly?'tile':w.roof?'walk':''
    if(this.onRoof!==roofMode){

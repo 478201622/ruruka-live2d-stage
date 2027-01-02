@@ -2,7 +2,8 @@ import {add,blend,dist,smooth,sub,unit} from '../sim.js'
 import {drawGoldfish} from '../revel/pond-fish.js'
 import {glide,throughWater,wake} from '../revel/pond-swim.js'
 import {inView,rod,pearl,star,wave,tau,Z,milk,gold,sakura,sea} from '../revel/stagecraft.js'
-import {lanes} from './angler.js'
+import {lanes} from './sites.js'
+import {skyFloat} from './clouds.js'
 
 const {cos,sin,PI}=Math
 const mahogany=[.37,.083,.024],lacquer=[.056,.044,.092],red=[2.14,.068,.041]
@@ -31,24 +32,58 @@ function blossom(g,p,t,k){
   }
   pearl(g,add(p,Z,.024*k),[.022*k,.022*k,.015*k],gold,6)
 }
+// A small cord lags behind the cast, then settles into a slow swing.
+function pendant(g,d,root,m,t,axis){
+  const angle=.18*sin(t*2.85)+.94*m.swing-.28*m.lift
+  const eye=add(root,axis,.067)
+  g.line(root,eye,.005,brass)
+  pearl(g,eye,[.01,.01,.01],gold,6)
+  const sway=.149*sin(angle)
+  const tip=add(add(eye,axis,.024*sin(t*2.2)),[axis[1]*sway,-axis[0]*sway,-.149*cos(angle)])
+  const at=(x,z)=>add(add(tip,axis,x),Z,z)
+  g.line(eye,at(0,.048),.005,brass)
+  pearl(g,at(0,.058),[.014,.014,.014],gold,6)
+  if(d.id==='tea'){
+    for(let j=0;j<5;j++){
+      const a=j*tau/5+t*.17
+      pearl(g,at(.029*cos(a),.029*sin(a)),[.021,.011,.022],d.gem,7)
+    }
+    pearl(g,tip,[.018,.013,.018],gold,7)
+  }else if(d.id==='duet'){
+    star(g,tip,.069,d.tip,1,t*.42,.32,4,[axis,Z])
+    pearl(g,tip,[.021,.014,.021],gold,7)
+  }else{
+    pearl(g,tip,[.046,.026,.034],d.tip,9)
+    for(const h of [-1,1]){
+      g.tri(at(h*.042,.005),at(h*.054,.061),at(h*.016,.023),d.grip)
+      for(const y of [-.023,.023])g.line(add(at(h*.032,.01),[0,y,0]),add(at(h*.008,-.004),[0,y,0]),.004,d.grip)
+      g.line(at(h*.009,-.031),at(h*.021,-.079),.007,d.gem)
+    }
+    pearl(g,at(0,-.03),[.012,.015,.012],red,6)
+  }
+}
 function tackle(g,state,t){
   const {s,spline,tip,float,m,origin,crank}=state
-  for(const [u,v,r,R,c] of [[-.147,-.135,.025,.023,brass],[-.135,.046,.023,.019,mahogany],
-    [.046,.061,.022,.021,brass],[.061,.074,.019,.018,red]]){
+  const d=s.finish,accent=d?.gem||red
+  if(d)pendant(g,d,spline(.765),m,t,state.rodRight)
+  const radius=u=>(.017-.013*u)*(d?1.19:1)
+  for(const [u,v,r,R,c] of [[-.147,-.135,.025,.023,brass],[-.135,.046,.023,.019,d?.grip||mahogany],
+    [.046,.061,.022,.021,brass],[.061,.074,.019,.018,accent]]){
     rod(g,spline(u),spline(v),r,R,c)
   }
   for(let i=0;i<16;i++){
     const a=.074+.926*i/16,b=a+.926/16
-    rod(g,spline(a),spline(b),.017-.013*a,.017-.013*b,i<5?lacquer:mahogany)
+    const pigment=d?blend(d.grip,d.tip,smooth((a-.285)/.43)):s.roof?i<7?lacquer:[.24,.54,.94]:i<5?lacquer:mahogany
+    rod(g,spline(a),spline(b),radius(a),radius(b),pigment)
     if(i%4===2||i===15){
-      const r=.019-.012*b
+      const r=d?radius(b)+.003:.019-.012*b
       rod(g,spline(b-.018),spline(b),r,r,brass)
-      rod(g,spline(b-.027),spline(b-.018),r,r,red)
+      rod(g,spline(b-.027),spline(b-.018),r,r,accent)
     }
   }
   const spool=add(origin,[0,.035,-.068]),axle=[1,0,0]
   rod(g,origin,spool,.013,.016,mahogany)
-  rod(g,add(spool,axle,-.046),add(spool,axle,.04),.038,.038,ivory,12)
+  rod(g,add(spool,axle,-.046),add(spool,axle,.04),.038,.038,d?.tip||ivory,12)
   for(const side of [-1,1])rod(g,add(spool,axle,.04*side),add(spool,axle,.053*side),.052,.052,brass,12)
   const side=add(spool,axle,.059),handle=add(side,[0,.054*cos(crank),.054*sin(crank)])
   rod(g,side,handle,.008,.009,brass)
@@ -60,20 +95,20 @@ function tackle(g,state,t){
     p[2]-=sin(u*PI)*(.018+.089*(1-s.tension)*m.flight)
     return p
   }
-  for(let j=0;j<15;j++)g.line(line(j/15),line((j+1)/15),.0035,ivory)
+  for(let j=0;j<15;j++)g.line(line(j/15),line((j+1)/15),.0035,d?.tip||(s.roof?milk:ivory))
   if(m.lift>0)g.line(float,at(0),.00225,ivory)
-  if(float[2]<-.284)return
+  if(s.roof||float[2]<-.284)return
   rod(g,at(-.03),at(.288),.009,.006,mahogany)
-  pearl(g,at(.07),[.052,.052,.084],red)
+  pearl(g,at(.07),[.052,.052,.084],accent)
   rod(g,at(.054),at(.085),.053,.053,ivory,11)
-  rod(g,at(.194),at(.228),.012,.012,rose)
+  rod(g,at(.194),at(.228),.012,.012,d?.gem||rose)
   pearl(g,at(.268),[.017,.017,.021],gold,6)
 }
 
 function swimmer(kind,t,active){
- const o=lanes[kind],e=kind==='petal'?1:-1,held=active?.s.kind===kind
+ const o=active?.targets[kind]||lanes[kind],e=kind==='petal'?1:-1,held=active?.s.kind===kind
  const s=held?active.s:null,stage=s?.phase
- const fish=s?.fish,mark=fish?.mark||active?.school[kind]?.mark||2
+ const fish=active?.school[kind],mark=fish?.mark||2
  const size=kind==='petal'?.586:.763
  const lift=held?active.m.lift:0
  const path=u=>{
@@ -81,7 +116,7 @@ function swimmer(kind,t,active){
    const p=add(o,[.53*sin(a),.421*cos(a),-.29+.092*sin(a*2)])
    if(!held||stage==='aim'||stage==='cast')return p
    if(stage==='lost'){
-     const escape=blend(o,[74.28,27.48,-.136],s.progress*.944)
+     const escape=blend(o,active.dock.near,s.progress*.944)
      escape[2]=-.152-.162*sin(PI*smooth((s.age+u)/.885))
      return blend(escape,p,smooth((s.age+u)/.887))
    }
@@ -115,21 +150,30 @@ export function drawShore(g,frame,t){
  const state=frame.angling,eye=g.view.eye
  if(!state&&(dist(eye,lanes.petal)>18||!inView(g.view,lanes.petal,4.9)))return
  if(state)t=state.s.time
+ if(state?.s.roof){
+   tackle(g,state,t)
+   skyFloat(g,state,t)
+   return
+ }
+ const spots=state?.targets||lanes
  const low=g.view.mirror||frame.light||!state&&dist(eye,lanes.petal)>9
- const boats=lamps.map((o,i)=>add(o,[.068*cos(t*.81+i),.046*sin(t+i),.014*sin(t*2+i)]))
+ const lights=state?.dock&&spots.petal!==lanes.petal?[add(spots.lantern,[-.74,.51,0])]:lamps
+ const boats=lights.map((o,i)=>add(o,[.068*cos(t*.81+i),.046*sin(t+i),.014*sin(t*2+i)]))
  boats.forEach((o,i)=>lantern(g,o,i?.62:.81))
  for(let j=0;j<7;j++){
    const a=j*2.32+t*.138,r=.64+.11*(j%4)
-   const p=add(lanes.petal,[r*cos(a),r*.83*sin(a),.004*sin(t*2+j)])
+   const p=add(spots.petal,[r*cos(a),r*.83*sin(a),.004*sin(t*2+j)])
    blossom(g,p,a+.22*sin(t+j),j%2?.59:.94)
  }
  if(state)tackle(g,state,t)
  const project=throughWater(eye),swimmers=[]
- for(const kind of Object.keys(lanes)){
+ for(const kind of Object.keys(state?.school||lanes)){
     const q=swimmer(kind,t,state)
     if(g.view.mirror&&q.p[2]<.1)continue
     if(!g.view.mirror)q.project=project
-    drawGoldfish(g,q.p,q.dir,q.length,kind,t+1,low,q)
+    const resident=state?.school[kind]
+    q.shiny=resident?.shiny
+    drawGoldfish(g,q.p,q.dir,q.length,resident?.species||kind,t+1,low,q)
     swimmers.push(q)
  }
  g.flush(0)

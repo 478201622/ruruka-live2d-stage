@@ -1,3 +1,4 @@
+import {outsideSeats} from '../sim/seats.js'
 import {bodyMatrix,shader,transform,rigid} from '../pilot.js'
 import {dist,coords,flat} from '../sim.js'
 import {accessoryDraw} from '../trinkets/draw.js'
@@ -169,7 +170,7 @@ void main(){
 }`
 export function seatView(g,list){
  const meshes=new Map()
- const fixed=list.map(seat=>[seat,bodyMatrix([seat.base[0],seat.base[1],seat.base[2]+553*S],seat.yaw)])
+ const fixed=[...list,...outsideSeats].map(seat=>[seat,bodyMatrix([seat.base[0],seat.base[1],seat.base[2]+553*S],seat.yaw)])
  let program,prizes
  function draw(s,id,model,width=0,opacity=1,scale=S){
    if(opacity<=.01)return
@@ -201,14 +202,24 @@ export function seatView(g,list){
  }
  return (s,f,body)=>{
    for(const [seat,m] of fixed){
-     if(dist(s.eye,seat.base)>29)continue
+     if(dist(s.eye,seat.base)>29||seat.outside&&seat.level>(f.teahouse?.level||1))continue
      draw(s,seat.finish,m,seat.width*1000,1,.001)
    }
    for(const q of f.party?.guests||[]){
      const seat=q.seat
      if(flat(f.walk.p,seat.base)<.63)continue
      const at=(forward,right,height)=>bodyMatrix(coords(seat.base,seat.yaw,forward,right,height+553*S),seat.yaw)
-     draw(s,seat.finish,at(0,0,0),seat.width*1000,1,.001)
+     if(!seat.outside)draw(s,seat.finish,at(0,0,0),seat.width*1000,1,.001)
+     if(f.loop?.together&&q.body){
+       const i=f.travellers?.find(person=>person.body3D===q.id)
+       if(i?.teaCup){
+         const pos=i.teaCup,m=bodyMatrix([pos[0],pos[1],pos[2]+553*S],i.yaw)
+         draw(s,'cup',m,0,1,.0018)
+         draw(s,'steam',transform(m,rigid([0,0,0],0,.53*sin(f.loop.teaTime*1.7),0)),0,.24,.0018)
+         continue
+       }
+       if(!i)continue
+     }
      const depth=q.body?.66:.265
      draw(s,'party-tray',at(depth,0,0),0,1,.001)
      if(!q.body)draw(s,'party-screen',at(depth,0,0),0,1,.001)

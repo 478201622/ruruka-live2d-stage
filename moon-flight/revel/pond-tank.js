@@ -3,6 +3,9 @@ import {diving,glide,wake} from './pond-swim.js'
 import {times} from '../ornaments.js'
 import {gate,gold,ice,milk,pearl,rod,sea,space,star,tau,wave,Z} from './stagecraft.js'
 import {drawGoldfish} from './pond-fish.js'
+import {starBowl,caustics} from '../sim/sky-tank.js'
+import {withinTank} from '../sim/swim-space.js'
+import {starCup} from '../fishing/star-cup.js'
 import {windowPaper} from '../fishing/paper.js'
 import {slab} from './pond-stall.js'
 import {bellCharm} from './range-prizes.js'
@@ -103,14 +106,19 @@ function glass(g,at,t,low){
 }
 
 // Each fish has its own patch of surface, even as a new one arrives. Swim
-// in two staggered rows. A lone fish can cross the full length. A pair on
-// the same row sweep their own ends, offset by just under a quarter turn.
-const place=(i,n)=>(i-(n-1)*.5)*.371
-const row=(i,n)=>n===1?0:i%2?.115:-.115
+// in up to three rows. Centre partial rows, so the first six residents
+// swim in two groups of three and the final twelve in three groups of four.
+const columns=n=>Math.ceil(n/Math.ceil(n/4))
+const place=(i,n)=>{
+  if(n<=4)return (i-(n-1)*.5)*.371
+  const m=columns(n),count=Math.min(m,n-i+i%m)
+  return (i%m-(count-1)*.5)*(count===4?.427:.531)
+}
+const row=(i,n)=>n>4?(Math.floor(i/columns(n))-(Math.ceil(n/4)-1)*.5)*.19:n===1?0:i%2?.115:-.115
 export function tankPose(index,count,t,feed,home,tempo=1,knock=null){
   const pair=count===4||count===3&&index!==1
-  const phase=index%2*2.93+(index>1?1.05:0)
-  const center=pair?(index<2?-.386:.386):0,reachX=pair?.265:.659
+  const phase=count>4?index*2.37:index%2*2.93+(index>1?1.05:0)
+  const center=count>4?place(index,count):pair?(index<2?-.386:.386):0,reachX=count>4?(columns(count)===4?.079:.118):pair?.265:.659
   const food=place(index,count)
   const swimPath=u=>{
     const time=t+u*tempo,a=time*.692+phase+.086*sin(.41*time+index)
@@ -142,7 +150,7 @@ export function tankPose(index,count,t,feed,home,tempo=1,knock=null){
     const aim=clamp(knock.x+u*knock.dx,center-reachX,center+reachX)
     const height=clamp(knock.z+u*knock.dz,-.13,.141)
     const seek=[aim+.012*sin(a*3),-.058+.016*cos(a*3),height+.015*sin(a*4)]
-    const circle=[center+(pair?.216:.308)*cos(tauAge),-.07-.057*sin(tauAge),.148*sin(tauAge)]
+    const circle=[center+(count>4?reachX*.89:pair?.216:.308)*cos(tauAge),-.07-.057*sin(tauAge),.148*sin(tauAge)]
     return blend(blend(p,seek,follow),circle,orbit)
   }
   // As it leaves the food, the trailing upper lobe needs room to turn.
@@ -153,7 +161,7 @@ export function tankPose(index,count,t,feed,home,tempo=1,knock=null){
   // stays in its lane. This keeps the yaw smooth alongside the glass.
   if(count>1)q.p[1]=row(index,count)+q.p[1]*.127
   // Leave room for a fully fanned tail when turning across a shared lane.
-  const size=count===1?.399:.338
+  const size=count>4?.219:count===1?.399:.338
   return {...q,size,wash:.035+.414*smooth((.169-q.p[2])/.318)}
 }
 
@@ -169,10 +177,10 @@ export function drawTank(g,state,t,low,tempo,bell=false){
     const fish=pond.tank[i],arriving=fish.id===home?.fish.id?home:null
     const listening=state.knock?.id===fish.id?state.knock:null
     const q=tankPose(i,pond.tank.length,t,feed,arriving,tempo,listening)
-    q.mark=fish.mark
-    if(screen===fish.id)windowPaper(g,at,fish,q,t,state.knock,low)
-    const size=q.size*(fish.kind?.755+.0059*fish.cm:1)*(arriving?.38+.62*smooth(arriving.age/.57):1)
-    const swimmer={p:at(...q.p),dir:at.dir(...q.dir),size}
+    q.mark=fish.mark;q.shiny=fish.shiny
+    const {p,size}=withinTank(q,fish,arriving?.38+.62*smooth(arriving.age/.57):1)
+    if(screen===fish.id)windowPaper(g,at,fish,{...q,p},t,state.knock,low)
+    const swimmer={p:at(...p),dir:at.dir(...q.dir),size}
     drawGoldfish(g,swimmer.p,swimmer.dir,size,fish.species,t+4*i,low,q)
     swimmers.push(swimmer)
   }
@@ -205,7 +213,15 @@ export function drawTank(g,state,t,low,tempo,bell=false){
       g.flush(2)
     }
   }
-  if(feed||home){
+  if(pond.display>=2)caustics(g,at,t,low,pond.tank.length)
+  if(pond.display>=3){
+    if(pond.tackle?.marble)starCup(g,at,{...state,pond:{...pond,cup:null}},t,low)
+    starBowl(g,at,state,t,low,tempo,tankPose)
+  }else if(pond.cup||pond.tackle?.marble){
+    const q=pond.cup&&tankPose(0,1,t,feed,home?.fish.id===pond.cup.id?home:null,tempo,state.knock?.id===pond.cup.id?state.knock:null)
+    starCup(g,at,state,t,low,q)
+  }
+  if(pond.tank.length&&(feed||home&&home.fish.where!=='cup')){
     const a=(feed||home).age
     for(let j=0;j<(feed?18:10);j++){
       const u=a-.116*j

@@ -177,6 +177,11 @@ export async function visitor(g,city,key,signal){
        const t=f.party.clock+guest.delay+(f.photo?.drift||0),speaking=f.party.line?.id===key
        const at=guest.seat,model={...actor,partySeat:at,companion:false,hello:0,gift:0,show:0,carries:false,
          look:.23*Math.sin(t*.85)+.09*Math.sin(t*.4),joy:speaking?.72:.19}
+       if(f.loop?.together){
+         model.teaTime=f.loop.teaTime
+         model.look+=.88
+         model.joy=.51+.25*Math.cos(t*1.2)
+       }
        portrait.face=animate(portrait,model,{p:at.base,yaw:at.yaw},city,3,t,'meet')
        return model
      }

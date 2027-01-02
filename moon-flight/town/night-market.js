@@ -8,12 +8,12 @@ import {riverThanks} from './purse.js'
 import {bonus,dailySign,dayKey} from '../stalls/omikuji.js'
 import {guide,bankPage,tankPage,watchPage} from './pond-view.js'
 import {FishingVisit} from '../fishing/visit.js'
-import {anglingSite} from '../fishing/angler.js'
-import {aquarium,creel,residents} from '../fishing/records.js'
+import {docks,pier} from '../fishing/sites.js'
+import {aquarium,creel,residents,cups} from '../fishing/records.js'
 import {WindowVisit} from '../fishing/window.js'
 
 const venues={
- angling:['霞樱汀 · 樱汀桥畔','在这里下竿',2.15],
+ ...Object.fromEntries(Object.entries(docks).map(([id,d])=>[id,[d.name,'在这里下竿',id==='angling'?2.15:1.47]])),
  stall:['金魚すくい・蛍鱗庵','捞金鱼',2.45],
  bank:['灯籠流し桟橋','在水边放生',2.15],
  tank:['窗边鱼缸','照看金鱼',1.7],
@@ -30,7 +30,7 @@ export class NightMarket{
    this.badge=document.getElementById('pondGuide')
    const {sky,root}=this.env
    const spots=pondSites(sky.town.paths)
-   spots.angling=anglingSite(sky.town.paths)
+   for(const key of Object.keys(docks))spots[key]=pier(key,sky.town.paths)
    this.sites=Object.entries(venues).map(([key,[name,verb,r]])=>({...spots[key],id:'pond.'+key,key,name,verb,r}))
    this.line=new FishingVisit(this)
    this.sync()
@@ -69,7 +69,7 @@ export class NightMarket{
    if(this.data.bag)this.carry()
  }
  focus(){
-   if(this.tea.editing||this.w.actor.aboard)return null
+   if(this.tea.editing||this.w.actor.aboard||this.w.roof)return null
    const {p}=this.w
    for(const s of this.sites){
      if(Math.abs(s.p[2]-p[2])>1.25||flat(s.p,p)>s.r)continue
@@ -96,7 +96,7 @@ export class NightMarket{
  }
  update(near){
    const {sky}=this.env,p=this.data
-   const key=near?.key,held=sky.wardrobe.grip==='free'&&!sky.water.active&&!this.tea.world.data.purse.food.held&&!sky.snacking&&!sky.wardrobe.showing(this.tea.world.data.purse.hand)
+   const key=this.line.localRoof()?'sky-roof':near?.key,held=sky.wardrobe.grip==='free'&&!sky.water.active&&!this.tea.world.data.purse.food.held&&!sky.snacking&&!sky.wardrobe.showing(this.tea.world.data.purse.hand)
    const step=this.line.goingHome?[this.tea.open,this.tea.hasFlower,this.tea.available,this.w.nearby()?.id].join('/'):''
    if(this.badgeData!==p||this.badgeKey!==key||this.held!==held||this.step!==step){
      this.step=step;this.badgeData=p;this.badgeKey=key;this.held=held
@@ -121,11 +121,12 @@ export class NightMarket{
  // View the tank in place, in real time. Keep walk input paused, so a feed
  // runs on the same town clock before, during and after this close-up.
  watch(arrival=false){
-   this.env.page('aquarium',watchPage({...this.data,tank:aquarium(this.data)},nextFeed(this.tea.world.data.purse))+errorLine)
-   const cam={p:[82.42,9.51,2.15],yaw:90,pitch:-12.5,fov:32,roll:0}
+   const star=this.line.fish?.where==='cup',tank=star?cups(this.data):aquarium(this.data)
+   this.env.page('aquarium',watchPage({...this.data,tank},nextFeed(this.tea.world.data.purse))+errorLine)
+   const cam=star&&this.data.display===3?{p:[82.33,9.51,3.1],yaw:90,pitch:-6,fov:32,roll:0}:star?{p:[83.57,9.04,2.55],yaw:90,pitch:-6.1,fov:32,roll:0}:{p:[82.42,9.51,2.15],yaw:90,pitch:-12.5,fov:32,roll:0}
    const button=this.dialog.querySelector('[data-pond^="feed:"]')
    this.aquarium={frame:{...this.out.frame,cam,watchTank:true},age:0,button}
-   if(residents(this.data).length)this.aquarium.knock=new WindowVisit(this,arrival)
+   if(star||residents(this.data).length)this.aquarium.knock=new WindowVisit(this,arrival)
    this.env.stage.dataset.dipping='tank'
    this.waterView(0)
  }
@@ -162,7 +163,7 @@ export class NightMarket{
  site(key){
    const site=this.sites.find(q=>q.key===key)
    const paths=this.env.sky.town.paths
-   return site&&Object.assign(site,key==='angling'?anglingSite(paths):pondSites(paths)[key])
+   return site&&Object.assign(site,docks[key]?pier(key,paths):pondSites(paths)[key])
  }
  stroll(key){
    const s=this.site(key)
@@ -241,7 +242,10 @@ export class NightMarket{
      finally{this.tea.busy=false}
      return
    }
-   if(op==='watch'&&aquarium(p).length)return this.watch()
+   if(op==='watch'&&aquarium(p).length){
+     if(this.line.fish?.where==='cup')this.line.select('','')
+     return this.watch()
+   }
    const f=op==='home'?p.bag:p.tank.find(x=>x.id===id)
    const previous=this.tea.world.data.purse.coins
    const treat=extraBubbles(this.tea.world.data.purse)
@@ -273,8 +277,8 @@ export class NightMarket{
    this.w.stop();this.tea.dismiss();this.out.hideTray()
    const p=this.data
    switch(s.key){
-   case 'angling':
-     this.line.start()
+   case 'angling':case 'bay':case 'river':case 'torii':
+     this.line.start('water',s.key)
      break
    case 'stall':
      if(p.bag)this.tea.run('bag/pond')

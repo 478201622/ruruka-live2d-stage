@@ -1,0 +1,37 @@
+body:has(#stage[data-dipping="loop"]) #fairRibbon{visibility:hidden}
+.loopShell{
+ --ivory:#fff2d5;--butter:#ffdb93;--dim:#c9d6ee;--rib:rgba(247,211,151,.39);
+ --ink:#161f36;--midnight:linear-gradient(135deg,#1d3250f7,#0b172ef7 74%);
+ position:relative;isolation:isolate;width:100%;height:100%;color:var(--ivory);font-size:16px;
+ line-height:1.5;text-align:left;font-weight:500;letter-spacing:.015em;user-select:none
+}
+.loopShell *{box-sizing:border-box}
+.loopWaiting{position:absolute;left:18%;top:49%;max-width:32%;padding:.4em 1.2em;background:#101c37cf;pointer-events:none;border-radius:8px;color:#ffe4af;overflow-wrap:anywhere}
+.loopShell :is(.infuseHead,.infuseSum,.foxLog header){position:static;inset:auto;z-index:auto}
+.loopShell :is(header,footer):before,.loopShell :is(header,footer):after{display:none}
+.loopShell .foxPlaque{bottom:auto;right:auto;z-index:1}
+.loopShell .foxWalk{top:auto;right:auto;z-index:1}
+.loopShell .infuseDish:disabled,.loopShell .foxEntry:disabled{filter:none;opacity:1}
+.loopShell [hidden]{display:none!important}
+.loopShell button{font:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation;text-shadow:none}
+.loopShell :is(button,summary):focus-visible{outline:3px solid #a1e8f1;outline-offset:2px}
+.loopShell button:disabled{cursor:default}
+.loopShell .loopBtn{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;
+ color:var(--ivory);background:#132540e8;padding:.56em 1em;border-radius:8px;
+ border:1px solid var(--rib);font-weight:650;min-height:38px;transition:background .16s,border-color .16s,color .16s
+}
+.loopShell .loopBtn:not(:disabled):hover,.loopShell .loopBtn.now{background:#304462;border-color:var(--butter);color:var(--butter)}
+.loopShell .loopBtn.high{color:#2b2131;background:linear-gradient(115deg,#ffefc6,#ffcd82);border-color:#ffe9aa}
+.loopShell .loopBtn.high:not(:disabled):hover{background:#fff0bc;color:#39221f}
+.loopShell .loopBtn:disabled{opacity:.58}
+.loopShell .loopX{position:absolute;z-index:3;top:clamp(12px,2.5vh,25px);left:clamp(14px,2vw,36px);font-size:.92em}
+.loopPanel{background:var(--midnight);border-radius:22px 8px;border:1px solid #e1bb75b5;outline:1px solid #efcd8840;outline-offset:-6px;box-shadow:0 12px 48px #08101d73}
+.loopShell .recitalClip{position:absolute;top:calc(clamp(13px,3.4vh,48px) + 4.7em);left:clamp(12px,3vw,60px);font-size:clamp(13px,1.05vw,19px);background:#0d1f35dc;max-width:34vw;z-index:2;min-height:2.3em}
+.loopShell .recitalClip[data-live]{border-color:#ff9d8e;background:#583241ef}
+.loopShell .duetPhoto{position:absolute;top:calc(clamp(13px,3.4vh,48px) + 4.7em);left:calc(clamp(12px,3vw,60px) + 9.4em);z-index:2;font-size:clamp(13px,1.05vw,19px);min-height:2.3em;background:#33234edf;color:#ffe4ad}
+.loopShell .printBar{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:.6em;position:absolute;bottom:2.8vh;left:50%;transform:translateX(-50%);padding:.9em 1.42em;width:max-content;max-width:94vw;font-size:clamp(13px,1.25vw,19px)}
+.printBar>span{font-family:var(--serif);letter-spacing:.12em;color:#ffdfac;margin-inline:.6em}
+.printBar small{text-align:center;flex-basis:100%;color:#d8e8ff}
+.loopShell .printBar [aria-pressed=true]{border-color:#f5d69a;background:#3c4355;color:#ffdc8f}
+.loopShell .creamStar{letter-spacing:.08em;font-size:.85em;color:var(--butter);white-space:nowrap}

@@ -14,7 +14,7 @@
 #walkHud{background:linear-gradient(#060c1fae,transparent 19%,transparent 78%,#0610257d)}
 #moonTools button,#nightPage,#finderPanel,#touchWheel{pointer-events:auto;touch-action:manipulation}
 #moonTools button:focus-visible,#moonTools input:focus-visible,#moonTools select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-#moonTools button[aria-pressed=true]:not([data-night=sound]),.goldBtn,.smallGold{
+#moonTools button[aria-pressed=true]:not([data-night=sound]):not(:where(.loopShell *)),.goldBtn,.smallGold{
  background:var(--paper);color:#3c2733;border-color:#fff2c9a8;box-shadow:0 2px 14px #fca95f2a
 }
 #moonTools button:not([disabled]):hover,#nightEntries button:hover{border-color:#ffdc93}

@@ -88,15 +88,28 @@ function walkingFoot(f,hipYaw,p,size,city){
    lift:f.lift,roll:-.44*f.roll,planted:f.planted}
 }
 
-// Two-link leg IK. Project the forward pole onto the plane perpendicular to
-// hip-to-ankle so the knees continue to face forward through a turn.
-function leg(a,b,c,hip,goal,side){
+// Two rigid links, with the bend direction projected off the reach axis.
+// A forward pole keeps knees steady, an outward/down pole frees the elbows.
+function twoLink(a,b,c,root,goal,pole){
  const upper=sub(b,a),lower=sub(c,b),l=hypot(...upper),m=hypot(...lower)
- const ray=sub(goal,hip),axis=unit(ray),d=clamp(hypot(...ray),Math.abs(l-m)+.0001,l+m-.0001)
- const ankle=sum(hip,mul(axis,d)),along=(l*l-m*m+d*d)/(2*d)
- const pole=[side*.08,0,-1],away=unit(sub(pole,mul(axis,dot(pole,axis))))
- const knee=sum(sum(hip,mul(axis,along)),mul(away,sqrt(Math.max(0,l*l-along*along))))
- return {thigh:align(upper,sub(knee,hip)),shin:align(lower,sub(ankle,knee))}
+ const ray=sub(goal,root),axis=unit(ray),d=clamp(hypot(...ray),Math.abs(l-m)+.0001,l+m-.0001)
+ const tip=sum(root,mul(axis,d)),along=(l*l-m*m+d*d)/(2*d)
+ const away=unit(sub(pole,mul(axis,dot(pole,axis))))
+ const bend=sum(sum(root,mul(axis,along)),mul(away,sqrt(Math.max(0,l*l-along*along))))
+ return {upper:align(upper,sub(bend,root)),lower:align(lower,sub(tip,bend))}
+}
+// Wide mascot rigs keep their own table. Other seated guests cradle the
+// same 10 cm bowl with two hands. Normalized bone space is independent of
+// the roof's height above the walking grid.
+function teaPose(actor,rest,origin,height,breath){
+ const {size,teaTime}=actor
+ if(teaTime==null||!actor.partySeat||rest.rightUpperArm[0]*size>.235)return null
+ const t=(teaTime+7.14)%8,lift=smooth((t-1.9)/1.22)*smooth((5.25-t)/1.35)
+ const span=(rest.rightHand[0]-rest.rightUpperArm[0])*size
+ const reach=clamp(span*.81,.222,.348)-.054*lift
+ const y=rest.rightUpperArm[1]+height+(clamp(-span*.24,-.138,-.069)+.007*breath+.113*lift)/size
+ actor.teaCup=coords(origin,actor.yaw,reach,0,y*size)
+ return {lift,wrist:side=>[side*.07/size,y-.006/size,(.043-reach)/size]}
 }
 const sides=['left','right']
 
@@ -159,7 +172,8 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
  if(actor.partySeat)height=(actor.partySeat.top[2]-ground+.085)/size-rest.leftUpperLeg[1]
  else if(sitting)height=blend(height,(key==='pixie'?.061:.094)-rest.leftUpperLeg[1],sitting)
  const swing=floating?.14*sin(seconds*3.1)*(1-sitting):clamp((local[0][2]-local[1][2])*1.19,-.42,.42)*stride.arm
- const transforms=[],links=[]
+ const drink=teaPose(actor,rest,[x,y,ground],height,breath)
+ const transforms=[],links=[],arms=[]
  for(const [j,{name,parent,p}] of bones.entries()){
    const prev=transforms[parent],base=prev?prev.r:I
    let pivot=prev?sum(apply(base,p),prev.t):p,r=base
@@ -171,7 +185,7 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
    }else if(name==='chest'){
      r=product(base,product(rx(.016*breath),rz(-.053*lateral+.095*heading)))
    }else if(name==='neck'){
-     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow+.32*crane+.22*catching+.14*snow+.27*high+.09*dance)))
+     r=product(base,product(ry(-.06*strideWave-.42*heading-.7*glance),rx(.064+.029*breath-.35*bow+.32*crane+.22*catching+.14*snow+.27*high+.09*dance+(drink?.lift||0)*.086)))
    }else if(name==='head'){
      r=product(base,rz(.029*lateral-.11*heading+.11*greeting-.14*gift+.15*curtain-.14*mirror+.078*cheer*breath))
    }else if(name.startsWith('left')||name.startsWith('right')){
@@ -179,14 +193,19 @@ export function animate(rig,actor,spot,city,phase,seconds,route){
      if(limb==='UpperLeg'){
        if(floating||actor.partySeat)r=product(base,product(rx(blend(-.19+.13*side*breath,1.47+.015*side,sitting)),rz(.05*side)))
        else{
-         links[k]=leg(p,rest[sides[k]+'LowerLeg'],rest[sides[k]+'Foot'],pivot,local[k],side)
-         r=links[k].thigh
+         links[k]=twoLink(p,rest[sides[k]+'LowerLeg'],rest[sides[k]+'Foot'],pivot,local[k],[side*.08,0,-1])
+         r=links[k].upper
        }
      }else if(limb==='LowerLeg'){
-       r=floating||actor.partySeat?product(base,rx(blend(-.33+.12*side*breath,-1.52+(actor.partySeat?.018:.116)*side*sin(seconds*2.35),sitting))):links[k].shin
+       r=floating||actor.partySeat?product(base,rx(blend(-.33+.12*side*breath,-1.52+(actor.partySeat?.018:.116)*side*sin(seconds*2.35),sitting))):links[k].lower
      }else if(limb==='Foot'){
        r=actor.partySeat?rx(-.08):floating?product(base,rx(-.31)):product(ry(yaw-feet[k].yaw),rx(feet[k].roll))
-     }else if(limb==='UpperArm'){
+     }else if(drink&&limb==='UpperArm'){
+       arms[k]=twoLink(p,rest[sides[k]+'LowerArm'],rest[sides[k]+'Hand'],pivot,drink.wrist(side),[side*.57,-1,.055])
+       r=arms[k].upper
+     }else if(drink&&limb==='LowerArm')r=arms[k].lower
+     else if(drink&&limb==='Hand')r=align([side,0,0],[-.16*side,.13,-1])
+     else if(limb==='UpperArm'){
        const right=side>0,holding=actor.carries&&right
        const wave=right?(key==='anna'?greeting:fox?Math.max(greeting,mirror):0):0
        const open=fox?((right?.56:.15)*curtain+(right?.07:.58)*point+.35*cheer):0

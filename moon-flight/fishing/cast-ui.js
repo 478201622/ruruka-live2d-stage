@@ -1,7 +1,11 @@
 import {project} from '../sky.js'
-import {kinds,makeFish,nextSeed,creel,basketSize} from './records.js'
-import {session,cast,advance,pull,redLine,dip} from './line.js'
-import {lanes,fishingFrame} from './angler.js'
+import {creel,basketSize} from './records.js'
+import {session,cast,advance,pull,redLine,dip,ring} from './line.js'
+import {fishingFrame} from './angler.js'
+import {baits,species} from './catalog.js'
+import {tackle,collection} from './collection.js'
+import {wardrobe,rodDesign} from './finishes.js'
+import {docks,poolNames,titleOf,schoolFor} from './sites.js'
 import {prize,button,returnVisit} from './views.js'
 
 const tone={cast:'spring',tease:'pin',bite:'bell',reel:'pair',lift:'finish',lost:'spent'}
@@ -19,14 +23,34 @@ function caption(s,pressed){
  default:return ['正在收进鱼篓…','']
  }
 }
-function panel(p){
- return `<section class="lineDock" data-phase="aim" aria-label="霞樱汀垂钓">
- <div class="lineTitle"><span class="lineSeal">汀</span><span><small>霞樱汀　·　樱汀桥畔</small><h2 id="nightHeading">窗边的第一尾鱼</h2></span></div>
- <nav class="lineNav">${button('bag','鱼篓　'+creel(p).length+' / '+basketSize)}${button('exit','收竿　×')}</nav>
+function skyCaption(s,pressed){
+ if(s.phase==='aim')return ['选一处星光甩竿','点星环，或按 1 / 2 选方向 · F 甩向云隙']
+ if(s.phase==='cast')return ['星漂升空','先让鱼游到星漂旁']
+ if(s.phase==='tease')return ['鱼在试探','等双环变金，轻点一次鼠标或空格']
+ if(s.phase==='bite'||s.phase==='reel'){
+   if(pressed)return ['松开手，等下一圈','每次金环合拢，只需点一下']
+   if(ring(s).ready)return ['金环合拢 · 现在点一下！','点画面或按空格　·　点亮三颗星']
+   return [s.early?'稍早了一点，再等一圈':'看着星环靠近','变金时点一下　·　错过可以再等一圈']
+ }
+ return caption(s,pressed)
+}
+function panel(p,source,school){
+ const {mode,site,bait}=source,roof=mode==='roof'
+ const labels=poolNames(school,source),kit=tackle(p)
+ const plans=Object.entries(school).map(([kind,f],i)=>{
+   const info=species[f.kind]
+   return '<button type="button" data-pool="'+kind+'" aria-label="'+labels[i]+' · '+f.name+'"><span><kbd>'+(i+1)+'</kbd>'+
+     labels[i]+'<small>'+info.rank+'　'+info.name+'</small></span><i></i></button>'
+ }).join('')
+ return `<section class="lineDock" data-phase="aim" data-site="${site}" data-realm="${mode}" aria-label="${titleOf(source)}">
+ <div class="lineTitle"><span class="lineSeal">${roof?'宵':docks[site].seal}</span><span><small>${titleOf(source)}</small><h2 id="nightHeading">${roof?'星灯长竿':site==='angling'?'窗边的第一尾鱼':'沿水垂钓'}</h2></span></div>
+ <nav class="lineNav">${button('map','换钓点')}${button('book','图鉴')}${button('bag','鱼篓　'+creel(p).length+' / '+basketSize)}${button('exit','收竿　×')}</nav>
  ${returnVisit(p)}
- <div class="linePools">${Object.entries(kinds).map(([kind,v],i)=>`<button type="button" data-pool="${kind}"><span><kbd>${i+1}</kbd>${v.spot}</span><i></i></button>`).join('')}</div>
+ <div class="lineBait">${button('lures',baits[bait].name+'　'+(bait==='dango'?'∞':kit[bait])+'　⌄')}${button('rods','竿饰　'+rodDesign(wardrobe(p).active).name)}</div>
+ <div class="linePools">${plans}</div>
  <div class="lineHint">
    <div class="lineCue" aria-live="polite"></div>
+   ${roof?'<div class="starCount" hidden><i>✦</i><i>✦</i><i>✦</i></div>':''}
    <div class="lineTrack" hidden><div class="lineTension"><i></i></div><div class="lineLength"><b></b></div></div>
    <div class="lineHelp"></div>
  </div>
@@ -35,24 +59,31 @@ function panel(p){
 }
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 export class CastUI{
- constructor(owner){
+ constructor(owner,source){
    this.owner=owner
    const {env,w,dialog,data}=owner
    this.last=0
    this.seq=data.angling?.fish.length||0
    const state=this.state=session(randomSeed(),!this.seq)
-   this.school={}
-   for(const kind of Object.keys(kinds)){
-     const seed=nextSeed(data,kind,randomSeed())
-     this.school[kind]=makeFish(this.seq+1,kind,seed)
+   this.source=source
+   state.roof=source.mode==='roof';state.site=source.site
+   const finish=wardrobe(data).active
+   if(finish!=='reed'){
+     const {id,grip,tip,gem}=rodDesign(finish)
+     state.finish={id,grip,tip,gem}
    }
+   state.first=state.roof?!data.angling?.fish.some(f=>f.realm==='sky'):!data.angling?.fish.some(f=>f.realm==='water')
+   this.school=schoolFor(data,source,state.seed)
    this.tackle=env.sky.water.active?env.sky.water.kit:null
    if(this.tackle!==null)env.sky.water.stow()
    w.stop(true)
-   env.page('angling',panel(data))
+   env.page('angling',panel(data,source,this.school))
    env.stage.dataset.dipping='line'
    const q=name=>dialog.querySelector('.line'+name)
-   this.root=q('Dock');this.pools=q('Pools');this.cue=q('Cue');this.help=q('Help')
+   this.root=q('Dock')
+   const hands=this.tackle!==null?'水枪':env.sky.wardrobe.grip==='staff'?'法杖':data.bag?'鱼袋':''
+   if(hands)this.root.querySelector('.lineBait').insertAdjacentHTML('beforeend','<small>已暂收'+hands+' · 收竿归还</small>')
+   this.pools=q('Pools');this.cue=q('Cue');this.help=q('Help')
    this.track=q('Track');this.press=q('Pull');this.reward=q('Reward')
    this.root.tabIndex=-1;this.root.focus({preventScroll:true})
    this.track.setAttribute('role','progressbar')
@@ -84,11 +115,11 @@ export class CastUI{
      if(!this.keydown)pull(state,false)
    })
    on(window,'keydown',e=>{
-     if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!['Space','Digit1','Digit2'].includes(e.code))return
+     if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!['Space','Digit1','Digit2','KeyF'].includes(e.code)||e.target.closest('input,select,textarea,[contenteditable]'))return
      e.preventDefault()
      if(e.repeat)return
      if(e.code==='Space'){this.keydown=true;this.down()}
-     else this.throw(e.code==='Digit1'?'petal':'lantern')
+     else this.throw(e.code==='Digit2'?'lantern':'petal')
    })
    on(window,'keyup',e=>{
      if(e.code!=='Space')return
@@ -99,13 +130,14 @@ export class CastUI{
    on(document,'visibilitychange',reset)
  }
  down(){
-   const s=this.state,phase=s.phase
+   const s=this.state,phase=s.phase,step=s.progress
    pull(s,true)
-   if(phase!==s.phase)this.owner.env.sound.play(tone[s.phase])
+   if(s.roof&&s.progress>step)this.owner.env.sound.play(s.phase==='lift'?'finish':'pair')
+   else if(phase!==s.phase)this.owner.env.sound.play(tone[s.phase])
  }
  throw(kind){
    const s=this.state
-   if(!idle(s))return
+   if(!idle(s)||!this.school[kind])return
    s.fish=this.school[kind]
    s.seed=s.fish.seed
    cast(s,kind)
@@ -120,7 +152,7 @@ export class CastUI{
  async land(){
    const owner=this.owner,s=this.state
    this.saving=true
-   const ok=await owner.save({op:'land',seq:this.seq,kind:s.kind,seed:s.seed})
+   const ok=await owner.save({op:'land',seq:this.seq,kind:s.fish.kind,seed:s.seed,source:this.source})
    if(!this.root.isConnected)return
    if(!ok){
      this.cue.textContent='鱼篓有变化'
@@ -129,7 +161,9 @@ export class CastUI{
    }
    const f=owner.data.angling.fish.at(-1)
    owner.line.select(f.id,'creel')
-   this.reward.innerHTML=prize(f,owner.tea.world.data.purse,this.seq===0,creel(owner.data).length<basketSize)
+   this.root.dataset.stars='3'
+   const best=collection(owner.data).caught[species[f.kind].id].best===f.id
+   this.reward.innerHTML=prize(f,owner.tea.world.data.purse,this.seq===0,creel(owner.data).length<basketSize,best,owner.data)
    this.reward.hidden=false
    this.root.querySelector('[data-rod="bag"]').textContent='鱼篓　'+creel(owner.data).length+' / '+basketSize
  }
@@ -151,7 +185,7 @@ export class CastUI{
    if(idle(s)){
      this.points={}
      for(const b of this.pools.children){
-       const key=b.dataset.pool,pt=project(sky.view,lanes[key])
+       const key=b.dataset.pool,pt=project(sky.view,f.angling.targets[key])
        if(!pt)continue
        this.points[key]=pt
        b.style.left=pt.x+'px';b.style.top=pt.y+'px'
@@ -162,11 +196,25 @@ export class CastUI{
      return
    }
    const early=this.keydown||this.pointer!=null
-   const [line,hint]=caption(s,early)
+   const [line,hint]=(s.roof?skyCaption:caption)(s,early)
    if(this.cue.textContent!==line)this.cue.textContent=line
    if(this.help.textContent!==hint)this.help.textContent=hint
-   this.track.hidden=s.phase!=='reel'
    this.press.hidden=s.phase!=='reel'&&s.phase!=='bite'
+   if(s.roof){
+     const count=this.root.querySelector('.starCount')
+     count.hidden=this.press.hidden
+     const {stars,ready}=ring(s)
+     if(ready&&this.root.dataset.ready!=='yes')sound.play('bell',stars)
+     this.root.dataset.ready=ready?'yes':'no'
+     if(this.root.dataset.stars!==String(stars)){
+       this.root.dataset.stars=stars
+       Array.from(count.children).forEach((q,i)=>q.classList.toggle('lit',i<stars))
+     }
+     const op=early?'松开':ready?'收星':'等金环',b=this.press.querySelector('b')
+     if(b.textContent!==op)b.textContent=op
+     return
+   }
+   this.track.hidden=s.phase!=='reel'
    if(s.phase==='reel'){
      const release=s.cooling
      this.root.classList.toggle('straining',release)

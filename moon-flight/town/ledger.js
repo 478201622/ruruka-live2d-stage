@@ -1,8 +1,13 @@
 // One ledger in the existing world transaction. The renderer receives only committed snapshots.
 import {names as species} from '../stalls/scoop.js'
-import {aquarium,checkLine,stepLine,totalCaught} from '../fishing/records.js'
+import {checkTackle,stepTackle} from '../fishing/collection.js'
+import {aquarium,cup,checkLine,stepLine,totalCaught} from '../fishing/records.js'
 export {species}
 export const capacity=4
+// Derived on every validation from the building, never trusted from a backup.
+export const waterLimit=p=>p.display>=2?12:p.display===1?6:capacity
+export const skyLimit=p=>p.display>=3?4:1
+export const skyLabel=p=>p.display>=3?'星水球':'星盏'
 export const blankPond=()=>({v:1,seq:0,bag:null,tank:[],river:[],fed:0})
 const fail=()=>{throw Error('鱼袋或鱼缸记录有误，已保留当前世界')}
 const whole=n=>Number.isSafeInteger(n)&&n>=0
@@ -12,9 +17,11 @@ export const found=p=>new Set([...p.tank,...p.river,...(p.angling?.spare||[]),..
 export const released=p=>p.river.reduce((sum,f)=>sum+f.count,0)
 export const nextReturn=p=>p.river.findLast(f=>!f.called)??p.river.at(-1)
 
-export function checkPond(raw,open){
- if(raw===undefined)return blankPond()
- if(!raw||raw.v!==1||!whole(raw.seq)||!whole(raw.fed)||!Array.isArray(raw.tank)||raw.tank.length>capacity||
+export function checkPond(raw,open,level=0){
+ const exhibit=level>=1?{display:Math.min(level,3)}:{}
+ const limit=waterLimit(exhibit)
+ if(raw===undefined)return {...blankPond(),...exhibit}
+ if(!raw||raw.v!==1||!whole(raw.seq)||!whole(raw.fed)||!Array.isArray(raw.tank)||raw.tank.length>limit||
    !Array.isArray(raw.river)||raw.river.length>Object.keys(species).length||
    (!open&&(raw.tank.length||raw.fed)))fail()
  const ids=new Set(),kinds=new Set()
@@ -32,8 +39,10 @@ export function checkPond(raw,open){
    kinds.add(value.species)
    return {...value,count:f.count,called:f.called}
  })
- const p={v:1,seq:raw.seq,bag,tank,river,fed:raw.fed}
- if(raw.angling!==undefined)p.angling=checkLine(raw.angling,read,open,capacity-tank.length,river)
+ const p={v:1,seq:raw.seq,bag,tank,river,fed:raw.fed,...exhibit}
+ if(raw.angling!==undefined)p.angling=checkLine(raw.angling,read,open,limit-tank.length,river,skyLimit(p),limit)
+ const tackle=checkTackle(p,raw.tackle)
+ if(tackle)p.tackle=tackle
  if(!totalCaught(p)&&raw.fed||p.seq!==Number(!!bag)+tank.length+released(p)+(p.angling?.spare.length||0))fail()
  return p
 }
@@ -42,15 +51,17 @@ export function checkPond(raw,open){
 export function stepPond(p,ev,open){
  const {op,id}=ev,{bag,tank,river}=p
  switch(op){
- case 'land':case 'stock':case 'basket':case 'recover':case 'knock':case 'letGo':case 'recall':
-   return stepLine(p,ev,open,capacity)
+ case 'buyRod':case 'wearRod':case 'buyBait':case 'cashStick':case 'marble':case 'omen':
+   return stepTackle(p,ev)
+ case 'sell':case 'land':case 'cup':case 'stock':case 'basket':case 'recover':case 'knock':case 'letGo':case 'recall':
+   return stepLine(p,ev,open,waterLimit(p),skyLimit(p))
  case 'catch':{
    if(!known(ev.species))fail()
    if(bag||ev.seq!==p.seq)return p
    return {...p,seq:p.seq+1,bag:fish('fish-'+(p.seq+1),ev.species)}
  }
  case 'home':
-   if(!open||!bag||id!==bag.id||aquarium(p).length>=capacity)return p
+   if(!open||!bag||id!==bag.id||aquarium(p).length>=waterLimit(p))return p
    return {...p,bag:null,tank:[...tank,bag]}
  case 'take':{
    const choice=tank.find(f=>f.id===id)
@@ -58,7 +69,7 @@ export function stepPond(p,ev,open){
    return {...p,bag:choice,tank:tank.filter(f=>f!==choice)}
  }
  case 'feed':
-   return open&&aquarium(p).length&&ev.fed===p.fed?{...p,fed:p.fed+1}:p
+   return open&&(aquarium(p).length||cup(p))&&ev.fed===p.fed?{...p,fed:p.fed+1}:p
  case 'release':{
    if(!bag||id!==bag.id)return p
    const old=river.find(f=>f.species===bag.species)

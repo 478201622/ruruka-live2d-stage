@@ -15,7 +15,27 @@ export function cast(s,kind){
  s.tease=2.12+((s.seed>>>7)%9)*.082
  enter(s,'cast')
 }
+// Each ring opens again if missed. The player chooses the instant to
+// draw each span of line. Holding down the key never counts a second time.
+export function ring(s){
+ const period=s.first?1.86:1.65
+ const phase=s.age%period/period
+ const ready=(s.phase==='bite'||s.phase==='reel')&&phase>=.42&&phase<=.87
+ return {phase,ready,gap:Math.abs(phase-.645),stars:Math.round(s.progress*3)}
+}
 export function pull(s,held){
+ if(s.roof){
+   if(held&&!s.held){
+     const r=ring(s)
+     if(r.ready){
+       s.progress=(r.stars+1)/3
+       enter(s,r.stars===2?'lift':'reel')
+       s.early=0
+     }else if(!['aim','lift','caught'].includes(s.phase))s.early=.36
+   }
+   s.held=held
+   return
+ }
  if(!held){s.held=false;return}
  if(s.phase==='bite')enter(s,'reel')
  if(s.phase==='tease')s.early=.62
@@ -35,9 +55,11 @@ export function advance(s,dt){
    case 'cast':if(s.age>=.79)enter(s,'tease');break
    case 'tease':if(s.age>=s.tease)enter(s,'bite');break
    case 'bite':
+     if(s.roof)break
      if(s.age>=(s.first?4.4:3.2)){s.retry=true;enter(s,'tease')}
      break
    case 'reel':{
+     if(s.roof)break
      const large=s.kind==='lantern',force=large?.63:.52
      const tug=.11*Math.sin(s.age*4+s.seed%9)+.058*Math.cos(s.age*3.6)
      s.tension=clamp(s.tension+h*(s.held?force+tug:-1.22),0,1)

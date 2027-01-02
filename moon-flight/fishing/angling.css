@@ -110,22 +110,38 @@
 .lineSwap{margin:12px 0 18px}
 #moonTools .lineBox button{font-size:14px;padding:7px 10px}
 #moonTools #pondGuide .lineFish{width:54px}
+.glassSwitch{display:grid;grid-template-columns:repeat(2,1fr);gap:1em;margin:8px 0 14px}
 .lineWindow{cursor:crosshair}
+#stage #nightPage .lineWindow .pondWatchBar:has([data-switch-tank]){gap:.6em}
+#stage #nightPage .lineWindow .pondWatchBar:has([data-switch-tank]) button{min-width:0;padding-inline:clamp(9px,1.65vw,23px)}
+#stage #nightPage .lineWindow .pondNames{scrollbar-color:#c9a876 #091628;scrollbar-width:thin}
+#stage #nightPage .lineWindow .pondNames button:focus-visible{outline:1px solid #ffe8ac;outline-offset:-1px}
 #moonTools .pondNames button{display:flex;align-items:center;gap:6px;color:#ccdce8;border:0;border-bottom:1px solid transparent;box-shadow:none;background:transparent;font:inherit;padding:3px}
 #stage #nightPage .pondNames button[aria-pressed=true]{color:#ffe8ac;background:#1b3d54;box-shadow:none;border-color:#ffce87}
 #stage #nightPage .pondNames button{padding:4px 10px;border-radius:0}
 #stage #nightPage .lineWindow .pondNames:has(:nth-child(3)){
-  align-self:flex-end;max-width:62vw;justify-content:flex-end;font-size:clamp(13px,1vw,18px)
+  align-self:flex-end;max-width:calc(100% - 2px);justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;
+  white-space:nowrap;font-size:clamp(13px,1vw,18px);box-sizing:border-box;scroll-padding-inline:16px
 }
-#stage #nightPage .lineWindow .pondNames{padding:4px 10px;gap:10px}
+#stage #nightPage .lineWindow .pondNames{padding:4px 16px;gap:8px}
+#stage #nightPage .lineWindow .pondNames:has(:nth-child(5)){max-width:72vw;scroll-snap-type:x proximity}
+#stage #nightPage .lineWindow .pondNames button{scroll-snap-align:start;padding-inline:8px}
+@media(max-width:1120px){
+ #stage #nightPage .lineWindow .pondNames{gap:4px;padding-inline:11px}
+ #stage #nightPage .lineWindow .pondNames button{padding-inline:5px;gap:4px}
+ .lineWindow .pondNames .lineFish{width:36px}
+}
 #stage #nightPage .lineWindow .pondWatchBar button{background-color:#091a31}
 #stage #nightPage .lineWindow .pondWatchBar button.smallGold{background:var(--moonGold)}
 .pondNames .lineFish{width:45px}
+.pondNames :is(button,span){flex-shrink:0}
 .windowReply{
   position:absolute;bottom:calc(3.8vh + 62px);left:50%;transform:translateX(-50%);
   padding:.7em 1.46em;max-width:85vw;white-space:nowrap;
   font-size:clamp(14px,1.08vw,20px);text-align:center;pointer-events:none;color:#f0f4f4
 }
+.windowReply .windowSong{pointer-events:auto;display:block;margin:.6em auto 0;font-size:.95em}
+.windowReply .windowSong[hidden]{display:none}
 .windowReply b{font:700 1em var(--serif);color:var(--goldfish);margin-right:1em}
 @media(max-height:655px){
  .lineCard .lineFish{width:17vh;margin:.5em auto}

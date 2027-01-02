@@ -199,8 +199,12 @@ export function streetDisplay(paths,world,load){
    frame(f){
      // A file completing while the shutter is open belongs to the next live frame.
      if(!f.photo)visible=Array.from(live.values(),v=>v.mesh).filter(Boolean)
-     shown=visible.filter(m=>!m.actor.obscured&&(!m.actor.companion||!f.photo?.landscape&&!f.watchTank&&
-       (!f.walk?.duet||f.walk.duet.id===m.actor.id))).map(mesh=>mesh.pose(f)).filter(Boolean)
+     shown=visible.filter(({actor})=>{
+       // The guest borrows the follower's mesh but poses on a separate seated rig.
+       if(f.loop?.seat&&f.party?.bodies.includes(actor.body3D))return true
+       return !actor.obscured&&(!actor.companion||!f.photo?.landscape&&!f.watchTank&&
+         (!f.walk?.duet||f.walk.duet.id===actor.id))
+     }).map(mesh=>mesh.pose(f)).filter(Boolean)
      return shown
    },
    draw(s,f){for(const i of f.travellers||[])live.get(i.body3D)?.mesh?.draw(s,f,i)}

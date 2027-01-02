@@ -1,3 +1,4 @@
+import {NightSession} from './loop/session.js'
 import {roamingSpeech} from './roam-voice.js'
 import {cityTools} from './city-tools.js'
 import {MoonChat} from './ai/chat-ui.js'
@@ -35,6 +36,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    flightPhoto:()=>!!camera.view?.base.free,
    inAir:()=>!!free?.()&&!walking&&!camera.view,enterWalk:()=>{close();enter(0)}}
  const camera=new Camera(env),walk=new Outing(env)
+ walk.loop=new NightSession(walk,camera)
  const trail=new ChimeRun(walk)
  walk.trail=trail
  camera.field=walk.field=new PhotoWalk(walk,camera)
@@ -81,6 +83,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    keys.clear();releasePointers()
  }
  function close(){
+   walk.loop.dispose()
    walk.pond.disposePanel()
    folioKey=null
    camera.clear();clear()
@@ -91,6 +94,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(!walking&&!camera.view)root.hidden=true
  }
  function page(name,content){
+   if(name!=='loop')walk.loop.dispose()
    chat.close()
    sky.skyDraw.close()
    walk.pond.disposePanel()
@@ -117,6 +121,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      name==='photo'?'取景框，拖动环绕，点选对焦，空格拍摄，D 切换环境，R 录像':original)
  }
  function enter(course,landing){
+   walk.pond.line.net.clear()
    trail.clear()
    // A direct link opens on foot. B descends into the saved walk.
    if(!direct&&!landing)walk.trip.land()
@@ -208,6 +213,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    if(e.clientX<rect.left||e.clientY<rect.top||e.clientX>rect.right||e.clientY>rect.bottom)close()
  })
  function keyboard(e){
+   if(walk.loop.mode){
+     if(walk.loop.key(e))e.preventDefault()
+     e.stopImmediatePropagation();return
+   }
    if(focus.active){
      if(e.metaKey||e.altKey||e.ctrlKey)return
      e.stopImmediatePropagation()
@@ -264,7 +273,10 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
    else{keys.add(k);walk.hideTray()}
  }
  addEventListener('keydown',keyboard,true)
- addEventListener('keyup',e=>{keys.delete(code(e))})
+ addEventListener('keyup',e=>{
+   keys.delete(code(e))
+   if(walk.loop.mode&&walk.loop.key(e)){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
  addEventListener('blur',clear)
  document.addEventListener('visibilitychange',clear)
  function stickTo(e){
@@ -331,7 +343,7 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
  })
  for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>points.delete(e.pointerId))
  function tick(dt){
-   if(dialog.open){walk.pond.waterView(dt);return}
+   if(dialog.open){if(walk.loop.mode)walk.loop.tick(dt);else walk.pond.waterView(dt);return}
    if(camera.busy)return
    if(camera.view){camera.draw(dt);return}
    if(!walking)return
@@ -349,7 +361,8 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      folioKey=bindFolio(el('folio'),pilot.last,pilot.side,(id,side)=>{close();playCard(id,side)})
    }else if(name==='guide'){
      page('help',heading('自由飞行')+'<div class="visitText">'+
-       '<p><b>W A S D</b> 移动，按住 <b>Shift</b> 加速。空格或 E 上升，Q 或 Ctrl 下降。拖动转向，滚轮调整距离。手机用左侧摇杆，拖到外圈加速。</p>'+
+       '<p><b>W A S D</b> 移动，按住 <b>Shift</b> 加速。<b>空格</b> 上升，<b>Q</b> 下降。拖动转向，滚轮调整距离。手机用左侧摇杆，拖到外圈加速。</p>'+
+       '<p>在 12–56 米高空寻找星鱼。飞近 2.6 米，星环亮起时轻点 <b>E</b> 或点「抄网」。也可长按 E 上升、按住 Ctrl 下降。<b>I → 鱼袋</b> 可以查看鱼篓。</p>'+
        '<p>点下方六张飞行卡或按 <b>1 – 6</b>，随时换牌或重复使用。按 <b>L</b> 翻看牌面和飞行轨迹。弦月会环绕眼前的景物，也可点「弦月选景」再点建筑或演出。<b>X</b> 换向，<b>5</b> 停下侧坐或继续环飞，<b>Esc</b> 退出。</p>'+
        '<p>飞到屋面上方，看到「屋顶漫步」或「瓦顶驻足」按 <b>B</b> 落下。宽处可小步走、面向檐边按 <b>E</b> 坐下。瓦顶限原地观景，<b>E</b> 取景。再按 <b>B</b> 起飞。按 <b>N → 屋顶</b> 可直接选观景位。</p>'+
        '<p><b>J</b> 打开造型，<b>Y</b> 换装，<b>T</b> 收起或取出手持。<b>P</b> 摄影，<b>G</b> 打招呼，<b>I</b> 物品栏。</p>'+
@@ -372,10 +385,11 @@ export function excursion({stage,sky,pilot,canvas,sound,toggleSound,resume,free,
      chat.onFrame((walking?walk.frame:frame)?.hero)
    }
  }
- return {enter,photo,tick,panel,tools,remarks,focus,adventures,capture,trail,chat,market:walk.market,range:walk.range,
+ return {enter,photo,tick,panel,tools,remarks,focus,adventures,capture,trail,chat,net:walk.pond.line.net,market:walk.market,range:walk.range,
    get motion(){return walk.motion},get direct(){return direct},get active(){return active()},
    get spot(){return walking?walk.motion.roof?.name||walk.name:pilot.lookout?.name||sky.locationTitle(pilot.p)},
    pauseControls(){clear();sky.water.release();chat.releaseFocus()},
+   visitNight(door){walk.visitNight(door)},
    applyClimate(value){
      walk.market.fromTitle(value)
    },

@@ -1,5 +1,6 @@
 // The world already owns the encounters, the tea invitation and the journey.
 // The bag is a view of those records. Playing a keepsake never stamps a visit.
+import {nightNote,nightProgress} from './town/night-note.js'
 import {stories} from './residents.js'
 import {plate} from './tarot-art.js'
 import {heading} from './nightui.js'
@@ -200,7 +201,7 @@ const games=[
 ]
 const gameStamps=[
  ['street',1,'锦鲤'],['sakura',2,'樱浪'],['chimes',3,'风铃'],['treats',4,'茶点'],
- ['ride',0,'纸翼'],['night',8,'花火'],['revel',7,'赤狐'],['pond',6,'灯影'],['range',5,'星靶'],['angling',10,'钓月']
+ ['ride',0,'纸翼'],['night',8,'花火'],['revel',7,'赤狐'],['pond',6,'灯影'],['range',5,'星靶'],['angling',10,'钓月'],['night',12,'星盏']
 ]
 function stamp(n){
  const [id,index,word]=gameStamps[n]
@@ -211,9 +212,12 @@ export function gameMenu(tea){
  const via=tea.env.inAir?.()?'flight':tea.w.nearby()?.id||'walk'
  const stage=tea.env.sky.town?.current
  const show=stage?.act?{...stage,title:stage.name}:showAt(via)
+ const cloud='<button type="button" class="gameTile" data-rod="map"><img alt="" src="fair/views/night.jpg">'+
+   stamp(10)+'<div><small>屋顶　·　星海　·　水岸　›</small><strong>水面到天空</strong>'+
+   '<span>云钓或高空抄网，带星鱼回家。</span></div></button>'
  const angling='<button type="button" class="gameTile anglingTile" data-rod="start"><img alt="" src="fair/views/sakura.jpg">'+
    stamp(9)+'<div><small>霞樱汀　·　茶寮風月間　›</small><strong>窗边的第一尾鱼</strong>'+
-   '<span>钓鱼 · 养在窗边，或放生后与它重逢。</span></div></button>'
+   '<span>养在窗边，或放生后重逢。</span></div></button>'
  const poster='<button type="button" class="gameTile tourTile" data-city="programme"><img alt="" src="revel/bill/'+(show?.id||'drum')+'.webp">'+
    stamp(6)+'<div><small>'+(show?show.place+' · '+show.title:'城市演出 · 17 场')+'　›</small><strong>月下巡演</strong>'+
    '<span>选一处演出，靠近后按 V 回应。</span></div></button>'
@@ -223,7 +227,14 @@ export function gameMenu(tea){
    return '<a class="gameTile" href="'+url.href+'"><img alt="" src="fair/views/'+['street','sakura','chimes','treats','ride','night'][i]+'.jpg">'+
      stamp(i)+'<div><small>'+where+'　›</small><strong>'+title+'</strong><span>'+info+'</span></div></a>'
  }).join('')
- tea.env.page('games',heading('互动游戏','close','选择一项开始')+
+ const w=tea.world.data,note=nightNote(nightProgress(w),tea.out.market.weather)
+ tea.env.page('games',heading('互动游戏','close','捕鱼 → 演出 → 茶席 → 八番街')+
+    `<div class="routeMemo"><strong>✦ 四合一夜游主循环</strong><button type="button" data-fu="nightnote">${note.text}　›</button></div>`+
+    '<div class="gameGrid nightStops"><div class="gameFishing">'+angling+cloud+'</div>'+
+    '<button class="gameTile" data-loop="rhythm"><img alt="" src="revel/bill/drum.webp"><div><small>四处舞台　›</small><strong>同台演出</strong><span>跟着鼓点起舞，邀观众来喝茶。</span></div></button>'+
+    '<button class="gameTile" data-loop="service"><img alt="" src="fair/views/night-tea.jpg"><div><small>茶寮・風月間　›</small><strong>深夜茶席</strong><span>'+(tea.world.data.teahouse?.shift?'还有客人在等你，继续上茶。':'看预约备三道茶点，翻新茶寮。')+'</span></div></button>'+
+    '<button class="gameTile" data-loop="alley"><img alt="" src="fair/views/lantern-lane.jpg"><div><small>花灯街北口　›</small><strong>月读八番街</strong><span>找异变，点亮八盏灯领百鬼饵。</span></div></button></div>'+
+    '<h3 class="sideGames">街巷摊位与独立挑战</h3>'+
     '<button class="playFold" type="button" data-fu="bag/streets"><strong>街头游玩</strong> 街头奇遇　·　拾星砂　·　画烟花　·　漂流纸船　·　风铃道 <span>打开手册　›</span></button>'+
-    '<div class="gameGrid">'+angling+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
+    '<div class="gameGrid">'+marketTiles(tea.world.data.purse)+rangeTile(tea.world.data.purse,stamp(8))+gameTile(tea.world.data.pond,stamp(7),tea.env.sky.wardrobe.id)+poster+html+'</div>')
 }

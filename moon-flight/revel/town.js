@@ -91,7 +91,7 @@ export function townShows(bay,city,sound){
  const tide=tideScene(paths,bay)
  const nature=sightScene(paths)
  const encounters=vignetteSites(paths)
- let vignettes=[]
+ let vignettes=[],fishingClue=null
  const reel=new Concert(shows[0])
  street.time=reel.time=opening
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -163,7 +163,7 @@ export function townShows(bay,city,sound){
  function prepare(f,light){
    const drift=f.photo?.drift||0
    if(!drift)preview=null
-   const dt=f.photo?0:queued
+   const dt=f.photo||f.loop?0:queued
    queued=0
    if(!(f.walk||f.free)||f.walk?.audition){
      reserveSetpieceSeats(bay.life,null)
@@ -188,7 +188,7 @@ export function townShows(bay,city,sound){
    const streetView=preview?.street||street,procession=streetView.parades
    if(!dt)procession.update(streetView.time,w,calm)
    procession.passing=passingTeam(city,procession.teams,w.p)
-   if(!f.photo){
+   if(!f.photo&&!f.loop){
      near=closest(w)
      select(near?.act?near:stageAt(w.p,20.9))
    }
@@ -201,7 +201,10 @@ export function townShows(bay,city,sound){
      range:range.sample(streetView.time),market:market.sample(streetView.time),tide:tide.sample(streetView.time,dt,w,calm),
      sights:nature.sample(streetView.time,dt,w,calm),
      clean:!!f.photo,photo:f.photo,stage:reel.stage,clock:score(preview?.reel,streetView.time),light,calm}
+   frame.loop=f.loop
+   frame.teahouse=f.teahouse
    frame.angling=f.angling
+   frame.shoal=f.shoal
    if(f.angling)frame.sights=frame.sights.filter(s=>s.id!=='shadow_star_butterflies')
    frame.pond.knock=f.knock
    reserveSetpieceSeats(bay.life,f.adventure)
@@ -219,12 +222,12 @@ export function townShows(bay,city,sound){
      bands.lagoon.listen(w.p,dt,tone,quiet)
      if(!quiet&&!bands.passing)street.hearRehearsal(w.p,dt,tone)
    }
-   listen()
+   if(!f.loop)listen()
  }
  function paint(v){
    if(!frame)return
    if(!v.mirror)view=v
-   hall.paint(v,frame,frame.street.time)
+   hall.paint(v,frame,frame.loop?.time??frame.street.time)
  }
  function prefer(item){
    preferred={item,until:street.time+6}
@@ -263,6 +266,7 @@ export function townShows(bay,city,sound){
      else if(s.floor&&hit.index!=null)street.pavement.press(s,hit.index,tone)
      else{
        street.fire(s,tone)
+       if(s.id==='snow1'||s.id==='pinwheel1')fishingClue?.(s.kind)
        street.watch=null // never take the camera away from the visitor
      }
    }
@@ -340,7 +344,7 @@ export function townShows(bay,city,sound){
  return {prepare,paint,paths,street,reel,tide,join,tap,instrument,playStroke,hush,prefer,dispose,
    tapWater:p=>!!frame&&!frame.photo&&street.water(p,tone),
    vignetteSites:encounters,setVignette(list){vignettes=list||[]},
-   setPond:pond.setPond,onPondCall:pond.onPondCall,
+   setPond:pond.setPond,onPondCall:pond.onPondCall,onFishingClue(fn){fishingClue=fn},
    setRange:range.setRange,rangePulse:range.rangePulse,
    setMarket:market.setMarket,marketPulse:market.marketPulse,
    setSights:nature.setSights,sightings(){

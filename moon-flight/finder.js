@@ -2,6 +2,7 @@
 // gesture timing, the walking path and the camera that the player came from.
 import {coords,clamp,wrap,dist,rad,angle} from './sim.js'
 import {onGround,lensAt,poseWeight} from './grounds.js'
+import {photoSchool} from './fishing/sky-school.js'
 import {formats,outputSize,readSettings} from './capture.js'
 export {formats}
 export class Finder{
@@ -117,6 +118,7 @@ export class Finder{
    if(this.shared)photo.light=this.shared.light
    if(base.stance&&pose!=='now')photo.action=pose==='stand'?null:{id:pose,p,weight:poseWeight(p)}
    const shot={...base,hero,cam,walk,photo}
+   if(base.shoal)shot.shoal=photoSchool(base.shoal,this.drift)
    if(base.seat&&this.bodyYaw)shot.seat={...base.seat,yaw}
    // Keep the timer, player pose and flight path paused. Live captures
    // may run the finale's fireworks, wings and lanterns independently.

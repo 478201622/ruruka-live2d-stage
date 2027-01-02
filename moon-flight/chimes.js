@@ -20,9 +20,9 @@ export function chimes(enabled,speech=true){
    const report=document.getElementById('finishNote')
    if(report){report.textContent=text;report.hidden=!text}
  }
- let stageLevel=0
+ let stageLevel=0,solo=false
  function ambience(){
-   if(musicGain)musicGain.gain.setTargetAtTime((voice?.095:.26)*(1-.88*stageLevel),ctx.currentTime,.17)
+   if(musicGain)musicGain.gain.setTargetAtTime(solo?0:(voice?.095:.26)*(1-.88*stageLevel),ctx.currentTime,.17)
  }
  function silence(){
    ticket++
@@ -87,8 +87,8 @@ export function chimes(enabled,speech=true){
  }
  const music=new Audio()
  music.preload='none';music.loop=true;music.src='audio/river.m4a'
- function unlock(){
-   if(paused||!enabled||document.hidden)return
+ function unlock(clockOnly=false){
+   if(paused||!enabled&&clockOnly!==true||document.hidden)return
    if(!ctx){
      const Context=window.AudioContext||window.webkitAudioContext
      if(!Context)return
@@ -106,7 +106,7 @@ export function chimes(enabled,speech=true){
      wind=ctx.createGain();wind.gain.value=0;src.connect(filter).connect(wind).connect(master);src.start()
    }
    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-   if(!started){started=true;music.play().catch(()=>{started=false})}
+   if(enabled&&!started){started=true;music.play().catch(()=>{started=false})}
  }
  function play(key,n=0){
    if(paused||!enabled||!ctx||document.hidden)return
@@ -189,6 +189,11 @@ export function chimes(enabled,speech=true){
  addEventListener('pagehide',quiet)
  return {unlock,play,speak,silence,dialogue,melody,onQuiet(fn){quietHooks.add(fn);return ()=>quietHooks.delete(fn)},
    get paused(){return paused},
+   solo(value){solo=value;ambience()},
+   clock(){
+     unlock(true)
+     if(ctx?.state==='suspended')return ctx.resume()
+   },
    pauseGame(value){
      paused=value
      if(value)quiet()

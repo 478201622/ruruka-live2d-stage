@@ -60,7 +60,15 @@ export function drawFrames(g,frame,t){
  }
  if(frame.wallSand>0)jar(g,frame.wallSand,t)
  if(frame.wallDish){
-   const stand=shop(g,{origin:p(.179,-.064,1.618),yaw:90},t,frame.light||g.view.mirror,false,true)
+   // Once keepsakes use the top shelf, give the player's snack its own tea stand.
+   const lower=frame.teahouse?.ornaments.length
+   if(lower){
+     const ledge=(r,d,k)=>p(.17+r,d-.062,k)
+     slab(g,ledge,.247,.199,.998,.045,wood,edge)
+     slab(g,ledge,.248,.2,1.028,.008,gilding)
+     for(const s of sides)g.line(ledge(s*.19,.157,.845),ledge(s*.19,-.106,1.004),.018,wood)
+   }
+   const stand=shop(g,{origin:p(.17,-.064,lower?1.043:1.618),yaw:90},t,frame.light||g.view.mirror,false,true)
    serveDish(stand,frame.wallDish)
    stand.finish()
  }

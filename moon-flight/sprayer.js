@@ -229,7 +229,7 @@ export function sprayer(g,city,sound,town){
  function prepare(f,ride=null,daily=false){
    const dt=f.photo?0:pending
    pending=0;visible=scenery=false;rig=null
-   if(!(f.free||f.walk)||f.walk?.audition){
+   if(f.loop||!(f.free||f.walk)||f.walk?.audition){
      release()
      if(shots.length||splashes.length){shots=[];splashes=[]}
      return

@@ -5,6 +5,7 @@ import {inView,wave,gold,ice,milk,sea,star,tau,Z} from './stagecraft.js'
 import {coatFor,drawGoldfish,drawFriend} from './pond-fish.js'
 import {lanternPose} from './pond-scene.js'
 import {drawScoopStall} from './pond-stall.js'
+import {shoalLights} from '../fishing/sky-lights.js'
 import {drawTank} from './pond-tank.js'
 import {drawShore} from '../fishing/shore.js'
 const {cos,sin,PI}=Math
@@ -180,6 +181,7 @@ export function drawPond(g,frame,t){
   const {sites,call}=frame.pond
   const v=g.view,low=frame.light||v.mirror
   const time=frame.calm?t*.425:t
+  shoalLights(g,frame.shoal,low)
   drawScoopLamps(g,time)
   for(const key of ['stall','bank','tank']){
     const aim=sites[key].aim,r=key==='bank'?3.72:1.96,d=dist(aim,v.eye)

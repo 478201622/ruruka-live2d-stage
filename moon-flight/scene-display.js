@@ -115,6 +115,7 @@ export function scenery(g,world,city,paths=city){
    if(lastMemory!==world.data.street){lastMemory=world.data.street;marks=streetMarks(lastMemory)}
    f.streetMarks=marks
    // Freeze the exact pose and roster for the viewfinder, stills and videos.
+   if(f.loop&&!f.party){f.travellers=[];return}
    if(f.photo){
      f.travellers=onStreet?street.frame(f).filter(i=>!blocksPair(i,f,companion.actor)):[]
      return
@@ -125,8 +126,8 @@ export function scenery(g,world,city,paths=city){
    const p=f.walk?.p||f.hero.p
    if(f.free&&!f.walk)companion.aerial(p,f.hero.yaw,dt,city)
    street.locate(p,cue?.street,f.cam.yaw,f.party?.bodies)
-   if(dt>0)street.step(dt,p)
-   f.travellers=street.frame(f).filter(i=>!blocksPair(i,f,companion.actor))
+   if(dt>0&&!f.loop)street.step(dt,p)
+   f.travellers=street.frame(f).filter(i=>f.loop?i.partySeat:!blocksPair(i,f,companion.actor))
    if(f.walk)f.walk.figures=[...(f.walk.figures||[]).filter(i=>!i.street),...f.travellers]
  }
  let draft=null,warn='',cue=null,remarkCue=null,roster=[]
@@ -163,6 +164,16 @@ export function scenery(g,world,city,paths=city){
  }
  const cast=key=>builtin(key,city)
  const arrivals=new Map()
+ let solo=null
+ function welcomeSolo(actor){
+   solo=actor
+   return welcome(actor)
+ }
+ function releaseSolo(actor){
+   if(solo!==actor)return
+   solo=null
+   release(actor.id)
+ }
  let walkers=[],locals=[],lastPlace=null,lastGuest=null,preview=null
  function stopPreview(){
    preview?.dispose?.()
@@ -216,7 +227,7 @@ export function scenery(g,world,city,paths=city){
        return false
      }).finally(()=>{
        arrivals.delete(i.id)
-       if(!company().some(a=>a.id===i.id)&&draft?.id!==i.id)release(i.id)
+       if(solo?.id!==i.id&&!company().some(a=>a.id===i.id)&&draft?.id!==i.id)release(i.id)
      })
      arrivals.set(i.id,loading)
    }
@@ -328,9 +339,9 @@ export function scenery(g,world,city,paths=city){
  }
  function draw(s,f,t){
    if(draft&&preview?.draw)return preview.draw(s,f)
-   if(!draft&&f.walk&&!f.climb&&!f.adventure?.site)stay.draw(s,f)
+   if(!f.loop&&!draft&&f.walk&&!f.climb&&!f.adventure?.site)stay.draw(s,f)
    if(!draft&&onStreet)street.draw(s,f)
-   const figures=draft?visible(!!f.walk):adventure.visible(visible(!!f.walk),f)
+   const figures=f.loop?(f.loop.actor?[f.loop.actor]:[]):draft?visible(!!f.walk):adventure.visible(visible(!!f.walk),f)
    if(!cache.size)return
    g.useProgram(p);g.uniformMatrix4fv(u.vp,false,s.VP)
    g.activeTexture(g.TEXTURE0);g.uniform1i(u.artwork,0)
@@ -341,7 +352,7 @@ export function scenery(g,world,city,paths=city){
      if(i.partySeat&&(!f.party||flat(f.walk.p,pos(i))<.63))continue
      const duet=f.photo&&f.walk?.duet?.id===i.id&&f.walk.duet
      if(duet)i=duet
-     else if(!draft&&blocksPair(i,f,companion.actor))continue
+     else if(!f.loop&&!draft&&blocksPair(i,f,companion.actor))continue
      if(!duet&&f.photo&&f.walk?.duet&&(i.rareGuest||i.companion))continue
      if(i.rareGuest&&(f.photo?.landscape||f.watchTank||f.walk?.audition))continue
      if(i.companion){
@@ -355,7 +366,7 @@ export function scenery(g,world,city,paths=city){
      if(fx&&fx.visibility<=0)continue
      const {actor,texture,ratio,crop}=m
      const a=(i.yaw??f.cam.yaw)*rad,width=i.size*ratio
-     const walk=i.glide?null:walkPose(i,f.cam)
+     const walk=f.loop?.steps||(i.glide?null:walkPose(i,f.cam))
      const interval=walk&&dist(f.cam.p,foot)<10?Number.EPSILON:1/25
      const update=i.adventure?(m.scenePhase!==i.scenePhase||!!m.still!==!!f.photo||!f.photo&&Math.abs(t-m.last)>=interval):
        duet?m.portrait!==duet:!f.photo&&(m.portrait||m.last===null||Math.abs(t-m.last)>=interval)
@@ -368,8 +379,16 @@ export function scenery(g,world,city,paths=city){
          const face=gait(speaking?expression(now,line.type,(performance.now()-line.began)/1000,look):expression(now,'idle',0,look),i.rhythm,walk)
          if(i.partySeat){
            face.look=.27*Math.sin(now*.83)
+           if(f.loop?.together){
+             const warmth=.5+.5*Math.sin(f.loop.teaTime*1.18)
+             face.smile=.52+.32*warmth
+             face.look=.44+.18*Math.cos(now*.65)
+             face.y=-3-5*warmth
+           }
            if(f.party.line?.id===i.partyKey)face.mouth=.12+.34*Math.abs(Math.sin(9*now))
          }
+         if(f.loop?.dance)Object.assign(face,f.loop.dance)
+         if(i.partySeat&&f.loop?.served){face.smile=.92;face.bodyY=-7;face.y=-8+.8*Math.cos(now*2)}
          const cuePose=i.adventure?adventurePose(i,face,t,!!f.photo):i.rareGuest?visitorCue(i,face,duet,t,speaking):
            (i.companion||duet)&&companionPose(i,face,walk,duet,companion.celebration||companion.reaction,speaking)
          const voice=f.guestVoice
@@ -409,7 +428,7 @@ export function scenery(g,world,city,paths=city){
    }
    g.bindTexture(g.TEXTURE_2D,null);g.disable(g.BLEND)
  }
- return {table,sync,draw,prepare,cast,hit,speak,remark,step,locate,welcome,ready,companion,attractor,adventure,follow,street,promenade,silence(){cue=null},
+ return {table,sync,draw,prepare,welcomeSolo,releaseSolo,cast,hit,speak,remark,step,locate,welcome,ready,companion,attractor,adventure,follow,street,promenade,silence(){cue=null},
    rig(i){return cache.get(i.id)?.rig},
    get keeper(){return roster.find(i=>i.role==='keeper')},
    get figures(){
